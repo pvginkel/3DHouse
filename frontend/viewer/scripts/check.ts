@@ -1,7 +1,7 @@
 /**
  * Parses and generates a house file without a browser, and prints a summary with
- * every warning. Usage: pnpm check [path/to/house.yaml]
- * Default: ../model/house.yaml if it exists, else fixtures/house.yaml.
+ * every warning. Usage: pnpm viewer:check [path/to/house.yaml]
+ * Default: ../../model/house.yaml if it exists, else fixtures/house.yaml.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { parseHouse } from '../src/house/parse';
 import { buildHouse } from '../src/build/house';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const model = path.resolve(here, '../../model/house.yaml');
+const model = path.resolve(here, '../../../model/house.yaml');
 const fixture = path.resolve(here, '../fixtures/house.yaml');
 const arg = process.argv.slice(2).find((a) => !a.startsWith('-'));
 const file = arg ? path.resolve(arg) : existsSync(model) ? model : fixture;

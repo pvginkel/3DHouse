@@ -46,9 +46,9 @@ services:
 # wired into a build: verb.
 imageBuilder: true
 
-# The one published port: the frontend's dev server and the viewer's both serve
-# on 5173, one at a time. The backend's 5174 is reached through the frontend's
-# /api proxy.
+# The one published port: the frontend's dev server on 5173, which also serves
+# the viewer's dev page at /viewer/. The backend's 5174 is reached through the
+# frontend's /api proxy.
 ports:
   - name: viewer
     port: 5173

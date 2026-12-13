@@ -104,9 +104,11 @@ pipeline {
                 sh 'git rev-parse HEAD > frontend/git-rev'
                 container('kaniko') {
                     script {
+                        // The context is the repository's root, so that the image takes in the
+                        // house, model/ (the root .dockerignore keeps the rest out).
                         helmCharts.kaniko2(
                             dockerfile: 'frontend/Dockerfile',
-                            context: 'frontend',
+                            context: '.',
                             destinations: [
                                 "registry:5000/3dhouse-ui:${currentBuild.number}",
                                 'registry:5000/3dhouse-ui:latest',

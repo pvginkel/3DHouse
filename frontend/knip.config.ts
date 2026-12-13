@@ -15,16 +15,26 @@ const config: KnipConfig = {
     'src/routes/**/*.tsx',
     'tests/**/*.spec.ts',
     'tests/support/fixtures.ts',
+    // The house viewer: its public API, the dev page and its suites.
+    'viewer/src/index.ts',
+    'viewer/src/page/main.ts',
+    'viewer/scripts/*.ts',
   ],
   project: [
     'src/**/*.{ts,tsx}',
     'tests/**/*.ts',
     'scripts/**/*.{js,cjs,ts}',
+    'viewer/**/*.ts',
   ],
   ignore: [
     ...templateIgnore,
     'src/lib/api/generated/**',
   ],
+  ignoreIssues: {
+    // The viewer is a library whose modules export what the modules beside
+    // them may use; its public API is viewer/src/index.ts.
+    'viewer/src/**': ['exports', 'types'],
+  },
   ignoreBinaries: [
     // generate:api:with-backend runs the repository root's regenerate-openapi.py
     'python3',

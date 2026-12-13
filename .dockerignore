@@ -1,0 +1,18 @@
+# The frontend image builds from the repository's root (frontend/Dockerfile), so
+# that it takes in the house, model/; everything else stays out of its context.
+# The backend image builds from backend/, which has a .dockerignore of its own.
+*
+!frontend
+!model
+
+# node_modules matters for correctness, not just speed: the Dockerfile runs
+# pnpm install and then COPY frontend/ ./, so an uploaded host node_modules
+# would overwrite the freshly installed one.
+frontend/.pnpm-store
+frontend/node_modules
+frontend/test-results
+frontend/playwright-report
+frontend/dist
+frontend/viewer/screenshots
+frontend/.claude
+frontend/logs

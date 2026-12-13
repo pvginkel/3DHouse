@@ -3,7 +3,7 @@
  * and the toolbar, reloads the house when the YAML changes, and exposes a test hook.
  *
  * URL parameters:
- *   house=fixture        use viewer/fixtures/house.yaml even when model/house.yaml exists
+ *   house=fixture        use frontend/viewer/fixtures/house.yaml even when model/house.yaml exists
  *   view=<name>          start at a named view: overview, elev-bottom|right|top|left,
  *                        plan-<level>, cut-<level>, room-<room>, inspect-<element or room>
  *   room=<id>            start inside a room (same as view=room-<id>)
@@ -39,7 +39,7 @@ const forceFixture = params.get('house') === 'fixture';
 
 function pick(src: typeof source): { text: string; name: 'model' | 'fixture'; label: string } {
   if (!forceFixture && src.modelYaml !== null) return { text: src.modelYaml, name: 'model', label: 'model/house.yaml' };
-  return { text: src.fixtureYaml, name: 'fixture', label: 'viewer/fixtures/house.yaml' };
+  return { text: src.fixtureYaml, name: 'fixture', label: 'frontend/viewer/fixtures/house.yaml' };
 }
 
 function load(text: string): { house: House | null; error: string | null; warnings: string[] } {

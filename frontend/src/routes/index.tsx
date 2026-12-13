@@ -1,12 +1,11 @@
 /**
- * Home page: a placeholder for the app's first route.
- * Generated once and app-owned. Replace it with the app's own page, or with a
- * redirect to it. Without any route besides the root, the router's types
- * collapse to `never` and `tsc` fails.
+ * Home page: the house viewer, under a header with the signed-in user's
+ * dropdown.
  */
 
 import { createFileRoute } from '@tanstack/react-router'
 import { UserDropdown } from '@/components/layout/user-dropdown'
+import { HouseView } from '@/components/house/house-view'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -21,7 +20,9 @@ function HomePage() {
         <h1 className="text-lg font-semibold">3DHouse</h1>
         <UserDropdown />
       </header>
-      <main className="flex-1 overflow-auto" data-testid="home.page" />
+      <main className="relative min-h-0 flex-1 overflow-hidden" data-testid="home.page">
+        <HouseView />
+      </main>
     </>
   )
 }

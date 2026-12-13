@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin, type ProxyOptions } from 'vite'
+import { defineConfig, searchForWorkspaceRoot, type Plugin, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
@@ -36,6 +36,20 @@ function versionPlugin(): Plugin {
         source: JSON.stringify(versionData, null, 2)
       })
     }
+  }
+}
+
+// The house file and its underlays live outside the frontend, in the repository's
+// model/: the home page and the viewer's dev page (viewer/index.html) read them.
+const modelDir = path.resolve(__dirname, '../model')
+
+function watchModelDirPlugin(): Plugin {
+  return {
+    // Watch ../model so that creating house.yaml (not only editing it) reaches HMR.
+    name: 'watch-model-dir',
+    configureServer(server) {
+      server.watcher.add(modelDir)
+    },
   }
 }
 
@@ -95,7 +109,7 @@ const forwardOrigin: ProxyOptions['configure'] = (proxy) => {
 const backendProxyTarget = process.env.BACKEND_URL || 'http://localhost:5174'
 
 export default defineConfig({
-  plugins: [tailwindcss(), react(), versionPlugin(), backendProxyStatusPlugin(backendProxyTarget)],
+  plugins: [tailwindcss(), react(), versionPlugin(), backendProxyStatusPlugin(backendProxyTarget), watchModelDirPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -113,6 +127,7 @@ export default defineConfig({
     // and Playwright expect the port they asked for.
     strictPort: true,
     allowedHosts: true,
+    fs: { allow: [searchForWorkspaceRoot(__dirname), modelDir] },
     proxy: {
       ...loadAppProxies(),
       '/api': {

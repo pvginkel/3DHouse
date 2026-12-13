@@ -15,4 +15,23 @@
 //     },
 //   ]
 
-export default []
+export default [
+  {
+    // The house viewer (viewer/) keeps its own code style: a destructuring
+    // declares with `let` when one of its names is reassigned, and `any`
+    // stays banned, as typescript-eslint recommends, except where a file
+    // lifts the ban for itself.
+    files: ['viewer/**/*.ts'],
+    rules: {
+      'prefer-const': ['error', { destructuring: 'all' }],
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
+  },
+  {
+    // The viewer's suites time their waits with Date.now().
+    files: ['viewer/scripts/**/*.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+    },
+  },
+]

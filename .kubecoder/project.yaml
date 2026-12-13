@@ -46,8 +46,9 @@ projects:
 
   frontend:
     description: >-
-      React SPA with a generated OpenAPI client; Playwright E2E suite that boots
-      the backend per worker.
+      React SPA with a generated OpenAPI client, its home page the house viewer
+      (viewer/, with its own suites and dev page); Playwright E2E suite that
+      boots the backend per worker.
     # The API client (from the committed OpenAPI cache) and the route tree are
     # generated and gitignored, and only `pnpm build` makes them: setup makes
     # them for a fresh clone, and test and lint again, a couple of seconds, so
@@ -60,7 +61,13 @@ projects:
     # `pnpm build` also runs `pnpm check`; the lint verb below repeats it so the
     # gate stands on its own.
     build: cexec modern-app pnpm build
+    # The viewer's own suites first, hermetic and with no backend: viewer:check
+    # parses and generates model/house.yaml without a browser and fails on any
+    # warning, viewer:screenshots renders the default views on a Vite server of
+    # its own.
     test:
+      - cexec modern-app pnpm viewer:check
+      - cexec modern-app pnpm viewer:screenshots
       - cexec modern-app pnpm generate:api:build
       - cexec modern-app pnpm generate:routes
       - cexec modern-app pnpm playwright test
@@ -68,14 +75,3 @@ projects:
       - cexec modern-app pnpm generate:api:build
       - cexec modern-app pnpm generate:routes
       - cexec modern-app pnpm check
-
-  viewer:
-    description: The 3D house viewer (Vite + TypeScript + three.js), run in the modern-app sidecar.
-    setup:
-      - kc cexec modern-app pnpm install --frozen-lockfile
-      - kc cexec modern-app pnpm exec playwright install chromium
-    build: kc cexec modern-app pnpm run build
-    lint: kc cexec modern-app pnpm run typecheck
-    test:
-      - kc cexec modern-app pnpm run check
-      - kc cexec modern-app pnpm run screenshots

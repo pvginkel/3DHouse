@@ -2,14 +2,14 @@
  * Renders the house from fixed viewpoints to PNGs, headless (Playwright Chromium on
  * SwiftShader, so no GPU is needed).
  *
- *   pnpm screenshots                 model/house.yaml if it exists, else the fixture
- *   pnpm screenshots --fixture       always the fixture
- *   pnpm screenshots --only overview,top-bg,room-keuken   any named views
- *   pnpm screenshots --room keuken   the room for the inside view
- *   pnpm screenshots --size 1600x1000 --out /tmp/shots
- *   pnpm screenshots --camera 700,-150,350 --target 720,10,270   a close-up, plan cm, z up
+ *   pnpm viewer:screenshots                 model/house.yaml if it exists, else the fixture
+ *   pnpm viewer:screenshots --fixture       always the fixture
+ *   pnpm viewer:screenshots --only overview,top-bg,room-keuken   any named views
+ *   pnpm viewer:screenshots --room keuken   the room for the inside view
+ *   pnpm viewer:screenshots --size 1600x1000 --out /tmp/shots
+ *   pnpm viewer:screenshots --camera 700,-150,350 --target 720,10,270   a close-up, plan cm, z up
  *
- * Output: viewer/screenshots/NN-<view>.png. It starts its own Vite server on a free
+ * Output: frontend/viewer/screenshots/NN-<view>.png. It starts its own Vite server on a free
  * port, so it runs whether or not the dev server is up.
  *
  * Views: overview (3/4 from the drawing's bottom-left); elev-bottom|right|top|left,
@@ -29,6 +29,7 @@ import { createServer } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
+const frontend = path.resolve(root, '..');
 
 const argv = process.argv.slice(2);
 const flag = (name: string) => argv.includes(`--${name}`);
@@ -42,11 +43,9 @@ const camera = opt('camera') && `camera-${opt('camera')}@${opt('target') ?? '0,0
 const only = opt('only')?.split(',') ?? (camera ? [] : undefined);
 if (camera) only!.push(camera);
 
-// Tells vite.config.ts that this server is local: no HMR through the public edge.
-process.env.VIEWER_SCREENSHOTS = '1';
 const server = await createServer({
-  root,
-  configFile: path.join(root, 'vite.config.ts'),
+  root: frontend,
+  configFile: path.join(frontend, 'vite.config.ts'),
   logLevel: 'warn',
   clearScreen: false,
   server: { host: '127.0.0.1', port: 5199, strictPort: false, hmr: false },
@@ -68,7 +67,7 @@ try {
 
   const query = new URLSearchParams({ ui: '0' });
   if (flag('fixture')) query.set('house', 'fixture');
-  await page.goto(`${base}?${query}`);
+  await page.goto(`${base}viewer/?${query}`);
   await page.waitForFunction(() => window.__viewer?.ready === true, null, { timeout: 60_000 });
 
   const info = await page.evaluate(() => ({
@@ -105,7 +104,7 @@ try {
   mkdirSync(outDir, { recursive: true });
   if (!only) for (const f of readdirSync(outDir)) if (f.endsWith('.png')) rmSync(path.join(outDir, f));
 
-  console.log(`house: ${info.source === 'model' ? 'model/house.yaml' : 'viewer/fixtures/house.yaml'}`);
+  console.log(`house: ${info.source === 'model' ? 'model/house.yaml' : 'frontend/viewer/fixtures/house.yaml'}`);
   for (const w of info.warnings) console.log(`  warning: ${w}`);
   let n = 0;
   for (const v of views) {

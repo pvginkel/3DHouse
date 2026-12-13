@@ -3,8 +3,8 @@
  * what happened through `window.__viewer` and `viewer.__internals()`. Headless
  * Chromium on SwiftShader, like the screenshots.
  *
- *   pnpm test:interactions                      every test, against model/house.yaml
- *   pnpm test:interactions --only keys,ruler    some of them
+ *   pnpm viewer:interactions                    every test, against model/house.yaml
+ *   pnpm viewer:interactions --only keys,ruler  some of them
  *
  * The API is only used to set a scene up (a pose, a framed element) and to find
  * where on screen to point; every action under test is an input event. Values shown
@@ -22,12 +22,12 @@ import YAML from 'yaml';
 type Any = any;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const frontend = path.resolve(here, '../..');
 const argv = process.argv.slice(2);
 const onlyIdx = argv.indexOf('--only');
 const only = onlyIdx >= 0 ? argv[onlyIdx + 1].split(',') : null;
 
-const house: Any = YAML.parse(readFileSync(path.resolve(root, '../model/house.yaml'), 'utf8'));
+const house: Any = YAML.parse(readFileSync(path.resolve(frontend, '../model/house.yaml'), 'utf8'));
 const levels: Any[] = house.levels;
 const L0 = levels[0].id as string;
 const L1 = levels[1]?.id as string | undefined;
@@ -50,10 +50,9 @@ function bboxArea(ring: number[][]): number {
   return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
 }
 
-process.env.VIEWER_SCREENSHOTS = '1';
 const server = await createServer({
-  root,
-  configFile: path.join(root, 'vite.config.ts'),
+  root: frontend,
+  configFile: path.join(frontend, 'vite.config.ts'),
   logLevel: 'warn',
   clearScreen: false,
   server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false },
@@ -93,7 +92,7 @@ async function open(opts: { phone?: boolean; ui?: boolean; view?: string }): Pro
   const q = new URLSearchParams();
   if (!opts.ui) q.set('ui', '0');
   if (opts.view) q.set('view', opts.view);
-  await page.goto(`${base}?${q}`);
+  await page.goto(`${base}viewer/?${q}`);
   await page.waitForFunction(() => window.__viewer?.ready === true, null, { timeout: 60_000 });
   await idle(page);
   const cdp = await context.newCDPSession(page);

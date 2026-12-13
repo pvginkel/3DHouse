@@ -10,7 +10,7 @@
     "build": "pnpm build-fast && pnpm check",
     "check": "pnpm check:lint && pnpm check:type-check && pnpm check:knip",
     "check:lint": "eslint .",
-    "check:type-check": "tsc -b --noEmit",
+    "check:type-check": "tsc -b",
     "check:knip": "knip --no-config-hints",
     "preview": "vite preview --port 5173",
     "generate:routes": "tsr generate",
@@ -18,7 +18,10 @@
     "generate:api:build": "node scripts/generate-api.js --cache-only",
     "generate:api:with-backend": "python3 ../scripts/regenerate-openapi.py --frontend",
     "verify:build": "node scripts/verify-production-build.cjs",
-    "playwright": "playwright"
+    "playwright": "playwright",
+    "viewer:check": "tsx viewer/scripts/check.ts",
+    "viewer:screenshots": "tsx viewer/scripts/screenshots.ts",
+    "viewer:interactions": "tsx viewer/scripts/interactions.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
@@ -30,6 +33,7 @@
     "@tanstack/react-query": "^5.0.0",
     "@tanstack/react-router": "^1.131.27",
     "@tanstack/router-cli": "^1.131.27",
+    "clipper-lib": "^6.4.2",
     "clsx": "^2.0.0",
     "lucide-react": "^0.468.0",
     "openapi-fetch": "^0.12.0",
@@ -38,15 +42,19 @@
     "react-dom": "^19.1.1",
     "tailwind-merge": "^3.3.1",
     "tailwindcss": "^4.1.16",
-    "ulid": "^3.0.1"
+    "three": "^0.187.0",
+    "ulid": "^3.0.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
     "@playwright/test": "1.60.0",
+    "@types/clipper-lib": "^6.4.0",
     "@types/node": "^24.10.0",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.0.0",
     "dotenv": "^17.2.2",
     "get-port": "^7.0.0",
@@ -58,6 +66,8 @@
     "split2": "^4.2.0",
     "openapi-typescript": "^7.0.0",
     "pg": "^8.23.1",
+    "playwright": "1.60.0",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.39.1",
     "vite": "^7.1.2"

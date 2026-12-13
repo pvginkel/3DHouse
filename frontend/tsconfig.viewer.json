@@ -1,0 +1,30 @@
+/*
+ * The house viewer (viewer/): the app's checks but erasableSyntaxOnly, which
+ * the viewer's constructor parameter properties do not meet. The app imports
+ * the viewer through the declarations this project emits, so its own code
+ * keeps the flag.
+ */
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.viewer.tsbuildinfo",
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "declarationDir": "./node_modules/.tmp/viewer-types",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "noImplicitOverride": true
+  },
+  "include": ["viewer"]
+}
