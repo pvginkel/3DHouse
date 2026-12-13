@@ -1,0 +1,11 @@
+projects:
+  viewer:
+    description: The 3D house viewer (Vite + TypeScript + three.js), run in the modern-app sidecar.
+    setup:
+      - kc cexec modern-app pnpm install --frozen-lockfile
+      - kc cexec modern-app pnpm exec playwright install chromium
+    build: kc cexec modern-app pnpm run build
+    lint: kc cexec modern-app pnpm run typecheck
+    test:
+      - kc cexec modern-app pnpm run check
+      - kc cexec modern-app pnpm run screenshots
