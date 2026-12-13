@@ -10,6 +10,7 @@ import { createToolbar } from '../../../viewer/src/ui/toolbar'
 import { createPlanInset } from '../../../viewer/src/ui/planInset'
 import '../../../viewer/src/ui/ui.css'
 import { HOUSE_SOURCE, houseAssetUrl, houseYaml } from '@/lib/house'
+import { isTestMode } from '@/lib/config/test-mode'
 import { beginUiState, endUiState } from '@/lib/test/ui-state'
 
 export function HouseView() {
@@ -36,8 +37,36 @@ export function HouseView() {
         warnings: problems.length,
       })
     })
+
+    // In test mode each move of the view is a `house.view` ui_state, ready with
+    // what the viewer shows once it has settled, so a spec points at a still house.
+    let settling = false
+    let pose = ''
+    const settle = () => {
+      if (settling) return
+      settling = true
+      beginUiState('house.view')
+      void viewer.idle().then(() => {
+        settling = false
+        if (disposed) return
+        const { room, level, ruler } = viewer.state()
+        const { position, target } = viewer.camera()
+        pose = JSON.stringify([position, target])
+        endUiState('house.view', { room, level, ruler, position, target })
+      })
+    }
+    const unsubscribe = isTestMode()
+      ? [
+          viewer.on('statechange', settle),
+          viewer.on('camerachange', ({ position, target }) => {
+            if (JSON.stringify([position, target]) !== pose) settle()
+          }),
+        ]
+      : []
+
     return () => {
       disposed = true
+      for (const off of unsubscribe) off()
       inset.dispose()
       toolbar.dispose()
       viewer.dispose()
