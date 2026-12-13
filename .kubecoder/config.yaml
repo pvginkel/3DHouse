@@ -3,11 +3,28 @@ repos:
   # works on 3DHouse.
   - url: https://github.com/pvginkel/3DHouseSpecs
     shared: true
+  # The site's Argo CD deploy repository, which 3DHouse's Jenkins build pins
+  # its images into; its project.yaml runs through iac and aac-tools.
+  - url: https://github.com/pvginkel/3DHouseDeploy
 
 capabilities:
   github: rw
 tools:
   - use: modern-app
+  # chart-deps, for the deploy repo's verbs.
+  - use: aac-tools
+  # helm and terraform, for the deploy repo's verbs.
+  - use: iac
+
+# The template's backend suite needs a live Postgres and S3 (the photos).
+services:
+  - postgres
+  - s3storage
+
+# Proves backend/Dockerfile and frontend/Dockerfile with the `kaniko` client
+# before a push hands them to Jenkins.
+imageBuilder: true
+
 ports:
   - name: viewer
     port: 5173
