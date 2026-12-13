@@ -2,15 +2,8 @@
  * The generator: House → geometry and metadata, with no three.js objects and no
  * styling. The viewer turns this into meshes (viewer/model.ts).
  */
-import type {
-  House,
-  Room,
-  RoofOpening,
-  Vec2,
-  Vec3,
-  WallOpening,
-} from "../house/types";
-import { isRoofOpening } from "../house/types";
+import type { House, Room, RoofOpening, Vec2, Vec3, WallOpening } from '../house/types';
+import { isRoofOpening } from '../house/types';
 import {
   area,
   ccw,
@@ -24,25 +17,16 @@ import {
   union,
   type PolyWithHoles,
   type Ring,
-} from "../geom/clip";
-import { PlanarBuilder, type OwnerGeometry } from "../geom/planar";
-import { buildLevelWalls, type FlushFloor } from "./walls";
-import type { WallFrame } from "./wallFrame";
-import { wallOpeningParts } from "./openings";
-import { buildRoof, roofFrame, type RoofFrame } from "./roofs";
-import { buildStair } from "./stairs";
+} from '../geom/clip';
+import { PlanarBuilder, type OwnerGeometry } from '../geom/planar';
+import { buildLevelWalls, type FlushFloor } from './walls';
+import type { WallFrame } from './wallFrame';
+import { wallOpeningParts } from './openings';
+import { buildRoof, roofFrame, type RoofFrame } from './roofs';
+import { buildStair } from './stairs';
 
-export type ElementKind =
-  "wall" | "opening" | "slab" | "roof" | "stair" | "room-floor";
-export type SurfaceRole =
-  | "wall"
-  | "wall-exterior"
-  | "slab"
-  | "roof"
-  | "stair"
-  | "frame"
-  | "leaf"
-  | "glass";
+export type ElementKind = 'wall' | 'opening' | 'slab' | 'roof' | 'stair' | 'room-floor';
+export type SurfaceRole = 'wall' | 'wall-exterior' | 'slab' | 'roof' | 'stair' | 'frame' | 'leaf' | 'glass';
 
 export interface BuiltPart {
   role: SurfaceRole;
@@ -84,18 +68,11 @@ export interface OpeningInfo {
   /** rectangle, triangle, sloped or round; roof windows are rectangles. */
   shape: string;
   /** Triangle and sloped: the end with the full `height`, where it is dimensioned. */
-  tall?: "from" | "to";
+  tall?: 'from' | 'to';
   /** Wall openings: position in the host wall's frame and absolute heights. */
   wall?: { s0: number; s1: number; z0: number; z1: number; floorZ: number };
   /** Roof windows: centre, in-plane axes and size. */
-  roof?: {
-    centre: Vec3;
-    h: Vec3;
-    s: Vec3;
-    n: Vec3;
-    width: number;
-    length: number;
-  };
+  roof?: { centre: Vec3; h: Vec3; s: Vec3; n: Vec3; width: number; length: number };
 }
 
 export interface StairInfo {
@@ -122,13 +99,7 @@ export interface BuiltElement {
 
 /** What a horizontal cut through a level meets, for drawing the cut faces. */
 export interface LevelSection {
-  walls: {
-    id: string;
-    regions: PolyWithHoles[];
-    baseZ: number;
-    topMin: number;
-    topMax: number;
-  }[];
+  walls: { id: string; regions: PolyWithHoles[]; baseZ: number; topMin: number; topMax: number }[];
   openings: { rect: Ring; z0: number; z1: number }[];
   stairs: { treads: Ring[]; tops: number[]; bottom: number }[];
 }
@@ -169,9 +140,7 @@ export function buildHouse(house: House): BuiltHouse {
   const footprints = new Map<string, PolyWithHoles[]>();
 
   // --- walls and their openings ------------------------------------------------
-  const wallOpenings = house.openings.filter(
-    (o): o is WallOpening => !isRoofOpening(o),
-  );
+  const wallOpenings = house.openings.filter((o): o is WallOpening => !isRoofOpening(o));
   const floors: (FlushFloor & { flush: Ring[] })[] = house.slabs.map((s) => ({
     flush: [],
     id: s.id,
@@ -179,30 +148,21 @@ export function buildHouse(house: House): BuiltHouse {
     cover: flatRings(difference([ccw(s.outline), ...s.holes.map(cw)], [])),
   }));
   const floorParts = new Map<string, OwnerGeometry[]>();
-  const sections: LevelSection[] = house.levels.map(() => ({
-    walls: [],
-    openings: [],
-    stairs: [],
-  }));
+  const sections: LevelSection[] = house.levels.map(() => ({ walls: [], openings: [], stairs: [] }));
   for (const level of house.levels) {
     const walls = house.walls.filter((w) => w.level === level.id);
     if (walls.length === 0) continue;
     const ids = new Set(walls.map((w) => w.id));
     let lw;
     try {
-      lw = buildLevelWalls(
-        walls,
-        level,
-        wallOpenings.filter((o) => ids.has(o.wall)),
-        floors,
-      );
+      lw = buildLevelWalls(walls, level, wallOpenings.filter((o) => ids.has(o.wall)), floors);
     } catch (e) {
       warnings.push(`walls of level ${level.id}: ${(e as Error).message}`);
       continue;
     }
     for (const fl of floors) fl.flush.push(...(lw.flush.get(fl.id) ?? []));
     for (const [owner, geo] of lw.geometry) {
-      if (!owner.startsWith("floor:")) continue;
+      if (!owner.startsWith('floor:')) continue;
       const id = owner.slice(6);
       floorParts.set(id, [...(floorParts.get(id) ?? []), geo]);
     }
@@ -210,26 +170,15 @@ export function buildHouse(house: House): BuiltHouse {
     for (const f of lw.frames) {
       frames.set(f.wall.id, f);
       footprints.set(f.wall.id, lw.footprints.get(f.wall.id)!);
-      sections[li].walls.push({
-        id: f.wall.id,
-        regions: lw.regions.get(f.wall.id) ?? [],
-        baseZ: f.baseZ,
-        topMin: f.topMin,
-        topMax: f.topMax,
-      });
+      sections[li].walls.push({ id: f.wall.id, regions: lw.regions.get(f.wall.id) ?? [], baseZ: f.baseZ, topMin: f.topMin, topMax: f.topMax });
       const geo = lw.geometry.get(f.wall.id);
       if (!geo) continue;
       elements.push({
         id: f.wall.id,
-        kind: "wall",
+        kind: 'wall',
         name: f.wall.name,
         levelIndex: levelIndex.get(level.id)!,
-        parts: [
-          {
-            role: f.wall.kind === "exterior" ? "wall-exterior" : "wall",
-            geometry: geo,
-          },
-        ],
+        parts: [{ role: f.wall.kind === 'exterior' ? 'wall-exterior' : 'wall', geometry: geo }],
         blocker: wallBlocker(f),
         bbox: bboxOf([geo]),
         wall: {
@@ -241,11 +190,7 @@ export function buildHouse(house: House): BuiltHouse {
           tMin: f.tMin,
           tMax: f.tMax,
           baseZ: f.baseZ,
-          top: f.wall.top
-            ? [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)]
-                .sort((a, b) => a - b)
-                .map((s) => [s, f.topAt(s)] as Vec2)
-            : [[0, f.topMax]],
+          top: f.wall.top ? [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)].sort((a, b) => a - b).map((s) => [s, f.topAt(s)] as Vec2) : [[0, f.topMax]],
           kind: f.wall.kind,
         },
       });
@@ -254,17 +199,11 @@ export function buildHouse(house: House): BuiltHouse {
   for (const o of wallOpenings) {
     const f = frames.get(o.wall);
     if (!f) continue;
-    if (o.offset < -1 || o.offset + o.width > f.len + 1)
-      warnings.push(`opening ${o.id}: runs past the end of wall ${o.wall}`);
+    if (o.offset < -1 || o.offset + o.width > f.len + 1) warnings.push(`opening ${o.id}: runs past the end of wall ${o.wall}`);
     const z0 = f.level.elevation + o.sill;
     const li = levelIndex.get(f.level.id)!;
     sections[li].openings.push({
-      rect: ccw([
-        f.at(o.offset, f.tMin - 1),
-        f.at(o.offset + o.width, f.tMin - 1),
-        f.at(o.offset + o.width, f.tMax + 1),
-        f.at(o.offset, f.tMax + 1),
-      ]),
+      rect: ccw([f.at(o.offset, f.tMin - 1), f.at(o.offset + o.width, f.tMin - 1), f.at(o.offset + o.width, f.tMax + 1), f.at(o.offset, f.tMax + 1)]),
       z0,
       z1: z0 + o.height,
     });
@@ -274,7 +213,7 @@ export function buildHouse(house: House): BuiltHouse {
     if (list.length === 0) continue;
     elements.push({
       id: o.id,
-      kind: "opening",
+      kind: 'opening',
       name: o.name,
       levelIndex: li,
       parts: list,
@@ -285,13 +224,7 @@ export function buildHouse(house: House): BuiltHouse {
         panels: o.panels,
         shape: o.shape,
         tall: o.tall,
-        wall: {
-          s0: o.offset,
-          s1: o.offset + o.width,
-          z0,
-          z1: z0 + o.height,
-          floorZ: f.level.elevation,
-        },
+        wall: { s0: o.offset, s1: o.offset + o.width, z0, z1: z0 + o.height, floorZ: f.level.elevation },
       },
     });
   }
@@ -306,8 +239,7 @@ export function buildHouse(house: House): BuiltHouse {
     const through: Ring[] = [];
     for (const [id, fp] of footprints) {
       const f = frames.get(id)!;
-      if (f.baseZ <= bottom + 1 && f.topMax >= top - 1)
-        through.push(...footprintReaching(f, fp, top - 1));
+      if (f.baseZ <= bottom + 1 && f.topMax >= top - 1) through.push(...footprintReaching(f, fp, top - 1));
     }
     const outline = [ccw(slab.outline), ...slab.holes.map(cw)];
     const region = difference(outline, through);
@@ -319,20 +251,11 @@ export function buildHouse(house: House): BuiltHouse {
     const flush = floorParts.get(slab.id) ?? [];
     elements.push({
       id: slab.id,
-      kind: "slab",
+      kind: 'slab',
       name: slab.name,
       levelIndex: levelIndex.get(slab.level)!,
-      parts: [geo, ...flush].map((g) => ({
-        role: "slab" as const,
-        geometry: g,
-      })),
-      blocker: {
-        origin: [0, 0, (top + bottom) / 2],
-        u: [1, 0, 0],
-        v: [0, 1, 0],
-        n: [0, 0, 1],
-        rings: outline,
-      },
+      parts: [geo, ...flush].map((g) => ({ role: 'slab' as const, geometry: g })),
+      blocker: { origin: [0, 0, (top + bottom) / 2], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1], rings: outline },
       bbox: bboxOf([geo]),
     });
   }
@@ -340,28 +263,21 @@ export function buildHouse(house: House): BuiltHouse {
   // --- roofs ------------------------------------------------------------------
   const roofOpenings = house.openings.filter(isRoofOpening);
   for (const roof of house.roofs) {
-    const built = buildRoof(
-      roof,
-      roofOpenings.filter((o: RoofOpening) => o.roof === roof.id),
-    );
+    const built = buildRoof(roof, roofOpenings.filter((o: RoofOpening) => o.roof === roof.id));
     const f = built.frame;
     const o = roof.outline[0];
     elements.push({
       id: roof.id,
-      kind: "roof",
+      kind: 'roof',
       name: roof.name,
       levelIndex: house.levels.length,
-      parts: [{ role: "roof", geometry: built.geometry }],
+      parts: [{ role: 'roof', geometry: built.geometry }],
       blocker: {
         origin: o,
         u: f.h,
         v: f.s,
         n: f.n,
-        rings: [
-          roof.outline.map(
-            (p) => [dot(sub(p, o), f.h), dot(sub(p, o), f.s)] as Vec2,
-          ),
-        ],
+        rings: [roof.outline.map((p) => [dot(sub(p, o), f.h), dot(sub(p, o), f.s)] as Vec2)],
       },
       bbox: bboxOf([built.geometry]),
     });
@@ -370,7 +286,7 @@ export function buildHouse(house: House): BuiltHouse {
       const at = w.opening.at;
       elements.push({
         id: w.opening.id,
-        kind: "opening",
+        kind: 'opening',
         name: w.opening.name,
         levelIndex: house.levels.length,
         parts: list,
@@ -379,15 +295,8 @@ export function buildHouse(house: House): BuiltHouse {
         opening: {
           type: w.opening.type,
           panels: w.opening.panels,
-          shape: "rectangle",
-          roof: {
-            centre: [at[0], at[1], f.zAt(at[0], at[1])],
-            h: f.h,
-            s: f.s,
-            n: f.n,
-            width: w.opening.width,
-            length: w.opening.length,
-          },
+          shape: 'rectangle',
+          roof: { centre: [at[0], at[1], f.zAt(at[0], at[1])], h: f.h, s: f.s, n: f.n, width: w.opening.width, length: w.opening.length },
         },
       });
     }
@@ -402,17 +311,13 @@ export function buildHouse(house: House): BuiltHouse {
     house.levels.forEach((l, i) => {
       if (l.elevation <= st.bottom + 1) li = i;
     });
-    sections[li].stairs.push({
-      treads: built.treads,
-      tops: built.tops,
-      bottom: st.bottom,
-    });
+    sections[li].stairs.push({ treads: built.treads, tops: built.tops, bottom: st.bottom });
     elements.push({
       id: st.id,
-      kind: "stair",
+      kind: 'stair',
       name: st.name,
       levelIndex: li,
-      parts: [{ role: "stair", geometry: built.geometry }],
+      parts: [{ role: 'stair', geometry: built.geometry }],
       bbox: bboxOf([built.geometry]),
       stair: { path: st.path, width: st.width, bottom: st.bottom, top: st.top },
     });
@@ -431,42 +336,27 @@ export function buildHouse(house: House): BuiltHouse {
     if (!room.outdoor) collectMembers();
 
     function collectMembers() {
-      const band = difference(
-        flatRings(offset(rr, 4)),
-        flatRings(offset(rr, -4)),
-      );
-      const bandRings = flatRings(band);
-      for (const [id, fp] of footprints) {
-        const f = frames.get(id)!;
-        const overlap =
-          Math.min(f.topMax, ceilingZ) - Math.max(f.baseZ, floorZ);
-        if (overlap >= 50 && area(intersection(flatRings(fp), bandRings)) > 100)
-          members.add(id);
-      }
-      for (const slab of house.slabs) {
-        const sl = house.levels[levelIndex.get(slab.level)!];
-        const top = sl.elevation + slab.top;
-        if (Math.abs(top - floorZ) > 5) continue;
-        const region = difference(
-          [ccw(slab.outline), ...slab.holes.map(cw)],
-          [],
-        );
-        if (area(intersection(flatRings(region), rr)) > 0.2 * roomArea)
-          members.add(slab.id);
-      }
-      for (const st of house.stairs) {
-        if (st.top < floorZ + 10 || st.bottom > ceilingZ - 10) continue;
-        const treads = stairTreads.get(st.id) ?? [];
-        if (
-          treads.length &&
-          area(intersection(flatRings(union(treads)), rr)) > 100
-        )
-          members.add(st.id);
-      }
-      // Openings follow their host wall; recorded so lookups stay simple.
-      for (const e of elements)
-        if (e.kind === "opening" && e.host && members.has(e.host))
-          members.add(e.id);
+    const band = difference(flatRings(offset(rr, 4)), flatRings(offset(rr, -4)));
+    const bandRings = flatRings(band);
+    for (const [id, fp] of footprints) {
+      const f = frames.get(id)!;
+      const overlap = Math.min(f.topMax, ceilingZ) - Math.max(f.baseZ, floorZ);
+      if (overlap >= 50 && area(intersection(flatRings(fp), bandRings)) > 100) members.add(id);
+    }
+    for (const slab of house.slabs) {
+      const sl = house.levels[levelIndex.get(slab.level)!];
+      const top = sl.elevation + slab.top;
+      if (Math.abs(top - floorZ) > 5) continue;
+      const region = difference([ccw(slab.outline), ...slab.holes.map(cw)], []);
+      if (area(intersection(flatRings(region), rr)) > 0.2 * roomArea) members.add(slab.id);
+    }
+    for (const st of house.stairs) {
+      if (st.top < floorZ + 10 || st.bottom > ceilingZ - 10) continue;
+      const treads = stairTreads.get(st.id) ?? [];
+      if (treads.length && area(intersection(flatRings(union(treads)), rr)) > 100) members.add(st.id);
+    }
+    // Openings follow their host wall; recorded so lookups stay simple.
+    for (const e of elements) if (e.kind === 'opening' && e.host && members.has(e.host)) members.add(e.id);
     }
 
     // Somewhere to stand: away from the walls and off any stair.
@@ -475,9 +365,7 @@ export function buildHouse(house: House): BuiltHouse {
       if (st.top < floorZ + 10 || st.bottom > ceilingZ - 10) continue;
       for (const t of stairTreads.get(st.id) ?? []) stairsHere.push(ccw(t));
     }
-    const floorArea = stairsHere.length
-      ? flatRings(difference(rr, flatRings(offset(stairsHere, 25))))
-      : rr;
+    const floorArea = stairsHere.length ? flatRings(difference(rr, flatRings(offset(stairsHere, 25)))) : rr;
     let standRings = flatRings(offset(floorArea, -45));
     if (standRings.length === 0) standRings = flatRings(offset(floorArea, -15));
     if (standRings.length === 0) standRings = rr;
@@ -502,13 +390,7 @@ export function buildHouse(house: House): BuiltHouse {
       b.addPrism(id, union(r.rings), r.floorZ - 2, r.floorZ);
       const geo = b.build().get(id);
       if (!geo) continue;
-      elements.push({
-        id,
-        kind: "room-floor",
-        levelIndex: r.levelIndex,
-        parts: [{ role: "slab", geometry: geo }],
-        bbox: bboxOf([geo]),
-      });
+      elements.push({ id, kind: 'room-floor', levelIndex: r.levelIndex, parts: [{ role: 'slab', geometry: geo }], bbox: bboxOf([geo]) });
       r.members.add(id);
     }
   }
@@ -516,30 +398,16 @@ export function buildHouse(house: House): BuiltHouse {
   // Where a wall ends flush in a floor, the seam between them is not an edge.
   // Only at a wall's top or a slab's top: a wall's foot on a floor is a real corner.
   for (const e of elements) {
-    const zs =
-      e.kind === "slab"
-        ? [e.bbox.max[2]]
-        : e.kind === "wall" && e.wall
-          ? flatTops(e.wall.top)
-          : [];
-    for (const z of zs)
-      for (const part of e.parts)
-        part.geometry.edges = dropFlushEdges(part.geometry.edges, floors, z);
+    const zs = e.kind === 'slab' ? [e.bbox.max[2]] : e.kind === 'wall' && e.wall ? flatTops(e.wall.top) : [];
+    for (const z of zs) for (const part of e.parts) part.geometry.edges = dropFlushEdges(part.geometry.edges, floors, z);
   }
 
   // An edge inside a roof's slab is never seen, but the roof's slope-scaled depth
   // offset lets one a few cm under its face through at a grazing look. Drop those.
   const roofFrames = house.roofs.map((r) => roofFrame(r));
   for (const e of elements) {
-    if (
-      e.kind !== "wall" &&
-      e.kind !== "slab" &&
-      e.kind !== "stair" &&
-      e.kind !== "room-floor"
-    )
-      continue;
-    for (const part of e.parts)
-      part.geometry.edges = dropInsideRoofs(part.geometry.edges, roofFrames);
+    if (e.kind !== 'wall' && e.kind !== 'slab' && e.kind !== 'stair' && e.kind !== 'room-floor') continue;
+    for (const part of e.parts) part.geometry.edges = dropInsideRoofs(part.geometry.edges, roofFrames);
   }
 
   const bbox = bboxOf(elements.flatMap((e) => e.parts.map((p) => p.geometry)));
@@ -553,12 +421,7 @@ export function buildHouse(house: House): BuiltHouse {
   }
   return {
     name: house.name,
-    levels: house.levels.map((l) => ({
-      id: l.id,
-      name: l.name,
-      elevation: l.elevation,
-      height: l.height,
-    })),
+    levels: house.levels.map((l) => ({ id: l.id, name: l.name, elevation: l.elevation, height: l.height })),
     elements,
     rooms,
     bbox,
@@ -572,11 +435,7 @@ export function buildHouse(house: House): BuiltHouse {
  * Cuts out the stretches of edges that run inside a roof's slab, at least `margin`
  * under its top face and over its underside. An edge on the top face itself stays.
  */
-function dropInsideRoofs(
-  edges: number[],
-  roofs: RoofFrame[],
-  margin = 0.5,
-): number[] {
+function dropInsideRoofs(edges: number[], roofs: RoofFrame[], margin = 0.5): number[] {
   let segs = edges;
   for (const f of roofs) {
     const ring = f.roof.outline.map(([x, y]) => [x, y] as Vec2);
@@ -599,18 +458,12 @@ function dropInsideRoofs(
         else if (g0 < 0) t0 = Math.max(t0, g0 / (g0 - g1));
         else if (g1 < 0) t1 = Math.min(t1, g0 / (g0 - g1));
       };
-      const depth = (p: number[]) =>
-        f.d - (f.n[0] * p[0] + f.n[1] * p[1] + f.n[2] * p[2]);
+      const depth = (p: number[]) => f.d - (f.n[0] * p[0] + f.n[1] * p[1] + f.n[2] * p[2]);
       keep(depth(a) - margin, depth(b) - margin);
-      keep(
-        f.roof.thickness - margin - depth(a),
-        f.roof.thickness - margin - depth(b),
-      );
+      keep(f.roof.thickness - margin - depth(a), f.roof.thickness - margin - depth(b));
       for (let j = 0; j < ring.length; j++) {
         const [p, q] = [ring[j], ring[(j + 1) % ring.length]];
-        const side = (r: number[]) =>
-          orient *
-          ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+        const side = (r: number[]) => orient * ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
         keep(side(a), side(b));
       }
       if (t1 - t0 < 1e-6) {
@@ -630,8 +483,7 @@ function dropInsideRoofs(
 function flatTops(top: Vec2[]): number[] {
   if (top.length === 1) return [top[0][1]];
   const zs = new Set<number>();
-  for (let i = 0; i + 1 < top.length; i++)
-    if (Math.abs(top[i][1] - top[i + 1][1]) < 0.01) zs.add(top[i][1]);
+  for (let i = 0; i + 1 < top.length; i++) if (Math.abs(top[i][1] - top[i + 1][1]) < 0.01) zs.add(top[i][1]);
   return [...zs];
 }
 
@@ -640,15 +492,9 @@ function flatTops(top: Vec2[]): number[] {
  * the stretches of a sloped or stepped top that stand at or above it. A stretch at an
  * end of the wall runs on past it, as the footprint does at a corner.
  */
-function footprintReaching(
-  f: WallFrame,
-  fp: PolyWithHoles[],
-  z: number,
-): Ring[] {
+function footprintReaching(f: WallFrame, fp: PolyWithHoles[], z: number): Ring[] {
   if (f.topMin >= z) return flatRings(fp);
-  const ss = [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)].sort(
-    (a, b) => a - b,
-  );
+  const ss = [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)].sort((a, b) => a - b);
   const spans: [number, number][] = [];
   for (let i = 0; i + 1 < ss.length; i++) {
     const [s0, s1] = [ss[i], ss[i + 1]];
@@ -668,22 +514,13 @@ function footprintReaching(
   return spans.flatMap(([u0, u1]) => {
     const s0 = u0 <= 0 ? -BIG : u0;
     const s1 = u1 >= f.len ? BIG : u1;
-    const strip = ccw([
-      f.at(s0, -BIG),
-      f.at(s1, -BIG),
-      f.at(s1, BIG),
-      f.at(s0, BIG),
-    ]);
+    const strip = ccw([f.at(s0, -BIG), f.at(s1, -BIG), f.at(s1, BIG), f.at(s0, BIG)]);
     return flatRings(intersection(flatRings(fp), [strip]));
   });
 }
 
 /** Drops horizontal edges lying in a floor's top with that floor on both sides. */
-function dropFlushEdges(
-  edges: number[],
-  floors: (FlushFloor & { flush: Ring[] })[],
-  atZ: number,
-): number[] {
+function dropFlushEdges(edges: number[], floors: (FlushFloor & { flush: Ring[] })[], atZ: number): number[] {
   const out: number[] = [];
   for (let i = 0; i < edges.length; i += 6) {
     const [ax, ay, az, bx, by, bz] = edges.slice(i, i + 6);
@@ -719,7 +556,7 @@ function dropFlushEdges(
 
 function partsOf(parts: Map<string, OwnerGeometry>): BuiltPart[] {
   const out: BuiltPart[] = [];
-  for (const role of ["frame", "leaf", "glass"] as const) {
+  for (const role of ['frame', 'leaf', 'glass'] as const) {
     const g = parts.get(role);
     if (g && g.positions.length) out.push({ role, geometry: g });
   }
@@ -730,21 +567,9 @@ function wallBlocker(f: WallFrame): Blocker {
   const tc = (f.tMin + f.tMax) / 2;
   const origin = f.at3(0, tc, 0);
   const u: Vec3 = [f.dir[0], f.dir[1], 0];
-  const ss = [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)].sort(
-    (a, b) => a - b,
-  );
-  const ring: Ring = [
-    [0, f.baseZ],
-    [f.len, f.baseZ],
-    ...ss.reverse().map((s) => [s, f.topAt(s)] as Vec2),
-  ];
-  return {
-    origin,
-    u,
-    v: [0, 0, 1],
-    n: [f.dir[1], -f.dir[0], 0],
-    rings: [ring],
-  };
+  const ss = [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)].sort((a, b) => a - b);
+  const ring: Ring = [[0, f.baseZ], [f.len, f.baseZ], ...ss.reverse().map((s) => [s, f.topAt(s)] as Vec2)];
+  return { origin, u, v: [0, 0, 1], n: [f.dir[1], -f.dir[0], 0], rings: [ring] };
 }
 
 function bboxOf(geos: OwnerGeometry[]): Box {
