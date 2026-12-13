@@ -18,7 +18,7 @@ import { HouseModel } from './model';
 import { Navigator, type NavMode, type Pose, type Projection } from './navigator';
 
 export interface ViewerOptions {
-  /** 0 = edges only … 1 = almost solid. Default 0.35. */
+  /** 0 = edges only … 1 = almost solid. Default 0.3. */
   ghostStrength?: number;
   /** Ghost whatever stands between the camera and the focus point. Default true. */
   fallAway?: boolean;
@@ -52,7 +52,11 @@ export interface Viewer {
   /** Fly into a room, at eye height. `direction` is a plan direction to look along. */
   enterRoom(id: string, opts?: { animate?: boolean; direction?: Vec2 }): void;
   goHome(opts?: { animate?: boolean }): void;
-  /** Named viewpoints: overview, elev-south|north|east|west, top-<level>, room-<id>. */
+  /**
+   * Named viewpoints: overview; elev-bottom|top|left|right (the facade facing that edge
+   * of the ground-floor drawing, orthographic); top-<level> (plan view of that level,
+   * orthographic, higher levels and roofs hidden); room-<id>.
+   */
   setView(name: string): boolean;
   views(): string[];
   setGhostStrength(s: number): void;
@@ -98,7 +102,7 @@ export function createViewer(container: HTMLElement, house: House, options: View
   scene.add(fill);
 
   const materials = new Materials();
-  let ghostStrength = options.ghostStrength ?? 0.35;
+  let ghostStrength = options.ghostStrength ?? 0.3;
   materials.setGhostStrength(ghostStrength);
   let fallAway = options.fallAway ?? true;
   let levelCut: number | null = null;
@@ -358,7 +362,7 @@ export function createViewer(container: HTMLElement, house: House, options: View
     dirty = true;
   }
 
-  function drawingPose(view: 'south' | 'north' | 'east' | 'west' | 'top', z?: number): Pose {
+  function drawingPose(view: 'bottom' | 'top' | 'left' | 'right' | 'plan', z?: number): Pose {
     const b = built.bbox;
     const c = new THREE.Vector3((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, z ?? (b.min[2] + b.max[2]) / 2);
     const ex = b.max[0] - b.min[0];
@@ -374,15 +378,15 @@ export function createViewer(container: HTMLElement, house: House, options: View
       orthoHalfHeight: hh,
     });
     switch (view) {
-      case 'south':
+      case 'bottom':
         return at(0, -1, 0, fit(ex, ez));
-      case 'north':
-        return at(0, 1, 0, fit(ex, ez));
-      case 'west':
-        return at(-1, 0, 0, fit(ey, ez));
-      case 'east':
-        return at(1, 0, 0, fit(ey, ez));
       case 'top':
+        return at(0, 1, 0, fit(ex, ez));
+      case 'left':
+        return at(-1, 0, 0, fit(ey, ez));
+      case 'right':
+        return at(1, 0, 0, fit(ey, ez));
+      case 'plan':
         return at(0, -Math.cos(THREE.MathUtils.degToRad(89.5)), Math.sin(THREE.MathUtils.degToRad(89.5)), fit(ex, ey));
     }
   }
@@ -398,16 +402,16 @@ export function createViewer(container: HTMLElement, house: House, options: View
       show(homePose(), 'orbit', 'perspective', null, null);
       return true;
     }
-    const elev = /^elev-(south|north|east|west)$/.exec(name);
+    const elev = /^elev-(bottom|top|left|right)$/.exec(name);
     if (elev) {
-      show(drawingPose(elev[1] as 'south'), 'orbit', 'ortho', null, null);
+      show(drawingPose(elev[1] as 'bottom'), 'orbit', 'ortho', null, null);
       return true;
     }
     const top = /^top-(.+)$/.exec(name);
     if (top) {
       const li = built.levels.findIndex((l) => l.id === top[1]);
       if (li < 0) return false;
-      show(drawingPose('top', built.levels[li].elevation), 'orbit', 'ortho', li, null);
+      show(drawingPose('plan', built.levels[li].elevation), 'orbit', 'ortho', li, null);
       return true;
     }
     const room = /^room-(.+)$/.exec(name);
@@ -424,10 +428,10 @@ export function createViewer(container: HTMLElement, house: House, options: View
   function views(): string[] {
     return [
       'overview',
-      'elev-south',
-      'elev-north',
-      'elev-east',
-      'elev-west',
+      'elev-bottom',
+      'elev-right',
+      'elev-top',
+      'elev-left',
       ...built.levels.map((l) => `top-${l.id}`),
       ...built.rooms.map((r) => `room-${r.room.id}`),
     ];

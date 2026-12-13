@@ -18,7 +18,7 @@ export const palette = {
   roof: 0xb9a594,
   stair: 0xd8c7ab,
   edge: 0x23272e,
-  ghost: 0x4f5b6b,
+  ghost: 0x6a7686,
   ghostEdge: 0x23272e,
   accent: 0x2b7bb0,
   leaf: 0x8db8d3,
@@ -94,7 +94,7 @@ export class Materials {
   /** 0 = edges only, 1 = almost solid. */
   setGhostStrength(s: number): void {
     const k = Math.max(0, Math.min(1, s));
-    this.ghostSurface.opacity = 0.8 * Math.pow(k, 1.5);
+    this.ghostSurface.opacity = 0.75 * Math.pow(k, 1.4);
     this.ghostSurface.visible = this.ghostSurface.opacity > 0.002;
     this.ghostFrame.opacity = 0.25 + 0.5 * k;
     this.ghostLeaf.opacity = 0.1 + 0.4 * k;

@@ -265,8 +265,15 @@ export function buildHouse(house: House): BuiltHouse {
     for (const e of elements) if (e.kind === 'opening' && e.host && members.has(e.host)) members.add(e.id);
     }
 
-    let standRings = flatRings(offset(rr, -45));
-    if (standRings.length === 0) standRings = flatRings(offset(rr, -15));
+    // Somewhere to stand: away from the walls and off any stair.
+    const stairsHere: Ring[] = [];
+    for (const st of house.stairs) {
+      if (st.top < floorZ + 10 || st.bottom > ceilingZ - 10) continue;
+      for (const t of stairTreads.get(st.id) ?? []) stairsHere.push(ccw(t));
+    }
+    const floorArea = stairsHere.length ? flatRings(difference(rr, flatRings(offset(stairsHere, 25)))) : rr;
+    let standRings = flatRings(offset(floorArea, -45));
+    if (standRings.length === 0) standRings = flatRings(offset(floorArea, -15));
     if (standRings.length === 0) standRings = rr;
     rooms.push({
       room,
@@ -275,7 +282,7 @@ export function buildHouse(house: House): BuiltHouse {
       ceilingZ,
       rings: rr,
       standRings,
-      interior: interiorPoint(rr),
+      interior: interiorPoint(standRings) ?? interiorPoint(rr),
       outdoor: room.outdoor,
       members,
     });

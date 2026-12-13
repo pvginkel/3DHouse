@@ -10,6 +10,11 @@
  *
  * Output: viewer/screenshots/NN-<view>.png. It starts its own Vite server on a free
  * port, so it runs whether or not the dev server is up.
+ *
+ * Views: overview (3/4 from the drawing's bottom-left); elev-bottom|right|top|left,
+ * the facade facing that edge of the ground-floor drawing (orthographic, compass-free
+ * because the drawing's up is not north); top-<level>, each level from above with the
+ * levels above it hidden; room-<id>, standing in a room (default: the living room).
  */
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -69,10 +74,10 @@ try {
   const room = opt('room') ?? indoor.find((r) => /woon|wonen|living/i.test(r.id))?.id ?? indoor[0]?.id;
   const views = only ?? [
     'overview',
-    'elev-south',
-    'elev-east',
-    'elev-north',
-    'elev-west',
+    'elev-bottom',
+    'elev-right',
+    'elev-top',
+    'elev-left',
     ...info.views.filter((v) => v.startsWith('top-')),
     ...(room ? [`room-${room}`] : []),
   ];

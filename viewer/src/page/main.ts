@@ -4,7 +4,7 @@
  *
  * URL parameters:
  *   house=fixture        use viewer/fixtures/house.yaml even when model/house.yaml exists
- *   view=<name>          start at a named view: overview, elev-south|north|east|west,
+ *   view=<name>          start at a named view: overview, elev-bottom|right|top|left,
  *                        top-<level id>, room-<room id>
  *   room=<id>            start inside a room (same as view=room-<id>)
  *   ghost=<0..1>         ghost strength
