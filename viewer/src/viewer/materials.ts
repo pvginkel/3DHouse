@@ -5,6 +5,9 @@
  * Ghost surfaces all use the same colour and alpha with depthWrite off and front
  * faces only, so each element the eye passes through darkens the view by the same
  * step whatever the drawing order: no sorting flicker.
+ *
+ * Every house material shares one set of clipping planes, used by the level
+ * cut-away to section the walls of the chosen level.
  */
 import * as THREE from 'three';
 import type { SurfaceRole } from '../build/house';
@@ -21,45 +24,65 @@ export const palette = {
   ghost: 0x6a7686,
   ghostEdge: 0x23272e,
   accent: 0x2b7bb0,
-  leaf: 0x8db8d3,
+  accentDark: 0x14435f,
+  leaf: 0x3f78a0,
   glass: 0xbfe0ef,
+  /** Cut faces of the level cut-away. */
+  section: 0x5a5f67,
+  /** Dimensions, ruler and the walk marker. */
+  measure: 0xc4501a,
 };
 
 export type ElementState = 'solid' | 'ghost' | 'hidden';
 
+const ROLES: SurfaceRole[] = ['wall', 'wall-exterior', 'slab', 'roof', 'stair', 'frame', 'leaf', 'glass'];
+
 export class Materials {
   readonly solid: Record<SurfaceRole, THREE.Material>;
   readonly ghost: Record<SurfaceRole, THREE.Material>;
+  readonly highlightSolid: Record<SurfaceRole, THREE.Material>;
+  readonly highlightGhost: Record<SurfaceRole, THREE.Material>;
   readonly solidEdge: THREE.LineBasicMaterial;
   readonly ghostEdge: THREE.LineBasicMaterial;
   readonly solidAccentEdge: THREE.LineBasicMaterial;
   readonly ghostAccentEdge: THREE.LineBasicMaterial;
+  readonly highlightEdge: THREE.LineBasicMaterial;
+  readonly section: THREE.MeshBasicMaterial;
+  readonly sectionEdge: THREE.LineBasicMaterial;
 
   private ghostSurface: THREE.MeshBasicMaterial;
   private ghostFrame: THREE.MeshBasicMaterial;
   private ghostLeaf: THREE.MeshBasicMaterial;
   private ghostGlass: THREE.MeshBasicMaterial;
+  private clip: THREE.Plane[] | null = null;
+  private readonly clipped = new Set<THREE.Material>();
 
   constructor() {
     const lit = (color: number) =>
       new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    const glass = new THREE.MeshBasicMaterial({
-      color: palette.glass,
-      transparent: true,
-      opacity: 0.4,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.solid = {
-      wall: lit(palette.wall),
-      'wall-exterior': lit(palette.wallExterior),
-      slab: lit(palette.slab),
-      roof: lit(palette.roof),
-      stair: lit(palette.stair),
-      frame: lit(palette.accent),
-      leaf: lit(palette.leaf),
-      glass,
+    const glass = () =>
+      new THREE.MeshBasicMaterial({ color: palette.glass, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide });
+    const solidColor: Record<SurfaceRole, number> = {
+      wall: palette.wall,
+      'wall-exterior': palette.wallExterior,
+      slab: palette.slab,
+      roof: palette.roof,
+      stair: palette.stair,
+      frame: palette.accent,
+      leaf: palette.leaf,
+      glass: palette.glass,
     };
+    this.solid = {} as Record<SurfaceRole, THREE.Material>;
+    this.highlightSolid = {} as Record<SurfaceRole, THREE.Material>;
+    for (const r of ROLES) {
+      this.solid[r] = r === 'glass' ? glass() : lit(solidColor[r]);
+      const h = r === 'glass' ? glass() : lit(solidColor[r]);
+      if (h instanceof THREE.MeshLambertMaterial) {
+        h.emissive.setHex(palette.accent);
+        h.emissiveIntensity = 0.1;
+      } else (h as THREE.MeshBasicMaterial).color.setHex(0x9fd0ea);
+      this.highlightSolid[r] = h;
+    }
 
     const ghost = (color: number) =>
       new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.FrontSide });
@@ -83,12 +106,22 @@ export class Materials {
       leaf: this.ghostLeaf,
       glass: this.ghostGlass,
     };
+    const ghostHi = ghost(palette.accent);
+    ghostHi.opacity = 0.28;
+    this.highlightGhost = {} as Record<SurfaceRole, THREE.Material>;
+    for (const r of ROLES) this.highlightGhost[r] = ghostHi;
 
     this.solidEdge = new THREE.LineBasicMaterial({ color: palette.edge });
-    this.solidAccentEdge = new THREE.LineBasicMaterial({ color: 0x14435f });
+    this.solidAccentEdge = new THREE.LineBasicMaterial({ color: palette.accentDark });
     this.ghostEdge = new THREE.LineBasicMaterial({ color: palette.ghostEdge, transparent: true, depthWrite: false });
     this.ghostAccentEdge = new THREE.LineBasicMaterial({ color: palette.accent, transparent: true, depthWrite: false });
-    this.setGhostStrength(0.35);
+    this.highlightEdge = new THREE.LineBasicMaterial({ color: palette.accent });
+    this.section = new THREE.MeshBasicMaterial({ color: palette.section, side: THREE.DoubleSide });
+    this.sectionEdge = new THREE.LineBasicMaterial({ color: palette.edge });
+    for (const m of this.all()) this.clipped.add(m);
+    this.clipped.delete(this.section);
+    this.clipped.delete(this.sectionEdge);
+    this.setGhostStrength(0.3);
   }
 
   /** 0 = edges only, 1 = almost solid. */
@@ -97,29 +130,62 @@ export class Materials {
     this.ghostSurface.opacity = 0.75 * Math.pow(k, 1.4);
     this.ghostSurface.visible = this.ghostSurface.opacity > 0.002;
     this.ghostFrame.opacity = 0.25 + 0.5 * k;
-    this.ghostLeaf.opacity = 0.1 + 0.4 * k;
+    this.ghostLeaf.opacity = 0.15 + 0.45 * k;
     this.ghostEdge.opacity = 0.5 - 0.2 * k;
     this.ghostAccentEdge.opacity = 0.75;
   }
 
-  surface(role: SurfaceRole, state: ElementState): THREE.Material {
+  /** Clipping planes for every house material (null: none). */
+  setClip(planes: THREE.Plane[] | null): void {
+    this.clip = planes;
+    for (const m of this.clipped) {
+      m.clippingPlanes = planes;
+      m.needsUpdate = true;
+    }
+  }
+
+  clipPlanes(): THREE.Plane[] | null {
+    return this.clip;
+  }
+
+  /** Registers a material made elsewhere (fades) to follow the clipping planes. */
+  track(m: THREE.Material): void {
+    m.clippingPlanes = this.clip;
+    this.clipped.add(m);
+  }
+
+  untrack(m: THREE.Material): void {
+    this.clipped.delete(m);
+  }
+
+  surface(role: SurfaceRole, state: ElementState, highlight = false): THREE.Material {
+    if (highlight) return state === 'ghost' ? this.highlightGhost[role] : this.highlightSolid[role];
     return state === 'ghost' ? this.ghost[role] : this.solid[role];
   }
 
-  edge(accent: boolean, state: ElementState): THREE.LineBasicMaterial {
+  edge(accent: boolean, state: ElementState, highlight = false): THREE.LineBasicMaterial {
+    if (highlight) return this.highlightEdge;
     if (state === 'ghost') return accent ? this.ghostAccentEdge : this.ghostEdge;
     return accent ? this.solidAccentEdge : this.solidEdge;
   }
 
-  dispose(): void {
-    const all = new Set<THREE.Material>([
+  private all(): Set<THREE.Material> {
+    return new Set<THREE.Material>([
       ...Object.values(this.solid),
       ...Object.values(this.ghost),
+      ...Object.values(this.highlightSolid),
+      ...Object.values(this.highlightGhost),
       this.solidEdge,
       this.ghostEdge,
       this.solidAccentEdge,
       this.ghostAccentEdge,
+      this.highlightEdge,
+      this.section,
+      this.sectionEdge,
     ]);
-    for (const m of all) m.dispose();
+  }
+
+  dispose(): void {
+    for (const m of this.all()) m.dispose();
   }
 }

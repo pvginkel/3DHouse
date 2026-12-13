@@ -162,6 +162,7 @@ export function parseHouse(text: string): ParseResult {
         panels: split ? split.length : panels,
         split,
         transom: optNum(o, 'transom'),
+        glazed: type === 'window' || type === 'sliding-door' ? true : o.glazed === true,
         hinge: optStr(o, 'hinge') as 'left' | 'right' | undefined,
         note: optStr(o, 'note'),
       });
@@ -226,6 +227,30 @@ export function parseHouse(text: string): ParseResult {
     });
   }
 
+  const elevationUnderlays: House['elevationUnderlays'] = [];
+  for (const o of list('elevationUnderlays')) {
+    tryElement(warnings, 'elevation underlay', o, () => {
+      elevationUnderlays.push({
+        id: str(o, 'id'),
+        name: optStr(o, 'name'),
+        image: str(o, 'image'),
+        from: vec2(o, 'from'),
+        to: vec2(o, 'to'),
+        points: underlayPoints(o.points),
+      });
+    });
+  }
+  for (const l of levels) {
+    if (!l.underlay) continue;
+    try {
+      const u = l.underlay as unknown as Obj;
+      l.underlay = { image: str(u, 'image'), points: underlayPoints(u.points) };
+    } catch (e) {
+      warnings.push(`level ${l.id} underlay: ${(e as Error).message} — skipped`);
+      l.underlay = undefined;
+    }
+  }
+
   const ids = new Map<string, number>();
   for (const e of [...levels, ...walls, ...openings, ...slabs, ...roofs, ...stairs, ...rooms]) {
     ids.set(e.id, (ids.get(e.id) ?? 0) + 1);
@@ -242,9 +267,19 @@ export function parseHouse(text: string): ParseResult {
       roofs,
       stairs,
       rooms,
+      elevationUnderlays,
     },
     warnings,
   };
+}
+
+function underlayPoints(v: unknown): { px: Vec2; at: Vec2 }[] {
+  const pts = listOf(v, 'points');
+  if (pts.length !== 2) throw new Error('points needs exactly two entries');
+  return pts.map((p, i) => {
+    if (!isObj(p)) throw new Error(`points[${i}] is not a mapping`);
+    return { px: toVec2(p.px, `points[${i}].px`), at: toVec2(p.at, `points[${i}].at`) };
+  });
 }
 
 function tryElement(warnings: string[], what: string, o: Obj, fn: () => void) {

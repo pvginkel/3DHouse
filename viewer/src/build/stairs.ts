@@ -2,14 +2,21 @@
  * Stairs: steps along a walking line. A straight path gives a straight flight;
  * at a bend the risers fan around the inside corner (winders) over one stair width
  * either side of the bend, and the riser at the bend runs along the mitre.
+ *
+ * The stair is drawn as one solid down to the floor at its foot (a closed stair with
+ * the space under it boxed in), so it does not float: every tread is a column from
+ * the floor to its top, and only the parts of the column sides that stand clear of
+ * the neighbouring treads become faces.
  */
-import type { Stair, Vec2 } from '../house/types';
-import { union, type Ring } from '../geom/clip';
+import type { Stair, Vec2, Vec3 } from '../house/types';
+import { ccw, difference, pointInRings, type Ring } from '../geom/clip';
 import { PlanarBuilder, type OwnerGeometry } from '../geom/planar';
 
 export interface BuiltStair {
   geometry: OwnerGeometry;
   treads: Ring[];
+  /** Top of each tread (absolute z), parallel to `treads`. */
+  tops: number[];
 }
 
 interface Seg {
@@ -50,8 +57,8 @@ export function buildStair(st: Stair): BuiltStair {
     return [g.a[0] + g.dir[0] * g.dStart[side] + g.nrm[0] * side * half, g.a[1] + g.dir[1] * g.dStart[side] + g.nrm[1] * side * half];
   };
 
-  const b = new PlanarBuilder();
   const treads: Ring[] = [];
+  const tops: number[] = [];
   for (let k = 1; k <= n - 1; k++) {
     const sa = (k - 1) * going;
     const sb = k * going;
@@ -65,12 +72,64 @@ export function buildStair(st: Stair): BuiltStair {
     }
     right.push(sidePoint(sb, -1));
     left.push(sidePoint(sb, 1));
-    const ring: Ring = [...right, ...left.reverse()];
-    treads.push(ring);
-    const z1 = st.bottom + k * rise;
-    b.addPrism(st.id, union([ring]), z1 - rise, z1);
+    treads.push(ccw([...right, ...left.reverse()]));
+    tops.push(st.bottom + k * rise);
   }
-  return { geometry: b.build().get(st.id) ?? { positions: [], normals: [], edges: [] }, treads };
+  return { geometry: solid(st.id, treads, tops, st.bottom), treads, tops };
+}
+
+/** Columns from `bottom` to each tread's top, faces only where they stand clear. */
+function solid(id: string, treads: Ring[], tops: number[], bottom: number): OwnerGeometry {
+  const b = new PlanarBuilder();
+  const allPts = treads.flat();
+  treads.forEach((r, k) => {
+    const z = tops[k];
+    b.add(id, r.map(([x, y]) => [x, y, z] as Vec3));
+    b.add(id, [...r].reverse().map(([x, y]) => [x, y, bottom] as Vec3));
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i];
+      const c = r[(i + 1) % r.length];
+      for (const [p, q] of split(a, c, allPts)) {
+        const ex = q[0] - p[0];
+        const ey = q[1] - p[1];
+        const el = Math.hypot(ex, ey);
+        if (el < 0.05) continue;
+        const probe: Vec2 = [(p[0] + q[0]) / 2 + (ey / el) * 0.05, (p[1] + q[1]) / 2 - (ex / el) * 0.05];
+        const nb = treads.findIndex((t, j) => j !== k && pointInRings(probe, [t]));
+        const lo = nb >= 0 ? tops[nb] : bottom;
+        if (lo >= z - 0.01) continue;
+        const pieces = nb >= 0 ? difference([[[0, bottom], [el, bottom], [el, z], [0, z]]], [[[0, bottom], [el, bottom], [el, lo], [0, lo]]]) : [{ outer: [[0, bottom], [el, bottom], [el, z], [0, z]] as Ring, holes: [] }];
+        for (const pc of pieces) {
+          b.add(id, pc.outer.map(([s, h]) => [p[0] + (ex * s) / el, p[1] + (ey * s) / el, h] as Vec3));
+        }
+      }
+    }
+  });
+  return b.build().get(id) ?? { positions: [], normals: [], edges: [] };
+}
+
+function split(a: Vec2, b: Vec2, pts: Vec2[]): [Vec2, Vec2][] {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  if (l2 < 1e-6) return [];
+  const len = Math.sqrt(l2);
+  const ts = [0, 1];
+  for (const p of pts) {
+    const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2;
+    if (t <= 1e-6 || t >= 1 - 1e-6) continue;
+    if (Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / len < 0.02) ts.push(t);
+  }
+  ts.sort((x, y) => x - y);
+  const out: [Vec2, Vec2][] = [];
+  for (let i = 0; i + 1 < ts.length; i++) {
+    if ((ts[i + 1] - ts[i]) * len < 0.01) continue;
+    out.push([
+      [a[0] + dx * ts[i], a[1] + dy * ts[i]],
+      [a[0] + dx * ts[i + 1], a[1] + dy * ts[i + 1]],
+    ]);
+  }
+  return out;
 }
 
 function segments(st: Stair): Seg[] {

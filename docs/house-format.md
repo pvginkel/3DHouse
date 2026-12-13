@@ -95,6 +95,9 @@ wall form a T. The viewer joins both cleanly.
   panels: 6           # leaves across the width. Default 1.
   split: [43, 43, 205]   # optional: panel widths when they are not equal; sums to `width`
   transom: 30         # optional: a fixed top light of this height (bovenlicht)
+  glazed: true        # optional, doors: true when the leaves are glass (a glazed terrace
+                      # door). Default false for door and garage-door, whose leaves are
+                      # drawn opaque; window and sliding-door are always glazed.
   hinge: left         # optional, doors: left | right, seen from the `left` side of the wall
   shape: rectangle    # optional: rectangle (default) | triangle. A triangle is a right
                       # triangle standing on the sill: its base is `width` long, and its

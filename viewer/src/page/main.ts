@@ -5,15 +5,16 @@
  * URL parameters:
  *   house=fixture        use viewer/fixtures/house.yaml even when model/house.yaml exists
  *   view=<name>          start at a named view: overview, elev-bottom|right|top|left,
- *                        top-<level id>, room-<room id>
+ *                        plan-<level>, cut-<level>, room-<room>, inspect-<element or room>
  *   room=<id>            start inside a room (same as view=room-<id>)
  *   ghost=<0..1>         ghost strength
  *   fallaway=0           do not ghost what stands between camera and focus
- *   ui=0                 hide the toolbar and hints (screenshots)
+ *   ui=0                 hide the toolbar, hint and plan inset (screenshots)
  */
 import { createViewer, HouseParseError, parseHouse, type House, type Viewer } from '../index';
 import * as source from './houseSource';
-import { createToolbar } from './toolbar';
+import { createToolbar } from '../ui/toolbar';
+import { createPlanInset } from '../ui/planInset';
 
 declare global {
   interface Window {
@@ -62,11 +63,14 @@ if (!loaded.house) {
   loaded = { house: fb.house, error: loaded.error, warnings: [] };
 }
 
+let assetUrl = source.modelAssetUrl;
 const viewer = createViewer(container, loaded.house!, {
   ghostStrength: params.has('ghost') ? Number(params.get('ghost')) : undefined,
   fallAway: params.get('fallaway') !== '0',
+  assetUrl: (p) => assetUrl(p),
 });
 const toolbar = showUi ? createToolbar(uiRoot, viewer) : null;
+if (showUi) createPlanInset(uiRoot, viewer);
 const report = (error: string | null, parseWarnings: string[]) => {
   const all = [...parseWarnings, ...viewer.warnings()];
   if (error || all.length) console.warn(`[house] ${current.label}`, error ?? '', all);
@@ -82,7 +86,20 @@ window.__viewer = {
   source: current.name,
   ready: true,
   async show(view: string) {
-    const ok = viewer.setView(view);
+    // Each view starts clean: no ruler, no drawings, no dimensions.
+    viewer.setRuler(false);
+    viewer.setUnderlays({ floor: false, elevation: false });
+    viewer.showDimensions(null);
+    let ok: boolean;
+    const ruler = /^ruler-(.+)$/.exec(view);
+    const drawing = /^drawing-(.+)$/.exec(view);
+    if (ruler) {
+      ok = measureAcross(ruler[1]);
+    } else if (drawing) {
+      const elevations = drawing[1] === 'elevations';
+      viewer.setUnderlays(elevations ? { elevation: true } : { floor: true });
+      ok = viewer.setView(elevations ? 'elev-bottom' : `plan-${drawing[1]}`);
+    } else ok = viewer.setView(view);
     await viewer.idle();
     return ok;
   },
@@ -91,10 +108,26 @@ window.__viewer = {
   warnings: () => viewer.warnings(),
 };
 
+/** Frames a room and measures it corner to far corner, at floor and 120 cm up. */
+function measureAcross(roomId: string): boolean {
+  const info = viewer.rooms().find((r) => r.id === roomId);
+  if (!info || !viewer.frame(roomId, { animate: false })) return false;
+  const ring = viewer.planData(info.levelId)?.rooms.find((r) => r.id === roomId)?.rings[0];
+  if (!ring) return false;
+  const z = info.anchor[2];
+  const a = ring[0];
+  let far = ring[0];
+  for (const p of ring) if (Math.hypot(p[0] - a[0], p[1] - a[1]) > Math.hypot(far[0] - a[0], far[1] - a[1])) far = p;
+  viewer.measure([a[0], a[1], z], [far[0], far[1], z + 120]);
+  return true;
+}
+
 if (import.meta.hot) {
   import.meta.hot.accept('./houseSource', (mod) => {
     if (!mod) return;
-    const next = pick(mod as unknown as typeof source);
+    const m = mod as unknown as typeof source;
+    assetUrl = m.modelAssetUrl;
+    const next = pick(m);
     const r = load(next.text);
     current = next;
     if (window.__viewer) window.__viewer.source = next.name;

@@ -34,6 +34,8 @@ export interface LevelWalls {
   /** Disjoint partition of the footprints. */
   regions: Map<string, PolyWithHoles[]>;
   geometry: Map<string, OwnerGeometry>;
+  /** Per floor id: plan rings of wall tops that end flush in that floor. */
+  flush: Map<string, Ring[]>;
 }
 
 const NODE_TOL = 1;
@@ -57,7 +59,17 @@ interface Corners {
   toHi: Vec2;
 }
 
-export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpening[]): LevelWalls {
+/**
+ * A floor whose top a wall may end flush with (the wall runs up through the slab).
+ * That part of the wall's top is drawn as floor, under the owner `floor:<id>`.
+ */
+export interface FlushFloor {
+  id: string;
+  z: number;
+  cover: Ring[];
+}
+
+export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpening[], floors: FlushFloor[] = []): LevelWalls {
   const frames = walls.map((w) => wallFrame(w, level));
   const corners: Corners[] = frames.map((f) => ({
     fromLo: f.at(0, f.tMin),
@@ -165,6 +177,7 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
 
   // --- faces -----------------------------------------------------------------
   const builder = new PlanarBuilder();
+  const flushRings = new Map<string, Ring[]>();
   const regionList = order
     .map((idx) => ({ f: frames[idx], rings: flatRings(regions.get(frames[idx].wall.id)!) }))
     .filter((r) => r.rings.length > 0);
@@ -187,11 +200,20 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
     // Top, in strips between the bends of the profile so each piece is planar.
     const strips = topStrips(f);
     for (const strip of strips) {
-      const pieces = strip ? intersection(reg.rings, [strip]) : polys;
-      for (const p of pieces) {
-        const lift = (r: Ring) => r.map(([x, y]) => [x, y, f.topAt(f.along([x, y]))] as Vec3);
-        builder.add(id, lift(p.outer), p.holes.map(lift));
+      let pieces = strip ? intersection(reg.rings, [strip]) : polys;
+      const lift = (r: Ring) => r.map(([x, y]) => [x, y, f.topAt(f.along([x, y]))] as Vec3);
+      if (!f.wall.top) {
+        // A flat top flush with a floor around it reads as that floor.
+        for (const fl of floors) {
+          if (Math.abs(fl.z - f.topMax) > 0.5 || pieces.length === 0) continue;
+          const flush = intersection(flatRings(pieces), fl.cover);
+          if (flush.length === 0) continue;
+          for (const p of flush) builder.add(`floor:${fl.id}`, lift(p.outer), p.holes.map(lift));
+          flushRings.set(fl.id, [...(flushRings.get(fl.id) ?? []), ...flatRings(flush)]);
+          pieces = difference(flatRings(pieces), fl.cover);
+        }
       }
+      for (const p of pieces) builder.add(id, lift(p.outer), p.holes.map(lift));
     }
 
     // Sides: wherever the region borders the outside or a wall of another height.
@@ -223,7 +245,7 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
     addOpeningCut(builder, f, o);
   }
 
-  return { frames, footprints, regions, geometry: builder.build() };
+  return { frames, footprints, regions, geometry: builder.build(), flush: flushRings };
 }
 
 /** The opening's box, cut from the wall faces, and its four reveals. */

@@ -13,8 +13,11 @@
  *
  * Views: overview (3/4 from the drawing's bottom-left); elev-bottom|right|top|left,
  * the facade facing that edge of the ground-floor drawing (orthographic, compass-free
- * because the drawing's up is not north); top-<level>, each level from above with the
- * levels above it hidden; room-<id>, standing in a room (default: the living room).
+ * because the drawing's up is not north); plan-<level>, the level cut away at the cut
+ * height and seen from above (orthographic); cut-<level>, the same in 3/4; room-<id>,
+ * standing in a room (default: the living room); inspect-<id>, the dimensions of the
+ * window with the most panels, the longest outside wall and the room; ruler-<room>, a
+ * measurement across that room; drawing-<level> and drawing-elevations, the underlays.
  */
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -68,18 +71,31 @@ try {
     source: window.__viewer!.source,
     views: window.__viewer!.views(),
     rooms: window.__viewer!.viewer.rooms(),
+    elements: window.__viewer!.viewer.elements(),
+    levels: window.__viewer!.viewer.levels(),
+    state: window.__viewer!.viewer.state(),
     warnings: window.__viewer!.warnings(),
   }));
   const indoor = info.rooms.filter((r) => !r.outdoor);
   const room = opt('room') ?? indoor.find((r) => /woon|wonen|living/i.test(r.id))?.id ?? indoor[0]?.id;
+  // Something to measure: the window with the most panels and the longest outside wall.
+  const windows = info.elements.filter((e) => e.type === 'window').sort((a, b) => (b.panels ?? 0) - (a.panels ?? 0));
+  const walls = info.elements.filter((e) => e.kind === 'wall' && e.exterior).sort((a, b) => (b.length ?? 0) - (a.length ?? 0));
+  const levelsWithUnderlay = info.state.underlays.floorAvailable ? info.levels.map((l) => l.id) : [];
   const views = only ?? [
     'overview',
     'elev-bottom',
     'elev-right',
     'elev-top',
     'elev-left',
-    ...info.views.filter((v) => v.startsWith('top-')),
+    ...info.levels.map((l) => `plan-${l.id}`),
+    ...info.levels.map((l) => `cut-${l.id}`),
     ...(room ? [`room-${room}`] : []),
+    ...(windows[0] ? [`inspect-${windows[0].id}`] : []),
+    ...(walls[0] ? [`inspect-${walls[0].id}`] : []),
+    ...(room ? [`inspect-${room}`, `ruler-${room}`] : []),
+    ...(levelsWithUnderlay[0] ? [`drawing-${levelsWithUnderlay[0]}`] : []),
+    ...(info.state.underlays.elevationAvailable ? ['drawing-elevations'] : []),
   ];
 
   mkdirSync(outDir, { recursive: true });

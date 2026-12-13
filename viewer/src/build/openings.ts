@@ -18,8 +18,10 @@ export interface OpeningSpec {
   columns: number[];
   /** Height of a fixed top light, if any. */
   transom?: number;
-  /** Door-like: no bottom frame member and an opaque leaf in the main row. */
+  /** Door-like: no bottom frame member. */
   door: boolean;
+  /** Leaves in the main row are glass; otherwise opaque. */
+  glazed: boolean;
   /** Depth of the frame along w, centred on w = 0. */
   depth: number;
   profile: number;
@@ -59,7 +61,7 @@ export function buildOpeningParts(f: LocalFrame, spec: OpeningSpec): OpeningPart
     // A top light over a door spans the full width; mullions only divide windows.
     const rowCols: [number, number][] = row.light && spec.door ? [[F, W - F]] : cols;
     for (const [u0, u1] of rowCols) {
-      panes.push({ r: { outer: rect(u0, row.v0, u1, row.v1), holes: [] }, leaf: spec.door && !row.light });
+      panes.push({ r: { outer: rect(u0, row.v0, u1, row.v1), holes: [] }, leaf: !spec.glazed && !row.light });
     }
   }
 
@@ -97,6 +99,7 @@ export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | 
     columns,
     transom: o.transom,
     door,
+    glazed: o.glazed,
     depth: Math.max(3, Math.min(8, th - 4)),
     profile: door ? 7 : 6,
     mullion: o.type === 'sliding-door' ? 9 : 6,
@@ -109,6 +112,7 @@ export function roofWindowParts(f: LocalFrame, width: number, length: number, pa
     height: length,
     columns: Array.from({ length: panels }, () => width / panels),
     door: false,
+    glazed: true,
     depth: Math.max(3, Math.min(8, thickness - 4)),
     profile: 7,
     mullion: 6,

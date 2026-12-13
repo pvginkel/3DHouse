@@ -10,3 +10,10 @@ const fixture = import.meta.glob<string>('../../fixtures/house.yaml', { query: '
 export const modelYaml: string | null = Object.values(model)[0] ?? null;
 /** viewer/fixtures/house.yaml: a small invented house for development. */
 export const fixtureYaml: string = Object.values(fixture)[0] ?? '';
+
+const assets = import.meta.glob<string>('../../../model/underlays/*', { query: '?url', import: 'default', eager: true });
+
+/** URL of a file under model/ (underlay images), or null when it does not exist. */
+export function modelAssetUrl(path: string): string | null {
+  return assets[`../../../model/${path.replace(/^\.\//, '')}`] ?? null;
+}

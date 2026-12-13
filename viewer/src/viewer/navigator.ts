@@ -34,7 +34,10 @@ export interface NavigatorHooks {
   /** World point on a solid surface under a canvas position (CSS px), or null. */
   pick(x: number, y: number): THREE.Vector3 | null;
   onDoubleTap?(x: number, y: number): void;
-  onTap?(x: number, y: number): void;
+  onTap?(x: number, y: number, pointerType: string): void;
+  /** Mouse moved with no button down. */
+  onHover?(x: number, y: number): void;
+  onLeave?(): void;
   /** The camera moved or changed. */
   onChange(): void;
 }
@@ -94,6 +97,7 @@ export class Navigator {
     on('pointercancel', (e) => this.onPointerUp(e, true));
     on('wheel', (e) => this.onWheel(e), { passive: false });
     on('contextmenu', (e) => e.preventDefault());
+    on('pointerleave', () => this.hooks.onLeave?.());
   }
 
   get camera(): THREE.Camera {
@@ -144,11 +148,29 @@ export class Navigator {
     this.hooks.onChange();
   }
 
-  flyTo(p: Pose, mode: NavMode, done?: () => void): void {
+  flyTo(p: Pose, mode: NavMode, done?: () => void, durationMs?: number): void {
     this.projection = 'perspective';
     const from = this.pose();
     const dist = from.position.distanceTo(p.position) + from.target.distanceTo(p.target) * 0.5;
-    this.flight = { from, to: p, mode, t0: performance.now(), duration: THREE.MathUtils.clamp(500 + dist * 0.25, 700, 1500), done };
+    const duration = durationMs ?? THREE.MathUtils.clamp(500 + dist * 0.25, 700, 1500);
+    this.flight = { from, to: p, mode, t0: performance.now(), duration, done };
+    this.hooks.onChange();
+  }
+
+  /** Moves camera and focus together (walking). */
+  moveBy(delta: THREE.Vector3): void {
+    this.perspective.position.add(delta);
+    this.target.add(delta);
+    this.apply();
+    this.hooks.onChange();
+  }
+
+  /** Turns the view about the vertical axis through the camera (look mode). */
+  turnBy(yaw: number): void {
+    const off = new THREE.Vector3().subVectors(this.target, this.perspective.position);
+    off.applyAxisAngle(WORLD_UP, yaw);
+    this.target.copy(this.perspective.position).add(off);
+    this.apply();
     this.hooks.onChange();
   }
 
@@ -255,7 +277,13 @@ export class Navigator {
 
   private onPointerMove(e: PointerEvent): void {
     const prev = this.pointers.get(e.pointerId);
-    if (!prev || !this.gesture) return;
+    if (!prev || !this.gesture) {
+      if (e.pointerType === 'mouse' && this.pointers.size === 0) {
+        const p = this.local(e);
+        this.hooks.onHover?.(p.x, p.y);
+      }
+      return;
+    }
     const p = this.local(e);
     const dx = p.x - prev.x;
     const dy = p.y - prev.y;
@@ -295,14 +323,14 @@ export class Navigator {
     this.pointers.delete(e.pointerId);
     const tap = this.tap;
     if (!cancelled && tap && tap.id === e.pointerId && !tap.moved && performance.now() - tap.t < 400) {
-      this.handleTap(p.x, p.y);
+      this.handleTap(p.x, p.y, e.pointerType);
     }
     if (tap && tap.id === e.pointerId) this.tap = null;
     if (this.pointers.size > 0) this.startGesture();
     else this.gesture = null;
   }
 
-  private handleTap(x: number, y: number): void {
+  private handleTap(x: number, y: number, pointerType: string): void {
     const now = performance.now();
     const last = this.lastTap;
     if (last && now - last.t < 450 && Math.hypot(x - last.x, y - last.y) < 30) {
@@ -311,7 +339,7 @@ export class Navigator {
       return;
     }
     this.lastTap = { x, y, t: now };
-    this.hooks.onTap?.(x, y);
+    this.hooks.onTap?.(x, y, pointerType);
   }
 
   private onWheel(e: WheelEvent): void {

@@ -12,13 +12,14 @@ import {
   intersection,
   interiorPoint,
   offset,
+  pointInRings,
   rings as flatRings,
   union,
   type PolyWithHoles,
   type Ring,
 } from '../geom/clip';
 import { PlanarBuilder, type OwnerGeometry } from '../geom/planar';
-import { buildLevelWalls } from './walls';
+import { buildLevelWalls, type FlushFloor } from './walls';
 import type { WallFrame } from './wallFrame';
 import { wallOpeningParts } from './openings';
 import { buildRoof } from './roofs';
@@ -46,6 +47,37 @@ export interface Box {
   max: Vec3;
 }
 
+/** A wall's frame, for dimensions: s along from→to, t across (left positive). */
+export interface WallInfo {
+  from: Vec2;
+  to: Vec2;
+  dir: Vec2;
+  nrm: Vec2;
+  len: number;
+  tMin: number;
+  tMax: number;
+  baseZ: number;
+  /** Top as [s, absolute z] points (one point when flat). */
+  top: Vec2[];
+  kind: string;
+}
+
+export interface OpeningInfo {
+  type: string;
+  panels: number;
+  /** Wall openings: position in the host wall's frame and absolute heights. */
+  wall?: { s0: number; s1: number; z0: number; z1: number; floorZ: number };
+  /** Roof windows: centre, in-plane axes and size. */
+  roof?: { centre: Vec3; h: Vec3; s: Vec3; n: Vec3; width: number; length: number };
+}
+
+export interface StairInfo {
+  path: Vec2[];
+  width: number;
+  bottom: number;
+  top: number;
+}
+
 export interface BuiltElement {
   id: string;
   kind: ElementKind;
@@ -56,6 +88,16 @@ export interface BuiltElement {
   host?: string;
   blocker?: Blocker;
   bbox: Box;
+  wall?: WallInfo;
+  opening?: OpeningInfo;
+  stair?: StairInfo;
+}
+
+/** What a horizontal cut through a level meets, for drawing the cut faces. */
+export interface LevelSection {
+  walls: { id: string; regions: PolyWithHoles[]; baseZ: number; topMin: number; topMax: number }[];
+  openings: { rect: Ring; z0: number; z1: number }[];
+  stairs: { treads: Ring[]; tops: number[]; bottom: number }[];
 }
 
 export interface BuiltRoom {
@@ -81,6 +123,8 @@ export interface BuiltHouse {
   bbox: Box;
   /** Plan outline of the floors below peil, where the ground stays open. */
   groundFootprint: Ring[];
+  /** Per level index. */
+  sections: LevelSection[];
   warnings: string[];
 }
 
@@ -93,20 +137,36 @@ export function buildHouse(house: House): BuiltHouse {
 
   // --- walls and their openings ------------------------------------------------
   const wallOpenings = house.openings.filter((o): o is WallOpening => !isRoofOpening(o));
+  const floors: (FlushFloor & { flush: Ring[] })[] = house.slabs.map((s) => ({
+    flush: [],
+    id: s.id,
+    z: house.levels[levelIndex.get(s.level)!].elevation + s.top,
+    cover: flatRings(difference([ccw(s.outline), ...s.holes.map(cw)], [])),
+  }));
+  const floorParts = new Map<string, OwnerGeometry[]>();
+  const sections: LevelSection[] = house.levels.map(() => ({ walls: [], openings: [], stairs: [] }));
   for (const level of house.levels) {
     const walls = house.walls.filter((w) => w.level === level.id);
     if (walls.length === 0) continue;
     const ids = new Set(walls.map((w) => w.id));
     let lw;
     try {
-      lw = buildLevelWalls(walls, level, wallOpenings.filter((o) => ids.has(o.wall)));
+      lw = buildLevelWalls(walls, level, wallOpenings.filter((o) => ids.has(o.wall)), floors);
     } catch (e) {
       warnings.push(`walls of level ${level.id}: ${(e as Error).message}`);
       continue;
     }
+    for (const fl of floors) fl.flush.push(...(lw.flush.get(fl.id) ?? []));
+    for (const [owner, geo] of lw.geometry) {
+      if (!owner.startsWith('floor:')) continue;
+      const id = owner.slice(6);
+      floorParts.set(id, [...(floorParts.get(id) ?? []), geo]);
+    }
+    const li = levelIndex.get(level.id)!;
     for (const f of lw.frames) {
       frames.set(f.wall.id, f);
       footprints.set(f.wall.id, lw.footprints.get(f.wall.id)!);
+      sections[li].walls.push({ id: f.wall.id, regions: lw.regions.get(f.wall.id) ?? [], baseZ: f.baseZ, topMin: f.topMin, topMax: f.topMax });
       const geo = lw.geometry.get(f.wall.id);
       if (!geo) continue;
       elements.push({
@@ -117,6 +177,18 @@ export function buildHouse(house: House): BuiltHouse {
         parts: [{ role: f.wall.kind === 'exterior' ? 'wall-exterior' : 'wall', geometry: geo }],
         blocker: wallBlocker(f),
         bbox: bboxOf([geo]),
+        wall: {
+          from: f.a,
+          to: f.b,
+          dir: f.dir,
+          nrm: f.nrm,
+          len: f.len,
+          tMin: f.tMin,
+          tMax: f.tMax,
+          baseZ: f.baseZ,
+          top: f.wall.top ? [0, f.len, ...f.breaks.filter((s) => s > 0 && s < f.len)].sort((a, b) => a - b).map((s) => [s, f.topAt(s)] as Vec2) : [[0, f.topMax]],
+          kind: f.wall.kind,
+        },
       });
     }
   }
@@ -124,6 +196,13 @@ export function buildHouse(house: House): BuiltHouse {
     const f = frames.get(o.wall);
     if (!f) continue;
     if (o.offset < -1 || o.offset + o.width > f.len + 1) warnings.push(`opening ${o.id}: runs past the end of wall ${o.wall}`);
+    const z0 = f.level.elevation + o.sill;
+    const li = levelIndex.get(f.level.id)!;
+    sections[li].openings.push({
+      rect: ccw([f.at(o.offset, f.tMin - 1), f.at(o.offset + o.width, f.tMin - 1), f.at(o.offset + o.width, f.tMax + 1), f.at(o.offset, f.tMax + 1)]),
+      z0,
+      z1: z0 + o.height,
+    });
     const parts = wallOpeningParts(f, o);
     if (!parts) continue;
     const list = partsOf(parts);
@@ -132,10 +211,15 @@ export function buildHouse(house: House): BuiltHouse {
       id: o.id,
       kind: 'opening',
       name: o.name,
-      levelIndex: levelIndex.get(f.level.id)!,
+      levelIndex: li,
       parts: list,
       host: o.wall,
       bbox: bboxOf(list.map((p) => p.geometry)),
+      opening: {
+        type: o.type,
+        panels: o.panels,
+        wall: { s0: o.offset, s1: o.offset + o.width, z0, z1: z0 + o.height, floorZ: f.level.elevation },
+      },
     });
   }
 
@@ -158,12 +242,13 @@ export function buildHouse(house: House): BuiltHouse {
     b.addPrism(slab.id, region, bottom, top);
     const geo = b.build().get(slab.id);
     if (!geo) continue;
+    const flush = floorParts.get(slab.id) ?? [];
     elements.push({
       id: slab.id,
       kind: 'slab',
       name: slab.name,
       levelIndex: levelIndex.get(slab.level)!,
-      parts: [{ role: 'slab', geometry: geo }],
+      parts: [geo, ...flush].map((g) => ({ role: 'slab' as const, geometry: g })),
       blocker: { origin: [0, 0, (top + bottom) / 2], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1], rings: outline },
       bbox: bboxOf([geo]),
     });
@@ -192,6 +277,7 @@ export function buildHouse(house: House): BuiltHouse {
     });
     for (const w of built.windows) {
       const list = partsOf(w.parts);
+      const at = w.opening.at;
       elements.push({
         id: w.opening.id,
         kind: 'opening',
@@ -200,6 +286,11 @@ export function buildHouse(house: House): BuiltHouse {
         parts: list,
         host: roof.id,
         bbox: bboxOf(list.map((p) => p.geometry)),
+        opening: {
+          type: w.opening.type,
+          panels: w.opening.panels,
+          roof: { centre: [at[0], at[1], f.zAt(at[0], at[1])], h: f.h, s: f.s, n: f.n, width: w.opening.width, length: w.opening.length },
+        },
       });
     }
   }
@@ -213,6 +304,7 @@ export function buildHouse(house: House): BuiltHouse {
     house.levels.forEach((l, i) => {
       if (l.elevation <= st.bottom + 1) li = i;
     });
+    sections[li].stairs.push({ treads: built.treads, tops: built.tops, bottom: st.bottom });
     elements.push({
       id: st.id,
       kind: 'stair',
@@ -220,6 +312,7 @@ export function buildHouse(house: House): BuiltHouse {
       levelIndex: li,
       parts: [{ role: 'stair', geometry: built.geometry }],
       bbox: bboxOf([built.geometry]),
+      stair: { path: st.path, width: st.width, bottom: st.bottom, top: st.top },
     });
   }
 
@@ -241,13 +334,7 @@ export function buildHouse(house: House): BuiltHouse {
     for (const [id, fp] of footprints) {
       const f = frames.get(id)!;
       const overlap = Math.min(f.topMax, ceilingZ) - Math.max(f.baseZ, floorZ);
-      if (overlap >= 50) {
-        if (area(intersection(flatRings(fp), bandRings)) > 100) members.add(id);
-      } else if (Math.abs(f.topMax - floorZ) < 3 && area(intersection(flatRings(fp), rr)) > 10) {
-        // A wall of the level below whose top shows in this room's floor (the slab
-        // stops at walls that run through it): solid with the floor.
-        members.add(id);
-      }
+      if (overlap >= 50 && area(intersection(flatRings(fp), bandRings)) > 100) members.add(id);
     }
     for (const slab of house.slabs) {
       const sl = house.levels[levelIndex.get(slab.level)!];
@@ -301,6 +388,14 @@ export function buildHouse(house: House): BuiltHouse {
     }
   }
 
+  // Where a wall ends flush in a floor, the seam between them is not an edge.
+  // Only at a wall's top or a slab's top: a wall's foot on a floor is a real corner.
+  for (const e of elements) {
+    const z = e.kind === 'wall' && e.wall && e.wall.top.length === 1 ? e.wall.top[0][1] : e.kind === 'slab' ? e.bbox.max[2] : null;
+    if (z === null) continue;
+    for (const part of e.parts) part.geometry.edges = dropFlushEdges(part.geometry.edges, floors, z);
+  }
+
   const bbox = bboxOf(elements.flatMap((e) => e.parts.map((p) => p.geometry)));
   // The ground stays open only where a floor lies below peil (the zitkuil); elsewhere
   // it runs under the house and covers gaps between floors.
@@ -317,8 +412,44 @@ export function buildHouse(house: House): BuiltHouse {
     rooms,
     bbox,
     groundFootprint: flatRings(union(groundRings)),
+    sections,
     warnings,
   };
+}
+
+/** Drops horizontal edges lying in a floor's top with that floor on both sides. */
+function dropFlushEdges(edges: number[], floors: (FlushFloor & { flush: Ring[] })[], atZ: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < edges.length; i += 6) {
+    const [ax, ay, az, bx, by, bz] = edges.slice(i, i + 6);
+    let keep = true;
+    if (Math.abs(az - bz) < 0.01 && Math.abs(az - atZ) < 0.5) {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l = Math.hypot(dx, dy);
+      if (l > 0.01) {
+        const mx = (ax + bx) / 2;
+        const my = (ay + by) / 2;
+        const ox = (-dy / l) * 1;
+        const oy = (dx / l) * 1;
+        for (const fl of floors) {
+          if (Math.abs(fl.z - az) > 0.5 || fl.flush.length === 0) continue;
+          const p1: Vec2 = [mx + ox, my + oy];
+          const p2: Vec2 = [mx - ox, my - oy];
+          if (
+            pointInRings(p1, fl.cover) &&
+            pointInRings(p2, fl.cover) &&
+            (pointInRings(p1, fl.flush) || pointInRings(p2, fl.flush))
+          ) {
+            keep = false;
+            break;
+          }
+        }
+      }
+    }
+    if (keep) out.push(ax, ay, az, bx, by, bz);
+  }
+  return out;
 }
 
 function partsOf(parts: Map<string, OwnerGeometry>): BuiltPart[] {

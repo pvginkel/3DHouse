@@ -56,6 +56,8 @@ export interface WallOpening {
   panels: number;
   split?: number[];
   transom?: number;
+  /** Glass leaves. Always for window and sliding-door; default false for doors. */
+  glazed: boolean;
   hinge?: 'left' | 'right';
   note?: string;
 }
@@ -121,6 +123,17 @@ export interface Room {
   outdoor: boolean;
 }
 
+export interface ElevationUnderlay {
+  id: string;
+  name?: string;
+  image: string;
+  /** The facade line in plan, left to right as seen from outside. */
+  from: Vec2;
+  to: Vec2;
+  /** Two pixels and where they sit: [distance along from→to, absolute z]. */
+  points: UnderlayPoint[];
+}
+
 export interface House {
   name: string;
   levels: Level[];
@@ -130,6 +143,7 @@ export interface House {
   roofs: Roof[];
   stairs: Stair[];
   rooms: Room[];
+  elevationUnderlays: ElevationUnderlay[];
 }
 
 export function isRoofOpening(o: Opening): o is RoofOpening {
