@@ -84,8 +84,12 @@ class ServiceContainer(containers.DeclarativeContainer):
         lifecycle_coordinator=lifecycle_coordinator,
     )
 
-    # Auth services - OIDC authentication
-    auth_service = providers.Singleton(AuthService, config=config)
+    # Auth services - OIDC authentication. Every read and write is the owner's:
+    # the client role "admin", the one configured role, so a signed-in user
+    # without it gets 403 on every endpoint (the blanket check in
+    # check_authorization), and the local admin of an OIDC-disabled dev stack
+    # holds it.
+    auth_service = providers.Singleton(AuthService, config=config, admin_role="admin")
     oidc_client_service = providers.Singleton(OidcClientService, config=config)
 
     # SSE connection manager (always included - TaskService depends on it)
