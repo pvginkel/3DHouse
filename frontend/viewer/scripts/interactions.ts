@@ -994,38 +994,38 @@ const tests: Record<string, () => Promise<void>> = {
       const anchor = wallSpot(wall, 'left', f.len / 2, 100).anchor;
       const shift = [f.nrm[0] * 10, f.nrm[1] * 10];
       const grow = [-f.dir[0] * 20, -f.dir[1] * 20];
-      const moved = await page.evaluate(
-        ([id, a, sh, gr]) => {
-          const v = window.__viewer!.viewer as Any;
-          const original = v.__internals().house;
-          v.setNotes([{ id: 'n', anchor: a, colour: '#2f9e44' }]);
-          const p0 = v.anchorPoint(a);
-          const at = (edit: (w: Any) => void) => {
-            const h = structuredClone(original);
-            edit(h.walls.find((w: Any) => w.id === id));
+      const p0 = await page.evaluate((a) => {
+        const v = window.__viewer!.viewer as Any;
+        v.setNotes([{ id: 'n', anchor: a, colour: '#2f9e44' }]);
+        return v.anchorPoint(a);
+      }, anchor);
+      check(p0, `${wall.id}'s middle is lost on the house as written`);
+      // The house with the wall's ends at `from` and `to`; the tag is read once a frame has drawn it.
+      const edited = async (from: number[], to: number[]) => {
+        await page.evaluate(
+          ([id, a, b]) => {
+            const v = window.__viewer!.viewer as Any;
+            const h = structuredClone(v.__internals().house);
+            Object.assign(h.walls.find((w: Any) => w.id === id), { from: a, to: b });
             v.setHouse(h);
-            return { p: v.anchorPoint(a), lost: v.lostNotes(), shown: v.__internals().notes.tags[0].sprite.visible };
-          };
-          const shifted = at((w) => {
-            w.from = [w.from[0] + sh[0], w.from[1] + sh[1]];
-            w.to = [w.to[0] + sh[0], w.to[1] + sh[1]];
-          });
-          const longer = at((w) => {
-            w.from = [w.from[0] + gr[0], w.from[1] + gr[1]];
-          });
-          v.setHouse(original);
-          return { p0, shifted, longer };
-        },
-        [wall.id, anchor, shift, grow] as [string, Any, number[], number[]],
-      );
-      check(moved.p0, `${wall.id}'s middle is lost on the house as written`);
-      for (const [what, r, d] of [
-        ['moved 10 cm across', moved.shifted, shift],
-        ['lengthened 20 cm at its from end', moved.longer, grow],
-      ] as [string, Any, number[]][]) {
+          },
+          [wall.id, from, to] as [string, number[], number[]],
+        );
+        await idle(page);
+        return page.evaluate((a) => {
+          const v = window.__viewer!.viewer as Any;
+          return { p: v.anchorPoint(a), lost: v.lostNotes(), shown: v.__internals().notes.tags[0].sprite.visible };
+        }, anchor);
+      };
+      const plus = (p: number[], d: number[]) => [p[0] + d[0], p[1] + d[1]];
+      for (const [what, from, to, d] of [
+        ['moved 10 cm across', plus(wall.from, shift), plus(wall.to, shift), shift],
+        ['lengthened 20 cm at its from end', plus(wall.from, grow), wall.to, grow],
+      ] as [string, number[], number[], number[]][]) {
+        const r = await edited(from, to);
         check(r.p && r.lost.length === 0, `${wall.id} ${what}: the note is lost`);
-        const off = [r.p[0] - moved.p0[0] - d[0], r.p[1] - moved.p0[1] - d[1], r.p[2] - moved.p0[2]];
-        check(Math.hypot(...off) < 0.5, `${wall.id} ${what}: the note moved by ${[0, 1, 2].map((k) => (r.p[k] - moved.p0[k]).toFixed(1))}`);
+        const off = [r.p[0] - p0[0] - d[0], r.p[1] - p0[1] - d[1], r.p[2] - p0[2]];
+        check(Math.hypot(...off) < 0.5, `${wall.id} ${what}: the note moved by ${[0, 1, 2].map((k) => (r.p[k] - p0[k]).toFixed(1))}`);
         check(r.shown, `${wall.id} ${what}: no tag drawn`);
       }
       check(c.errors.length === 0, c.errors.join('\n'));
@@ -1180,6 +1180,66 @@ const tests: Record<string, () => Promise<void>> = {
       await until(page, 'a measure event', () => (window as Any).__measures.at(-1)?.pins, null);
       const stair = await page.evaluate(() => window.__viewer!.viewer.measurement()!.pins[1]);
       check(stair.anchor === null && stair.reason === 'stair' && stair.message.length > 0, `an end on ${tread.id} pinned ${JSON.stringify(stair)}`);
+      check(c.errors.length === 0, c.errors.join('\n'));
+    } finally {
+      await c.close();
+    }
+  },
+
+  async 'measure-opening'() {
+    const c = await open({ ui: true });
+    const { page } = c;
+    try {
+      await page.evaluate(() => {
+        const w = window as Any;
+        w.__measures = [];
+        window.__viewer!.viewer.on('measure', (m) => w.__measures.push(m));
+      });
+      // The widest door of the ground floor, measured across the top of its leaves from
+      // outside, seen from below its head: each corner, set back behind the frame's head,
+      // pinned to the door where it is.
+      const door = [...house.openings].filter((o: Any) => o.type === 'door' && o.wall && yWall(o.wall).level === L0).sort((a: Any, b: Any) => b.width - a.width)[0];
+      const host = yWall(door.wall);
+      const f = wallOf(host);
+      const seen = wallSpot(host, outside(host), door.offset + door.width / 2, (door.sill ?? 0) - (host.base ?? 0) + door.height - 50);
+      await lookAt(page, seen, 0, 350);
+      await page.click('.tb-btn.ruler');
+      await until(page, 'ruler on', () => window.__viewer!.viewer.state().ruler, null);
+      // The top corners of the leaves' face seen, from the drawn lines, the first nearest the wall's from end.
+      const corners = await page.evaluate(
+        ([id, n, d]) => {
+          const e = (window.__viewer!.viewer as Any).__internals().built.elements.find((x: Any) => x.id === id);
+          const q: number[] = e.parts.find((p: Any) => p.role === 'leaf').geometry.edges;
+          const pts: V3[] = [];
+          for (let i = 0; i < q.length; i += 3) pts.push([q[i], q[i + 1], q[i + 2]]);
+          const out = (p: V3) => p[0] * n[0] + p[1] * n[1];
+          const front = Math.max(...pts.map(out));
+          const top = Math.max(...pts.map((p) => p[2]));
+          const on = pts.filter((p) => Math.abs(out(p) - front) < 0.01 && Math.abs(p[2] - top) < 0.01).sort((a, b) => a[0] * d[0] + a[1] * d[1] - (b[0] * d[0] + b[1] * d[1]));
+          return [on[0], on.at(-1)!];
+        },
+        [door.id, seen.normal, f.dir] as [string, V3, number[]],
+      );
+      // Pointed at 2 cm inside each corner, on the leaf.
+      for (const [i, p] of corners.entries()) {
+        const k = i === 0 ? 2 : -2;
+        const s = await page.evaluate((q) => window.__viewer!.viewer.toScreen(q as V3), [p[0] + f.dir[0] * k, p[1] + f.dir[1] * k, p[2] - 2]);
+        check(s, `${door.id}'s leaf corner off screen`);
+        await page.mouse.click(...(await toPage(page, s)));
+      }
+      await until(page, 'a measure event', () => (window as Any).__measures.at(-1)?.pins, null);
+      const m = await page.evaluate(() => {
+        const v = window.__viewer!.viewer;
+        const got = v.measurement()!;
+        return { got, at: got.pins.map((p) => (p.anchor ? v.anchorPoint(p.anchor) : null)) };
+      });
+      const f1 = (p: number[]) => p.map((v) => v.toFixed(1)).join(',');
+      for (const [i, end] of [m.got.a, m.got.b].entries()) {
+        const pinned = m.got.pins[i] as Any;
+        check(Math.hypot(...[0, 1, 2].map((k) => end[k] - corners[i][k])) < 0.1, `end ${i + 1} snapped to ${f1(end)}, not ${door.id}'s leaf corner ${f1(corners[i])}`);
+        check(pinned.anchor?.element === door.id, `end ${i + 1}, ${door.id}'s leaf corner ${f1(end)}, pinned to ${pinned.anchor ? pinned.anchor.element : `nothing (${pinned.reason})`}`);
+        check(m.at[i] && Math.hypot(...[0, 1, 2].map((k) => m.at[i]![k] - end[k])) < 0.5, `end ${i + 1} is pinned at ${m.at[i]}, not at ${f1(end)}`);
+      }
       check(c.errors.length === 0, c.errors.join('\n'));
     } finally {
       await c.close();

@@ -131,7 +131,7 @@ export class Anchors {
       for (const side of SIDES) {
         const f = this.frame(e, side);
         if (!f) continue;
-        const a = e.kind === 'opening' ? this.onOpening(e, side, f, p) : onFaceNear(e, f, side, p);
+        const a = this.onFaceNear(e, f, side, p);
         if (!a) continue;
         if (dot(f.n, dir) < 0) return a;
         back ??= a;
@@ -141,12 +141,42 @@ export class Anchors {
     return first?.kind === 'stair' ? 'stair' : first?.kind === 'room-floor' ? 'floor' : first ? 'edge' : 'nothing';
   }
 
-  /** An opening's anchor for a point on what the house shows of it from that side. */
-  private onOpening(e: BuiltElement, side: AnchorSide, f: FaceFrame, p: Vec3): Anchor | null {
-    const r = sub(p, f.origin);
-    const a = { element: e.id, side, x: dot(r, f.u), y: dot(r, f.v) };
-    const s = this.resolve(a);
-    return s && dist(s.point, p) <= ON_PLANE ? a : null;
+  /**
+   * The anchor of a point on the border or inside of the element's drawn face along
+   * the frame's normal, within ON_PLANE of it: pinned a hair inside the face, so it
+   * resolves on it whatever the rounding of the point. An opening's face is what the
+   * house shows of it from that side, so there the anchor must resolve at the point:
+   * a leaf's corner, set back behind its frame's, is pinned on the leaf.
+   */
+  private onFaceNear(e: BuiltElement, f: FaceFrame, side: AnchorSide, p: Vec3): Anchor | null {
+    const found: { q: Vec3; d: number }[] = [];
+    for (const part of e.parts) {
+      if (part.role === 'glass') continue;
+      const q = part.geometry.positions;
+      for (let i = 0; i < q.length; i += 9) {
+        const a: Vec3 = [q[i], q[i + 1], q[i + 2]];
+        const b: Vec3 = [q[i + 3], q[i + 4], q[i + 5]];
+        const c: Vec3 = [q[i + 6], q[i + 7], q[i + 8]];
+        const n = cross(sub(b, a), sub(c, a));
+        const len = Math.hypot(n[0], n[1], n[2]);
+        if (len < 1e-9 || dot(n, f.n) < 0.999 * len) continue;
+        const near = closestOnTriangle(p, a, b, c);
+        const d = dist(near, p);
+        if (d > ON_PLANE) continue;
+        const centre = scale(add(add(a, b), c), 1 / 3);
+        const k = dist(centre, near);
+        found.push({ q: k <= INSIDE ? centre : add(near, scale(sub(centre, near), INSIDE / k)), d });
+      }
+    }
+    found.sort((x, y) => x.d - y.d);
+    for (const { q } of found) {
+      const r = sub(q, f.origin);
+      const a = { element: e.id, side, x: dot(r, f.u), y: dot(r, f.v) };
+      if (e.kind !== 'opening') return a;
+      const s = this.resolve(a);
+      if (s && dist(s.point, p) <= ON_PLANE) return a;
+    }
+    return null;
   }
 
   private frame(e: BuiltElement, side: AnchorSide): FaceFrame | null {
@@ -218,36 +248,6 @@ function onFace(e: BuiltElement, p: Vec3, n: Vec3): boolean {
     }
   }
   return false;
-}
-
-/**
- * The anchor of a point on the border or inside of the element's drawn face along
- * the frame's normal, within ON_PLANE of it: pinned a hair inside the face, so it
- * resolves on it whatever the rounding of the point.
- */
-function onFaceNear(e: BuiltElement, f: FaceFrame, side: AnchorSide, p: Vec3): Anchor | null {
-  let best: { q: Vec3; d: number } | null = null;
-  for (const part of e.parts) {
-    if (part.role === 'glass') continue;
-    const q = part.geometry.positions;
-    for (let i = 0; i < q.length; i += 9) {
-      const a: Vec3 = [q[i], q[i + 1], q[i + 2]];
-      const b: Vec3 = [q[i + 3], q[i + 4], q[i + 5]];
-      const c: Vec3 = [q[i + 6], q[i + 7], q[i + 8]];
-      const n = cross(sub(b, a), sub(c, a));
-      const len = Math.hypot(n[0], n[1], n[2]);
-      if (len < 1e-9 || dot(n, f.n) < 0.999 * len) continue;
-      const near = closestOnTriangle(p, a, b, c);
-      const d = dist(near, p);
-      if (d > ON_PLANE || (best && d >= best.d)) continue;
-      const centre = scale(add(add(a, b), c), 1 / 3);
-      const k = dist(centre, near);
-      best = { q: k <= INSIDE ? centre : add(near, scale(sub(centre, near), INSIDE / k)), d };
-    }
-  }
-  if (!best) return null;
-  const r = sub(best.q, f.origin);
-  return { element: e.id, side, x: dot(r, f.u), y: dot(r, f.v) };
 }
 
 /** The point of triangle abc nearest p (Ericson, Real-Time Collision Detection 5.1.5). */
