@@ -1,0 +1,22 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.4.0
+_src_path: ../ModernAppTemplate
+author_email: pvginkel@gmail.com
+author_name: Pieter van Ginkel
+backend_image: 3dhouse
+backend_image_pin_key: threedhouse
+backend_port: 5174
+database_name: 3dhouse
+deploy_repo: pvginkel/3DHouseDeploy
+frontend_image: 3dhouse-ui
+frontend_image_pin_key: threedhouseUI
+frontend_port: 5173
+github_owner: pvginkel
+project_description: A 3D model of the house, nr 46, and the site around it where
+    notes and photos are pinned to places in the house
+project_name: 3dhouse
+repo_name: 3DHouse
+use_database: true
+use_frontend: true
+use_s3: true
+use_sse: false
