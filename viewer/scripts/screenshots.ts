@@ -7,6 +7,7 @@
  *   pnpm screenshots --only overview,top-bg,room-keuken   any named views
  *   pnpm screenshots --room keuken   the room for the inside view
  *   pnpm screenshots --size 1600x1000 --out /tmp/shots
+ *   pnpm screenshots --camera 700,-150,350 --target 720,10,270   a close-up, plan cm, z up
  *
  * Output: viewer/screenshots/NN-<view>.png. It starts its own Vite server on a free
  * port, so it runs whether or not the dev server is up.
@@ -17,7 +18,8 @@
  * height and seen from above (orthographic); cut-<level>, the same in 3/4; room-<id>,
  * standing in a room (default: the living room); inspect-<id>, the dimensions of the
  * window with the most panels, the longest outside wall and the room; ruler-<room>, a
- * measurement across that room; drawing-<level> and drawing-elevations, the underlays.
+ * measurement across that room; drawing-<level> and drawing-elevations, the underlays;
+ * camera-x,y,z@x,y,z, a free perspective view (what --camera/--target ask for).
  */
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -36,7 +38,9 @@ const opt = (name: string) => {
 };
 const outDir = path.resolve(opt('out') ?? path.join(root, 'screenshots'));
 const [width, height] = (opt('size') ?? '1400x900').split('x').map(Number);
-const only = opt('only')?.split(',');
+const camera = opt('camera') && `camera-${opt('camera')}@${opt('target') ?? '0,0,0'}`;
+const only = opt('only')?.split(',') ?? (camera ? [] : undefined);
+if (camera) only!.push(camera);
 
 // Tells vite.config.ts that this server is local: no HMR through the public edge.
 process.env.VIEWER_SCREENSHOTS = '1';

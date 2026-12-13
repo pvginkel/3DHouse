@@ -124,7 +124,8 @@ export interface Viewer {
    * Named viewpoints: overview; elev-bottom|top|left|right (the facade facing that edge
    * of the ground-floor drawing, orthographic); plan-<level> (that level cut away, from
    * above, orthographic); cut-<level> (the same, 3/4 view); room-<id>; inspect-<id>
-   * (an element or room framed, with its dimensions).
+   * (an element or room framed, with its dimensions); camera-x,y,z@x,y,z (eye and
+   * target in plan cm, perspective).
    */
   setView(name: string): boolean;
   views(): string[];
@@ -812,6 +813,13 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     if (inspect) {
       if (!frame(inspect[1], { animate: false })) return false;
       showDimensions(inspect[1]);
+      return true;
+    }
+    // camera-x,y,z@x,y,z: a free perspective close-up, eye and target in plan cm (z up).
+    const cam = /^camera-(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)@(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/.exec(name);
+    if (cam) {
+      const n = cam.slice(1).map(Number);
+      show({ position: toWorld(n[0], n[1], n[2]), target: toWorld(n[3], n[4], n[5]), fov: OVERVIEW_FOV }, 'orbit', 'perspective', null, false);
       return true;
     }
     return false;
