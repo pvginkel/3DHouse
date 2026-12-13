@@ -1,0 +1,570 @@
+# Beusichem nr 46, traced from the 1974 drawing set (W. ter Voort, job 73-1).
+# Format: docs/house-format.md. Centimetres throughout.
+#
+# ORIGIN [0, 0] is the bottom-left corner of the overall 1441 x 1541 dimensions on
+# the ground-floor drawing (assets/Begane grond.png): x = 0 is the outer face of the
+# keuken end wall, y = 0 is the outer face of the garage front. The point itself lies
+# outside the house, below the plaats. x runs right and y runs up on that drawing.
+#
+# DRAWING UP (+y) IS NOT NORTH. On the 1:500 site plan of the sales sheet (north up),
+# the as-drawn house nearest Oranjestraat has its garage and front door facing north,
+# onto the shared drive. If that house is nr 46, the drawing's up points south (the
+# other as-drawn house would make it east). Unconfirmed: ask the operator.
+#
+# Conventions in this file:
+# - Exterior walls trace the outer face counter-clockwise, `side: right`, so the
+#   from/to points are outer corners and opening offsets run along the outer face.
+# - Interior walls run along their centre line and end on the face of the wall they
+#   meet. A wall end that stops in open space (a pier) is intended.
+# - Walls around the zitkuil start at base -40 with height 320: `height` counts from
+#   `base`, so their top is at 280 like every other ground-floor wall.
+# - Wall heights are the level height for now; eaves and gables come with the roofs.
+# - Values marked "measured" are scaled off the drawing, not read from a dimension
+#   chain. The rest are chain values.
+# - "291.2" in the drawings: the ribbon windows are labelled 291.2 but their own
+#   mullion chain (7 x 5.6 + 6 x 43) and the 434 wall both give 297.2. 297.2 is used.
+
+name: Beusichem nr 46
+
+levels:
+  - id: bg
+    name: Begane grond
+    elevation: 0
+    height: 280           # section AA: werkplateau / first floor at +280. The "±265"
+                          # mark in the section is the eave line, not a floor.
+    underlay:
+      image: underlays/begane-grond.png
+      # Resampled from the scan to 2 px per cm in both directions (the scan is
+      # 5.902 px/cm across and 5.999 px/cm down, so it was stretched to square).
+      points:
+        - { px: [352.4, 3351.7], at: [0, 0] }
+        - { px: [3234.4, 3351.7], at: [1441, 0] }
+  - id: verdieping
+    name: Verdieping
+    elevation: 280        # badkamer, overloop and werkplateau floors, section AA
+    height: 260           # to the dakterras / zolder floor at 540
+  - id: zolder
+    name: Zolderverdieping en dakterras
+    elevation: 540        # section AA: dakterras +540, slaapkamer 4 floor
+    height: 294           # to the top of the roof at ±834 (slaapkamer 4 is ±280 high)
+
+walls:
+  # ---------------------------------------------------------------- exterior
+  - id: bg-gevel-garage
+    level: bg
+    from: [300, 0]
+    to: [734, 0]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-garage-pad
+    level: bg
+    from: [734, 0]
+    to: [734, 567]        # up to the front door frame (567 measured)
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-voordeur
+    level: bg
+    from: [727, 572]      # frame wall across the entree, 567..577 (measured)
+    to: [846, 572]
+    thickness: 10
+    side: center
+    kind: exterior
+  - id: bg-gevel-zitkuil-pad
+    level: bg
+    from: [839, 567]
+    to: [839, 400]
+    thickness: 27
+    side: right
+    kind: exterior
+    base: -40
+    height: 320
+  - id: bg-gevel-zitkuil-entree
+    level: bg
+    from: [839, 400]
+    to: [1441, 400]
+    thickness: 27
+    side: right
+    kind: exterior
+    base: -40
+    height: 320
+  - id: bg-gevel-zitkuil
+    level: bg
+    from: [1441, 400]
+    to: [1441, 834]
+    thickness: 27
+    side: right
+    kind: exterior
+    base: -40
+    height: 320
+  - id: bg-gevel-zitkuil-terras
+    level: bg
+    from: [1441, 834]
+    to: [1141, 834]
+    thickness: 27
+    side: right
+    kind: exterior
+    base: -40
+    height: 320
+  - id: bg-gevel-wonen-terras
+    level: bg
+    from: [1141, 834]
+    to: [1141, 1541]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-wonen
+    level: bg
+    from: [1141, 1541]
+    to: [707, 1541]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-wonen-terras-eten
+    level: bg
+    from: [707, 1541]
+    to: [707, 1241]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-eten-terras
+    level: bg
+    from: [707, 1241]
+    to: [0, 1241]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-keuken
+    level: bg
+    from: [0, 1241]
+    to: [0, 807]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-keuken-plaats
+    level: bg
+    from: [0, 807]
+    to: [300, 807]
+    thickness: 27
+    side: right
+    kind: exterior
+  - id: bg-gevel-bijkeuken-plaats
+    level: bg
+    from: [300, 807]
+    to: [300, 0]          # bijkeuken and garage share this wall
+    thickness: 27
+    side: right
+    kind: exterior
+
+  # ---------------------------------------------------------------- interior
+  - id: bg-keuken-eten
+    level: bg
+    from: [305.5, 1214]
+    to: [305.5, 1151]     # short pier between keuken and eten; end measured
+    thickness: 11
+  - id: bg-keuken-bijkeuken
+    level: bg
+    from: [301, 834]
+    to: [301, 935.5]
+    thickness: 10         # door frame wall, 296..306 (measured)
+  - id: bg-eten-hal
+    level: bg
+    from: [296, 941]      # 935.5..946.5 from the left chain (267.5 / 11)
+    to: [959, 941]
+    thickness: 11
+  - id: bg-bijkeuken-toilet
+    level: bg
+    from: [510.5, 602]    # 505..516 from the garage chain (178 / 11)
+    to: [510.5, 935.5]
+    thickness: 11
+  - id: bg-bijkeuken-garage
+    level: bg
+    from: [327, 607.5]    # 602..613 from the left chain (322.5 / 11 / 575)
+    to: [505, 607.5]
+    thickness: 11
+  - id: bg-toilet-hal
+    level: bg
+    from: [611.5, 702]    # 606..617 from the garage chain (90 / 11 / 90)
+    to: [611.5, 935.5]
+    thickness: 11
+  - id: bg-toilet-leidingen
+    level: bg
+    from: [516, 747.5]    # 742..753 from the bijkeuken chain (182.5 / 11 / 40)
+    to: [606, 747.5]
+    thickness: 11
+  - id: bg-meterkast-hal
+    level: bg
+    from: [617, 747.5]
+    to: [707, 747.5]
+    thickness: 11
+  - id: bg-garage-meterkast
+    level: bg
+    from: [516, 696.5]    # 691..702 from the bijkeuken chain (40 / 11 / 78)
+    to: [707, 696.5]
+    thickness: 11
+  - id: bg-meterkast-schacht
+    level: bg
+    from: [720.5, 702]    # brick pier with a duct, 707..734, 702..753 (measured)
+    to: [720.5, 753]
+    thickness: 27
+  - id: bg-hal-garderobe
+    level: bg
+    from: [720.5, 935.5]  # brick pier with a duct, 707..734, 881..946.5 (measured)
+    to: [720.5, 881]
+    thickness: 27
+  - id: bg-garage-entree
+    level: bg
+    from: [717, 567]      # 707..727 (measured): the entree is 120 wide inside,
+    to: [717, 702]        # wider than its 105 front door
+    thickness: 20
+  - id: bg-entree-zitkuil
+    level: bg
+    from: [856, 567]      # 846..866 (measured)
+    to: [856, 683.5]
+    thickness: 20
+    base: -40
+    height: 320
+  - id: bg-hal-entree
+    level: bg
+    from: [727, 698]      # door frame wall, 694.5..701.5 (measured)
+    to: [839, 698]
+    thickness: 7
+  - id: bg-hal-zitkuil
+    level: bg
+    from: [839, 694.5]    # under the stair: 683.5..705.5 from the chain 230 / 22
+    to: [959, 694.5]
+    thickness: 22
+    base: -40
+    height: 320
+  - id: bg-hal-wonen
+    level: bg
+    from: [949, 705.5]    # 939..959 (measured)
+    to: [949, 935.5]
+    thickness: 20
+    base: -40
+    height: 320
+  - id: bg-open-haard
+    level: bg
+    from: [866, 647]      # fireplace block against the stair wall, 866..935 x
+    to: [935, 647]        # 610.5..683.5 (measured). "open haard volgens nadere
+    thickness: 73         # tekening": its final shape was left to a later drawing
+    base: -40
+    height: 320
+
+openings:
+  # ---------------------------------------------------------------- exterior
+  - id: keuken-raam
+    name: Keukenraam
+    wall: bg-gevel-keuken
+    type: window
+    offset: 68.4
+    width: 297.2
+    sill: 112             # measured, Gevel keukenzijde: head on the 205 lintel
+    height: 93            # measured, Gevel keukenzijde
+    panels: 6
+  - id: eten-zijlicht
+    name: Zijlicht terrasdeuren eten
+    wall: bg-gevel-eten-terras
+    type: window
+    offset: 0
+    width: 98.3           # 6.7 + 91.6
+    sill: 0
+    height: 205
+    note: Fixed full-height pane beside the terrace doors; drawn plain in Gevel eten.
+  - id: eten-terrasdeuren
+    name: Terrasdeuren eten
+    wall: bg-gevel-eten-terras
+    type: door
+    offset: 98.3
+    width: 203.3          # 189.9 between frame posts of 6.7
+    sill: 0
+    height: 205
+    panels: 2
+  - id: wonen-raam
+    name: Raam wonen
+    wall: bg-gevel-wonen
+    type: window
+    offset: 68.4          # 27 + 41.4
+    width: 297.2
+    sill: 165             # section AA, same window as the zitkuil
+    height: 40
+    panels: 6
+    note: >-
+      The plan draws this window apart from the wall, above the dimension chains
+      ("maat zo ook bij andere kwadranten"); Gevel eten shows it in this wall.
+  - id: wonen-zijlicht
+    name: Zijlicht terrasdeuren wonen
+    wall: bg-gevel-wonen-terras
+    type: window
+    offset: 0
+    width: 98.3
+    sill: 0
+    height: 205
+    note: Fixed full-height pane beside the terrace doors; drawn plain in Gevel woonzijde.
+  - id: wonen-terrasdeuren
+    name: Terrasdeuren wonen
+    wall: bg-gevel-wonen-terras
+    type: door
+    offset: 98.3
+    width: 203.3
+    sill: 0
+    height: 205
+    panels: 2
+  - id: zitkuil-raam
+    name: Raam zitkuil
+    wall: bg-gevel-zitkuil
+    type: window
+    offset: 68.4
+    width: 297.2
+    sill: 165             # section AA: 165 + 40 to the 205 lintel, from peil
+    height: 40
+    panels: 6
+    note: >-
+      The plan draws this window apart from the wall, right of the dimension
+      chains; section AA and Gevel woonzijde show it in this wall.
+  - id: zitkuil-raam-entree
+    name: Raam zitkuil entreezijde
+    wall: bg-gevel-zitkuil-entree
+    type: window
+    offset: 91.6
+    width: 105            # 6.7 + 42.45 + 6.7 + 42.45 + 6.7
+    sill: 90              # GUESS: the plan shows a tiled sill inside
+    height: 115           # to the 205 lintel
+    panels: 2
+    note: >-
+      Gevel entreezijde shows a narrower, full-height element here instead;
+      modelled after the plan.
+  - id: garage-deur
+    name: Garagedeur
+    wall: bg-gevel-garage
+    type: garage-door
+    offset: 47            # 27 + 20
+    width: 240
+    sill: 0
+    height: 205           # Gevel entreezijde, under the 205 lintel
+  - id: garage-zijdeur
+    name: Loopdeur garage
+    wall: bg-gevel-garage
+    type: door
+    offset: 297           # past the 10 x 10 column
+    width: 90
+    sill: 0
+    height: 205
+  - id: bijkeuken-raam
+    name: Raam bijkeuken
+    wall: bg-gevel-bijkeuken-plaats
+    type: window
+    offset: 0
+    width: 203.3          # two fixed 91.6 lights between 6.7 posts
+    sill: 0
+    height: 205
+    panels: 2
+  - id: garage-deur-plaats
+    name: Deur garage naar plaats
+    wall: bg-gevel-bijkeuken-plaats
+    type: door
+    offset: 203.3
+    width: 98.3
+    sill: 0
+    height: 205
+    note: Third light of the bijkeuken frame; it opens into the garage.
+  - id: voordeur
+    name: Voordeur
+    wall: bg-gevel-voordeur
+    type: door
+    offset: 7
+    width: 105
+    sill: 0
+    height: 205
+    panels: 2
+    note: Pair of solid doors ("dichte deuren").
+
+  # ---------------------------------------------------------------- interior
+  # Interior door heights measured in section AA (frame tops at about 207).
+  - id: bijkeuken-deur
+    name: Deur keuken-bijkeuken
+    wall: bg-keuken-bijkeuken
+    type: door
+    offset: 0
+    width: 90.5
+    sill: 0
+    height: 207
+  - id: hal-schuifdeur
+    name: Schuifdeur eten-hal
+    wall: bg-eten-hal
+    type: sliding-door
+    offset: 321           # 617..707, between the toilet wall and the pier
+    width: 90
+    sill: 0
+    height: 207
+    note: The leaf slides along the eten side of the wall, towards the wonen.
+  - id: garage-deur-bijkeuken
+    name: Deur bijkeuken-garage
+    wall: bg-bijkeuken-garage
+    type: door
+    offset: 1             # measured
+    width: 89             # measured
+    sill: 0
+    height: 207
+  - id: toilet-deur
+    name: Toiletdeur
+    wall: bg-toilet-hal
+    type: door
+    offset: 87            # measured
+    width: 95             # measured
+    sill: 0
+    height: 207
+  - id: meterkast-deur
+    name: Meterkastdeur
+    wall: bg-meterkast-hal
+    type: door
+    offset: 0
+    width: 88             # measured
+    sill: 0
+    height: 207
+  - id: entree-deur
+    name: Deuren entree-hal
+    wall: bg-hal-entree
+    type: door
+    offset: 5             # measured
+    width: 105
+    sill: 0
+    height: 207
+    panels: 2
+
+slabs:
+  - id: bg-vloer
+    level: bg
+    kind: floor
+    outline: [[300, 0], [734, 0], [734, 567], [839, 567], [839, 400], [1441, 400],
+              [1441, 834], [1141, 834], [1141, 1541], [707, 1541], [707, 1241],
+              [0, 1241], [0, 807], [300, 807]]
+    holes:
+      - [[866, 427], [1414, 427], [1414, 807], [1114, 807], [1114, 834], [959, 834],
+         [959, 683.5], [866, 683.5]]
+    top: 0
+    thickness: 20         # measured, section AA
+  - id: bg-vloer-zitkuil
+    level: bg
+    kind: floor
+    outline: [[866, 427], [1414, 427], [1414, 807], [959, 807], [959, 683.5],
+              [866, 683.5]]
+    top: -40
+    thickness: 20
+  - id: bg-trede-zitkuil
+    level: bg
+    kind: floor
+    # The plan draws two lines (807 and 834) across the opening to the wonen:
+    # read as one intermediate step, two risers of 20.
+    outline: [[959, 807], [1114, 807], [1114, 834], [959, 834]]
+    top: -20
+    thickness: 20
+
+roofs: []
+
+stairs: []
+
+rooms:
+  # Ceilings: 258 is the underside of the fert floor in section AA (measured);
+  # 220 is the suspended ceiling, "plafond schroten ok 220" on the plan.
+  - id: keuken
+    name: Keuken
+    level: bg
+    outline: [[27, 834], [296, 834], [296, 946.5], [300, 946.5], [300, 1214],
+              [27, 1214]]
+    floor: 0
+    ceiling: 258
+  - id: eten
+    name: Eten
+    level: bg
+    outline: [[300, 946.5], [707, 946.5], [707, 1214], [311, 1214], [311, 1151],
+              [300, 1151]]
+    floor: 0
+    ceiling: 258
+  - id: wonen
+    name: Wonen
+    level: bg
+    outline: [[707, 946.5], [959, 946.5], [959, 834], [1114, 834], [1114, 1514],
+              [734, 1514], [734, 1214], [707, 1214]]
+    floor: 0
+    ceiling: 258
+  - id: zitkuil
+    name: Wonen-zitkuil
+    level: bg
+    outline: [[866, 427], [1414, 427], [1414, 807], [1114, 807], [1114, 834],
+              [959, 834], [959, 683.5], [935, 683.5], [935, 610.5], [866, 610.5]]
+    floor: -40
+    ceiling: 258          # under the werkplateau; part lies under the roof slope
+  - id: hal
+    name: Hal
+    level: bg
+    outline: [[617, 753], [734, 753], [734, 701.5], [839, 701.5], [839, 705.5],
+              [939, 705.5], [939, 881], [707, 881], [707, 935.5], [617, 935.5]]
+    floor: 0
+    ceiling: 220
+  - id: garderobe
+    name: Garderobe
+    level: bg
+    outline: [[734, 881], [939, 881], [939, 935.5], [734, 935.5]]
+    floor: 0
+    ceiling: 220
+  - id: toilet
+    name: Toilet
+    level: bg
+    outline: [[516, 753], [606, 753], [606, 935.5], [516, 935.5]]
+    floor: 0
+    ceiling: 220
+  - id: bijkeuken
+    name: Bijkeuken
+    level: bg
+    outline: [[327, 613], [505, 613], [505, 935.5], [306, 935.5], [306, 834],
+              [327, 834]]
+    floor: 0
+    ceiling: 258
+  - id: meterkast
+    name: Meterkast
+    level: bg
+    outline: [[617, 702], [707, 702], [707, 742], [617, 742]]
+    floor: 0
+    ceiling: 220          # GUESS: as the hal
+  - id: leidingen
+    name: Leidingen
+    level: bg
+    outline: [[516, 702], [606, 702], [606, 742], [516, 742]]
+    floor: 0
+    ceiling: 258          # GUESS: pipe shaft, no ceiling drawn
+  - id: entree
+    name: Entree
+    level: bg
+    outline: [[727, 577], [846, 577], [846, 683.5], [839, 683.5], [839, 694.5],
+              [727, 694.5]]
+    floor: 0
+    ceiling: 220          # "afw. zie hal"
+  - id: garage
+    name: Garage
+    level: bg
+    outline: [[327, 27], [707, 27], [707, 691], [516, 691], [516, 602], [327, 602]]
+    floor: 0
+    ceiling: 258
+  - id: terras-eten
+    name: Terras eten
+    level: bg
+    outline: [[349, 1241], [707, 1241], [707, 1541], [349, 1541]]   # tile edge measured
+    floor: 0
+    ceiling: 250
+    outdoor: true
+  - id: terras-wonen
+    name: Terras wonen
+    level: bg
+    outline: [[1141, 834], [1441, 834], [1441, 1187], [1141, 1187]] # tile edge measured
+    floor: 0
+    ceiling: 250
+    outdoor: true
+  - id: plaats
+    name: Plaats
+    level: bg
+    outline: [[0, 454], [300, 454], [300, 807], [0, 807]]           # tile edge measured
+    floor: 0
+    ceiling: 250
+    outdoor: true

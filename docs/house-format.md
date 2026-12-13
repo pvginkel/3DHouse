@@ -159,6 +159,9 @@ inset.
   outline: [[27, 27], [707, 27], [707, 434], [27, 434]]   # along the inner wall faces
   floor: 0            # relative to the level. -40 for the zitkuil.
   ceiling: 265        # height of the ceiling above the level's elevation
+  outdoor: false      # optional: true for an outdoor area such as a terrace or the
+                      # plaats. It has no ceiling of its own; `ceiling` then only
+                      # bounds the volume the camera counts as inside the room.
 ```
 
 ## `elevationUnderlays` (optional)
