@@ -4,7 +4,7 @@
  *
  *   pnpm screenshots                 model/house.yaml if it exists, else the fixture
  *   pnpm screenshots --fixture       always the fixture
- *   pnpm screenshots --only overview,top-bg
+ *   pnpm screenshots --only overview,top-bg,room-keuken   any named views
  *   pnpm screenshots --room keuken   the room for the inside view
  *   pnpm screenshots --size 1600x1000 --out /tmp/shots
  *
@@ -67,7 +67,7 @@ try {
   }));
   const indoor = info.rooms.filter((r) => !r.outdoor);
   const room = opt('room') ?? indoor.find((r) => /woon|wonen|living/i.test(r.id))?.id ?? indoor[0]?.id;
-  const views = [
+  const views = only ?? [
     'overview',
     'elev-south',
     'elev-east',
@@ -75,7 +75,7 @@ try {
     'elev-west',
     ...info.views.filter((v) => v.startsWith('top-')),
     ...(room ? [`room-${room}`] : []),
-  ].filter((v) => !only || only.includes(v));
+  ];
 
   mkdirSync(outDir, { recursive: true });
   if (!only) for (const f of readdirSync(outDir)) if (f.endsWith('.png')) rmSync(path.join(outDir, f));

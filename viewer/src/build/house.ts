@@ -241,8 +241,13 @@ export function buildHouse(house: House): BuiltHouse {
     for (const [id, fp] of footprints) {
       const f = frames.get(id)!;
       const overlap = Math.min(f.topMax, ceilingZ) - Math.max(f.baseZ, floorZ);
-      if (overlap < 50) continue;
-      if (area(intersection(flatRings(fp), bandRings)) > 100) members.add(id);
+      if (overlap >= 50) {
+        if (area(intersection(flatRings(fp), bandRings)) > 100) members.add(id);
+      } else if (Math.abs(f.topMax - floorZ) < 3 && area(intersection(flatRings(fp), rr)) > 10) {
+        // A wall of the level below whose top shows in this room's floor (the slab
+        // stops at walls that run through it): solid with the floor.
+        members.add(id);
+      }
     }
     for (const slab of house.slabs) {
       const sl = house.levels[levelIndex.get(slab.level)!];

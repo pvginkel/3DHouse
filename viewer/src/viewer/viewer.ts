@@ -9,9 +9,9 @@
  * UI (buttons, room list, slider) is not part of it; see src/page for the thin page.
  */
 import * as THREE from 'three';
-import type { House, Vec2 } from '../house/types';
+import type { House, Vec2, Vec3 } from '../house/types';
 import { buildHouse, type BuiltElement, type BuiltHouse, type BuiltRoom } from '../build/house';
-import { configureWorldAxes } from '../geom/coords';
+import { configureWorldAxes, toWorld } from '../geom/coords';
 import { difference, distanceToRings, offset, pointInRings, rings as flatRings } from '../geom/clip';
 import { Materials, palette, type ElementState } from './materials';
 import { HouseModel } from './model';
@@ -32,6 +32,8 @@ export interface RoomInfo {
   outdoor: boolean;
   levelId: string;
   levelName: string;
+  /** The most interior point of the room, on its floor: where a label goes. */
+  anchor: Vec3;
 }
 
 export interface ViewerEvents {
@@ -60,6 +62,8 @@ export interface Viewer {
   setLevelCut(levelId: string | null): void;
   /** Build warnings of the current house. */
   warnings(): string[];
+  /** Canvas position (CSS px) of a world point (plan cm, absolute z), or null behind the camera. */
+  toScreen(p: Vec3): Vec2 | null;
   on<K extends keyof ViewerEvents>(event: K, fn: (value: ViewerEvents[K]) => void): () => void;
   /** Resolves once a frame has been drawn with no camera animation running. */
   idle(): Promise<void>;
@@ -258,31 +262,34 @@ export function createViewer(container: HTMLElement, house: House, options: View
     return Number.isFinite(ts) ? null : firstEntry(visible, 0);
   }
 
-  /** The plan direction with the longest view across the room from its centre. */
-  function longestDirection(r: BuiltRoom): Vec2 {
+  /**
+   * The plan direction to look along on entering a room: the longest view across it,
+   * standing back from its centre, preferring directions close to `prefer` (the way the
+   * camera already faces) so the turn stays small.
+   */
+  function viewDirection(r: BuiltRoom, prefer?: Vec2): Vec2 {
     const c = r.interior ?? centroid(r.rings[0]);
+    const stand = pointInRings(c, r.standRings) ? r.standRings : r.rings;
+    const pl = prefer ? Math.hypot(prefer[0], prefer[1]) : 0;
     let best: Vec2 = [0, 1];
-    let bestRun = -1;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + Math.PI / 2;
+    let bestScore = -1;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + Math.PI / 2;
       const d: Vec2 = [Math.cos(a), Math.sin(a)];
-      const run = runInside(c, d, r.rings) + runInside(c, [-d[0], -d[1]], r.rings);
-      if (run > bestRun + 1) {
-        bestRun = run;
+      const depth = runInside(c, d, r.rings) + 0.75 * runInside(c, [-d[0], -d[1]], stand);
+      const align = pl > 1e-3 ? (d[0] * prefer![0] + d[1] * prefer![1]) / pl : 0;
+      const w = r.outdoor ? 0.8 : 0.35;
+      const score = depth * (1 - w + w * Math.max(0, align));
+      if (score > bestScore + 1e-6) {
+        bestScore = score;
         best = d;
       }
     }
-    // Look towards the far side: stand on the side with the shorter run.
-    const fwd = runInside(c, best, r.rings);
-    const back = runInside(c, [-best[0], -best[1]], r.rings);
-    return fwd >= back ? best : [-best[0], -best[1]];
+    return best;
   }
 
   function roomPose(r: BuiltRoom, dir: Vec2): Pose {
-    let [dx, dy] = dir;
-    const l = Math.hypot(dx, dy);
-    if (l < 1e-3) [dx, dy] = longestDirection(r);
-    else [dx, dy] = [dx / l, dy / l];
+    const [dx, dy] = dir;
     const c = r.interior ?? centroid(r.rings[0]);
     const stand = pointInRings(c, r.standRings) ? r.standRings : r.rings;
     const back = runInside(c, [-dx, -dy], stand);
@@ -301,7 +308,13 @@ export function createViewer(container: HTMLElement, house: House, options: View
   function enterRoom(id: string, opts: { animate?: boolean; direction?: Vec2 } = {}): void {
     const rv = model.rooms.get(id);
     if (!rv) return;
-    const dir = opts.direction ?? longestDirection(rv.built);
+    let prefer = opts.direction;
+    if (rv.built.outdoor) {
+      // Outdoors, face the house.
+      const c = rv.built.interior ?? centroid(rv.built.rings[0]);
+      prefer = [nav.sceneCenter.x - c[0], nav.sceneCenter.y - c[1]];
+    }
+    const dir = viewDirection(rv.built, prefer);
     const pose = roomPose(rv.built, dir);
     if (levelCut !== null && rv.built.levelIndex > levelCut) levelCut = null;
     setCurrentRoom(id);
@@ -315,18 +328,25 @@ export function createViewer(container: HTMLElement, house: House, options: View
   function homePose(): Pose {
     const b = built.bbox;
     const c = new THREE.Vector3((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
-    const R = 0.5 * Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
-    const v = THREE.MathUtils.degToRad(OVERVIEW_FOV);
-    const h = 2 * Math.atan(Math.tan(v / 2) * nav.aspect);
-    const dist = (R / Math.sin(Math.min(v, h) / 2)) * 0.9;
-    const pos = new THREE.Vector3(
+    const w = new THREE.Vector3(
       Math.cos(HOME_ELEVATION) * Math.cos(HOME_AZIMUTH),
       Math.cos(HOME_ELEVATION) * Math.sin(HOME_AZIMUTH),
       Math.sin(HOME_ELEVATION),
-    )
-      .multiplyScalar(dist)
-      .add(c);
-    return { position: pos, target: c, fov: OVERVIEW_FOV };
+    );
+    const r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), w).normalize();
+    const u = new THREE.Vector3().crossVectors(w, r);
+    const tv = Math.tan(THREE.MathUtils.degToRad(OVERVIEW_FOV) / 2) * 0.88;
+    const th = tv * nav.aspect;
+    // The nearest distance at which all eight corners of the bounding box fit.
+    let dist = 0;
+    for (const x of [b.min[0], b.max[0]])
+      for (const y of [b.min[1], b.max[1]])
+        for (const z of [b.min[2], b.max[2]]) {
+          const o = new THREE.Vector3(x, y, z).sub(c);
+          const dz = o.dot(w);
+          dist = Math.max(dist, dz + Math.abs(o.dot(r)) / th, dz + Math.abs(o.dot(u)) / tv);
+        }
+    return { position: c.clone().addScaledVector(w, Math.max(dist, 300)), target: c, fov: OVERVIEW_FOV };
   }
 
   function goHome(opts: { animate?: boolean } = {}): void {
@@ -426,7 +446,7 @@ export function createViewer(container: HTMLElement, house: House, options: View
     const next = buildHouse(h);
     model.dispose();
     scene.remove(ground);
-    ground.geometry.dispose();
+    disposeGround(ground);
     built = next;
     model = new HouseModel(built, materials);
     scene.add(model.root);
@@ -480,6 +500,7 @@ export function createViewer(container: HTMLElement, house: House, options: View
         outdoor: r.outdoor,
         levelId: built.levels[r.levelIndex].id,
         levelName: built.levels[r.levelIndex].name,
+        anchor: [...(r.interior ?? centroid(r.rings[0])), r.floorZ] as Vec3,
       })),
     levels: () => built.levels.map((l) => ({ id: l.id, name: l.name })),
     currentRoom: () => currentRoom,
@@ -503,6 +524,11 @@ export function createViewer(container: HTMLElement, house: House, options: View
       dirty = true;
     },
     warnings: () => [...built.warnings],
+    toScreen(p: Vec3) {
+      const v = toWorld(p[0], p[1], p[2]).project(nav.camera);
+      if (v.z > 1 || v.z < -1) return null;
+      return [((v.x + 1) / 2) * container.clientWidth, ((1 - v.y) / 2) * container.clientHeight];
+    },
     on(event, fn) {
       let set = listeners.get(event);
       if (!set) listeners.set(event, (set = new Set()));
@@ -519,8 +545,7 @@ export function createViewer(container: HTMLElement, house: House, options: View
       ro.disconnect();
       nav.dispose();
       model.dispose();
-      ground.geometry.dispose();
-      (ground.material as THREE.Material).dispose();
+      disposeGround(ground);
       materials.dispose();
       renderer.dispose();
       renderer.domElement.remove();
@@ -528,12 +553,15 @@ export function createViewer(container: HTMLElement, house: House, options: View
   };
 }
 
-/** A calm ground disc at peil with the house footprint left open, so sunken floors show. */
+/**
+ * A calm ground disc at peil that fades into the background, with the house footprint
+ * left open so sunken floors show.
+ */
 function makeGround(built: BuiltHouse): THREE.Mesh {
   const b = built.bbox;
   const cx = (b.min[0] + b.max[0]) / 2;
   const cy = (b.min[1] + b.max[1]) / 2;
-  const R = Math.max(500, 1.6 * Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]));
+  const R = Math.max(800, 2.2 * Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]));
   const disc: Vec2[] = [];
   for (let i = 0; i < 96; i++) {
     const a = (i / 96) * Math.PI * 2;
@@ -546,13 +574,41 @@ function makeGround(built: BuiltHouse): THREE.Mesh {
     return s;
   });
   const geo = new THREE.ShapeGeometry(shapes, 1);
-  const z = (built.levels[0]?.elevation ?? 0) - 0.5;
-  geo.translate(0, 0, z);
-  const mat = new THREE.MeshBasicMaterial({ color: palette.ground, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - cx) / (2 * R) + 0.5, (pos.getY(i) - cy) / (2 * R) + 0.5);
+  geo.translate(0, 0, (built.levels[0]?.elevation ?? 0) - 0.5);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext('2d')!;
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.MeshBasicMaterial({
+    color: palette.ground,
+    alphaMap: tex,
+    transparent: true,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 2,
+  });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'ground';
   mesh.renderOrder = -1;
   return mesh;
+}
+
+function disposeGround(m: THREE.Mesh): void {
+  m.geometry.dispose();
+  const mat = m.material as THREE.MeshBasicMaterial;
+  mat.alphaMap?.dispose();
+  mat.dispose();
 }
 
 function centroid(r: Vec2[]): Vec2 {

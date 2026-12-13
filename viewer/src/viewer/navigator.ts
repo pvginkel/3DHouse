@@ -227,7 +227,11 @@ export class Navigator {
   private onPointerDown(e: PointerEvent): void {
     if (e.pointerType === 'mouse' && e.button > 2) return;
     if (this.flight) this.finishFlight();
-    this.el.setPointerCapture?.(e.pointerId);
+    try {
+      this.el.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic events have no capturable pointer; moves still arrive on the element.
+    }
     const p = this.local(e);
     this.pointers.set(e.pointerId, p);
     this.tap = this.pointers.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), moved: false } : null;

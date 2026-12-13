@@ -63,7 +63,7 @@ export function createToolbar(root: HTMLElement, viewer: Viewer): Toolbar {
         ? 'Drag to look around · double-tap another room to go there'
         : 'Drag to look around · double-click another room to go there'
       : touch
-        ? 'Drag to turn · two fingers to move and zoom · double-tap a room to step in'
+        ? 'Drag: turn · two fingers: move and zoom · double-tap a room: step in'
         : 'Drag to turn · right-drag to move · scroll to zoom · double-click a room to step in';
   };
 
