@@ -14,7 +14,7 @@
  * The faces go through PlanarBuilder, which merges what is coplanar, so a corner or a
  * T-join has no internal faces and no seam lines.
  */
-import type { Level, Vec2, Vec3, Wall, WallOpening } from '../house/types';
+import type { Level, Vec2, Vec3, Wall, WallOpening } from "../house/types";
 import {
   difference,
   intersection,
@@ -23,10 +23,10 @@ import {
   union,
   type PolyWithHoles,
   type Ring,
-} from '../geom/clip';
-import { boxCutter, PlanarBuilder, type OwnerGeometry } from '../geom/planar';
-import { wallFrame, type WallFrame } from './wallFrame';
-import { openingOutline } from './openings';
+} from "../geom/clip";
+import { boxCutter, PlanarBuilder, type OwnerGeometry } from "../geom/planar";
+import { wallFrame, type WallFrame } from "./wallFrame";
+import { openingOutline } from "./openings";
 
 export interface LevelWalls {
   frames: WallFrame[];
@@ -70,7 +70,12 @@ export interface FlushFloor {
   cover: Ring[];
 }
 
-export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpening[], floors: FlushFloor[] = []): LevelWalls {
+export function buildLevelWalls(
+  walls: Wall[],
+  level: Level,
+  openings: WallOpening[],
+  floors: FlushFloor[] = [],
+): LevelWalls {
   const frames = walls.map((w) => wallFrame(w, level));
   const corners: Corners[] = frames.map((f) => ({
     fromLo: f.at(0, f.tMin),
@@ -82,30 +87,53 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
   // --- joins ---------------------------------------------------------------
   const ends: End[] = [];
   frames.forEach((f) => {
-    ends.push({ f, end: 0, p: f.a, d: f.dir, leftP: f.at(0, f.tMax), rightP: f.at(0, f.tMin), angle: Math.atan2(f.dir[1], f.dir[0]) });
+    ends.push({
+      f,
+      end: 0,
+      p: f.a,
+      d: f.dir,
+      leftP: f.at(0, f.tMax),
+      rightP: f.at(0, f.tMin),
+      angle: Math.atan2(f.dir[1], f.dir[0]),
+    });
     const back: Vec2 = [-f.dir[0], -f.dir[1]];
-    ends.push({ f, end: 1, p: f.b, d: back, leftP: f.at(f.len, f.tMin), rightP: f.at(f.len, f.tMax), angle: Math.atan2(back[1], back[0]) });
+    ends.push({
+      f,
+      end: 1,
+      p: f.b,
+      d: back,
+      leftP: f.at(f.len, f.tMin),
+      rightP: f.at(f.len, f.tMax),
+      angle: Math.atan2(back[1], back[0]),
+    });
   });
   const nodes: { p: Vec2; ends: End[] }[] = [];
   for (const e of ends) {
-    const n = nodes.find((n) => Math.hypot(n.p[0] - e.p[0], n.p[1] - e.p[1]) < NODE_TOL);
+    const n = nodes.find(
+      (n) => Math.hypot(n.p[0] - e.p[0], n.p[1] - e.p[1]) < NODE_TOL,
+    );
     if (n) n.ends.push(e);
     else nodes.push({ p: e.p, ends: [e] });
   }
 
   const order = frames
     .map((f, i) => ({ f, i }))
-    .sort((x, y) => y.f.topMax - x.f.topMax || y.f.wall.thickness - x.f.wall.thickness || x.i - y.i)
+    .sort(
+      (x, y) =>
+        y.f.topMax - x.f.topMax ||
+        y.f.wall.thickness - x.f.wall.thickness ||
+        x.i - y.i,
+    )
     .map((x) => x.i);
   const rank = new Map(order.map((idx, r) => [frames[idx], r]));
   const extra = new Map<WallFrame, Ring[]>();
 
-  const setCorner = (e: End, side: 'left' | 'right', p: Vec2) => {
+  const setCorner = (e: End, side: "left" | "right", p: Vec2) => {
     const c = corners[frames.indexOf(e.f)];
     if (e.end === 0) {
-      if (side === 'left') c.fromHi = p;
+      if (side === "left") c.fromHi = p;
       else c.fromLo = p;
-    } else if (side === 'left') c.toLo = p;
+    } else if (side === "left") c.toLo = p;
     else c.toHi = p;
   };
 
@@ -116,18 +144,26 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
       es.forEach((e, i) => {
         const ccwN = es[(i + 1) % es.length];
         const cwN = es[(i - 1 + es.length) % es.length];
-        const maxDist = 3 * Math.max(e.f.wall.thickness, ccwN.f.wall.thickness, cwN.f.wall.thickness);
+        const maxDist =
+          3 *
+          Math.max(
+            e.f.wall.thickness,
+            ccwN.f.wall.thickness,
+            cwN.f.wall.thickness,
+          );
         const left = intersectLines(e.leftP, e.d, ccwN.rightP, ccwN.d);
         const right = intersectLines(e.rightP, e.d, cwN.leftP, cwN.d);
         const l = left && dist(left, node.p) < maxDist ? left : e.leftP;
         const r = right && dist(right, node.p) < maxDist ? right : e.rightP;
-        setCorner(e, 'left', l);
-        setCorner(e, 'right', r);
+        setCorner(e, "left", l);
+        setCorner(e, "right", r);
         pts.push(l, r);
       });
       const hull = convexHull(pts);
       if (hull.length >= 3 && Math.abs(ringArea(hull)) > 1) {
-        const owner = es.map((e) => e.f).sort((x, y) => rank.get(x)! - rank.get(y)!)[0];
+        const owner = es
+          .map((e) => e.f)
+          .sort((x, y) => rank.get(x)! - rank.get(y)!)[0];
         extra.set(owner, [...(extra.get(owner) ?? []), hull]);
       }
     } else {
@@ -138,13 +174,22 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
         if (h === e.f) continue;
         const s = h.along(e.p);
         const t = h.across(e.p);
-        if (s < -NODE_TOL || s > h.len + NODE_TOL || t < h.tMin - NODE_TOL || t > h.tMax + NODE_TOL) continue;
+        if (
+          s < -NODE_TOL ||
+          s > h.len + NODE_TOL ||
+          t < h.tMin - NODE_TOL ||
+          t > h.tMax + NODE_TOL
+        )
+          continue;
         const rate = out[0] * h.nrm[0] + out[1] * h.nrm[1];
         if (Math.abs(rate) < 0.2) continue;
         const ext = ((h.tMin + h.tMax) / 2 - t) / rate;
         if (ext > 0 && ext < 2 * h.wall.thickness) {
           const c = corners[frames.indexOf(e.f)];
-          const mv = (p: Vec2): Vec2 => [p[0] + out[0] * ext, p[1] + out[1] * ext];
+          const mv = (p: Vec2): Vec2 => [
+            p[0] + out[0] * ext,
+            p[1] + out[1] * ext,
+          ];
           if (e.end === 0) {
             c.fromLo = mv(c.fromLo);
             c.fromHi = mv(c.fromHi);
@@ -163,7 +208,10 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
   frames.forEach((f, i) => {
     const c = corners[i];
     const ring: Ring = [c.fromLo, c.toLo, c.toHi, c.fromHi];
-    footprints.set(f.wall.id, union([orientCcw(ring), ...(extra.get(f) ?? []).map(orientCcw)]));
+    footprints.set(
+      f.wall.id,
+      union([orientCcw(ring), ...(extra.get(f) ?? []).map(orientCcw)]),
+    );
   });
 
   const regions = new Map<string, PolyWithHoles[]>();
@@ -180,7 +228,10 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
   const builder = new PlanarBuilder();
   const flushRings = new Map<string, Ring[]>();
   const regionList = order
-    .map((idx) => ({ f: frames[idx], rings: flatRings(regions.get(frames[idx].wall.id)!) }))
+    .map((idx) => ({
+      f: frames[idx],
+      rings: flatRings(regions.get(frames[idx].wall.id)!),
+    }))
     .filter((r) => r.rings.length > 0);
   const allVerts: Vec2[] = regionList.flatMap((r) => r.rings.flat() as Vec2[]);
 
@@ -194,7 +245,9 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
       builder.add(
         id,
         [...p.outer].reverse().map(([x, y]) => [x, y, f.baseZ] as Vec3),
-        p.holes.map((h) => [...h].reverse().map(([x, y]) => [x, y, f.baseZ] as Vec3)),
+        p.holes.map((h) =>
+          [...h].reverse().map(([x, y]) => [x, y, f.baseZ] as Vec3),
+        ),
       );
     }
 
@@ -202,15 +255,28 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
     const strips = topStrips(f);
     for (const strip of strips) {
       let pieces = strip ? intersection(reg.rings, [strip]) : polys;
-      const lift = (r: Ring) => r.map(([x, y]) => [x, y, f.topAt(f.along([x, y]))] as Vec3);
-      if (!f.wall.top) {
-        // A flat top flush with a floor around it reads as that floor.
+      const lift = (r: Ring) =>
+        r.map(([x, y]) => [x, y, f.topAt(f.along([x, y]))] as Vec3);
+      // A level top (or level stretch of a profiled top) flush with a floor around it
+      // reads as that floor.
+      const zs = flatRings(pieces).flatMap((r) =>
+        r.map((p) => f.topAt(f.along(p))),
+      );
+      const flatZ =
+        zs.length > 0 && Math.max(...zs) - Math.min(...zs) < 0.01
+          ? zs[0]
+          : null;
+      if (flatZ !== null) {
         for (const fl of floors) {
-          if (Math.abs(fl.z - f.topMax) > 0.5 || pieces.length === 0) continue;
+          if (Math.abs(fl.z - flatZ) > 0.5 || pieces.length === 0) continue;
           const flush = intersection(flatRings(pieces), fl.cover);
           if (flush.length === 0) continue;
-          for (const p of flush) builder.add(`floor:${fl.id}`, lift(p.outer), p.holes.map(lift));
-          flushRings.set(fl.id, [...(flushRings.get(fl.id) ?? []), ...flatRings(flush)]);
+          for (const p of flush)
+            builder.add(`floor:${fl.id}`, lift(p.outer), p.holes.map(lift));
+          flushRings.set(fl.id, [
+            ...(flushRings.get(fl.id) ?? []),
+            ...flatRings(flush),
+          ]);
           pieces = difference(flatRings(pieces), fl.cover);
         }
       }
@@ -231,7 +297,9 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
           const my = (p[1] + q[1]) / 2;
           // Outward is to the right of p→q.
           const probe: Vec2 = [mx + (ey / el) * 0.05, my - (ex / el) * 0.05];
-          const nb = regionList.find((o) => o !== reg && pointInRings(probe, o.rings));
+          const nb = regionList.find(
+            (o) => o !== reg && pointInRings(probe, o.rings),
+          );
           sideFaces(builder, id, f, nb?.f ?? null, p, q);
         }
       }
@@ -246,12 +314,18 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
     addOpeningCut(builder, f, o);
   }
 
-  return { frames, footprints, regions, geometry: builder.build(), flush: flushRings };
+  return {
+    frames,
+    footprints,
+    regions,
+    geometry: builder.build(),
+    flush: flushRings,
+  };
 }
 
 /** The opening's box, cut from the wall faces, and its four reveals. */
 function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
-  if (o.shape !== 'rectangle') {
+  if (o.shape !== "rectangle") {
     addShapedCut(builder, f, o);
     return;
   }
@@ -282,15 +356,54 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
   const jamb = (s: number, n: Vec3) => {
     const zt = Math.min(z1, f.topAt(s));
     if (zt - zb < 0.5) return;
-    builder.add(id, oriented([f.at3(s, f.tMin, zb), f.at3(s, f.tMax, zb), f.at3(s, f.tMax, zt), f.at3(s, f.tMin, zt)], n), [], { noCut: true });
+    builder.add(
+      id,
+      oriented(
+        [
+          f.at3(s, f.tMin, zb),
+          f.at3(s, f.tMax, zb),
+          f.at3(s, f.tMax, zt),
+          f.at3(s, f.tMin, zt),
+        ],
+        n,
+      ),
+      [],
+      { noCut: true },
+    );
   };
   jamb(s0, dir3);
   jamb(s1, [-dir3[0], -dir3[1], 0]);
   if (z1 < topLow - 0.5) {
-    builder.add(id, oriented([f.at3(s0, f.tMin, z1), f.at3(s1, f.tMin, z1), f.at3(s1, f.tMax, z1), f.at3(s0, f.tMax, z1)], [0, 0, -1]), [], { noCut: true });
+    builder.add(
+      id,
+      oriented(
+        [
+          f.at3(s0, f.tMin, z1),
+          f.at3(s1, f.tMin, z1),
+          f.at3(s1, f.tMax, z1),
+          f.at3(s0, f.tMax, z1),
+        ],
+        [0, 0, -1],
+      ),
+      [],
+      { noCut: true },
+    );
   }
   if (z0 > f.baseZ + 0.5) {
-    builder.add(id, oriented([f.at3(s0, f.tMin, z0), f.at3(s1, f.tMin, z0), f.at3(s1, f.tMax, z0), f.at3(s0, f.tMax, z0)], [0, 0, 1]), [], { noCut: true });
+    builder.add(
+      id,
+      oriented(
+        [
+          f.at3(s0, f.tMin, z0),
+          f.at3(s1, f.tMin, z0),
+          f.at3(s1, f.tMax, z0),
+          f.at3(s0, f.tMax, z0),
+        ],
+        [0, 0, 1],
+      ),
+      [],
+      { noCut: true },
+    );
   }
 }
 
@@ -312,11 +425,16 @@ function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
     const s = o.offset + u;
     const z = z0 + v;
     const top = f.topAt(s);
-    const orig = z >= top - 0.5 ? { s, z: Math.max(z, top) + 1, reveal: Math.min(z, top), moved: true } : { s, z, reveal: z, moved: false };
+    const orig =
+      z >= top - 0.5
+        ? { s, z: Math.max(z, top) + 1, reveal: Math.min(z, top), moved: true }
+        : { s, z, reveal: z, moved: false };
     const onBottom = atBase && v < 1e-6;
     const lowered = { s, z: low, reveal: Math.max(z, f.baseZ), moved: true };
-    if (onBottom && ring[(i + 1) % ring.length][1] < 1e-6) pts.push(orig, lowered);
-    else if (onBottom && ring[(i + ring.length - 1) % ring.length][1] < 1e-6) pts.push(lowered, orig);
+    if (onBottom && ring[(i + 1) % ring.length][1] < 1e-6)
+      pts.push(orig, lowered);
+    else if (onBottom && ring[(i + ring.length - 1) % ring.length][1] < 1e-6)
+      pts.push(lowered, orig);
     else pts.push(orig);
   });
 
@@ -346,7 +464,20 @@ function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
     const rb = b.reveal;
     if (Math.hypot(ds, rb - ra) < 0.5) continue;
     const inward: Vec3 = [-n[0], -n[1], -n[2]];
-    builder.add(id, oriented([f.at3(a.s, f.tMin, ra), f.at3(b.s, f.tMin, rb), f.at3(b.s, f.tMax, rb), f.at3(a.s, f.tMax, ra)], inward), [], { noCut: true });
+    builder.add(
+      id,
+      oriented(
+        [
+          f.at3(a.s, f.tMin, ra),
+          f.at3(b.s, f.tMin, rb),
+          f.at3(b.s, f.tMax, rb),
+          f.at3(a.s, f.tMax, ra),
+        ],
+        inward,
+      ),
+      [],
+      { noCut: true },
+    );
   }
   builder.addCutter({ planes });
 }
@@ -355,7 +486,14 @@ function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
  * The exposed part of the vertical face over plan edge p→q of `own`'s region: from
  * its base to its top, minus what the neighbour across the edge covers.
  */
-function sideFaces(builder: PlanarBuilder, owner: string, own: WallFrame, nb: WallFrame | null, p: Vec2, q: Vec2) {
+function sideFaces(
+  builder: PlanarBuilder,
+  owner: string,
+  own: WallFrame,
+  nb: WallFrame | null,
+  p: Vec2,
+  q: Vec2,
+) {
   const ts = [0, 1];
   for (const f of nb ? [own, nb] : [own]) {
     const ap = f.along(p);
@@ -383,10 +521,20 @@ function sideFaces(builder: PlanarBuilder, owner: string, own: WallFrame, nb: Wa
     ];
     const mine = trap(own);
     if (mine[2][1] <= own.baseZ && mine[3][1] <= own.baseZ) continue;
-    const exposed = nb ? difference([mine], [trap(nb)]) : [{ outer: mine, holes: [] }];
+    const exposed = nb
+      ? difference([mine], [trap(nb)])
+      : [{ outer: mine, holes: [] }];
     const lift = (r: Ring): Vec3[] =>
-      r.map(([s, z]) => [P[0] + ((Q[0] - P[0]) * s) / l, P[1] + ((Q[1] - P[1]) * s) / l, z] as Vec3);
-    for (const e of exposed) builder.add(owner, lift(e.outer), e.holes.map(lift));
+      r.map(
+        ([s, z]) =>
+          [
+            P[0] + ((Q[0] - P[0]) * s) / l,
+            P[1] + ((Q[1] - P[1]) * s) / l,
+            z,
+          ] as Vec3,
+      );
+    for (const e of exposed)
+      builder.add(owner, lift(e.outer), e.holes.map(lift));
   }
 }
 
@@ -400,7 +548,9 @@ function topStrips(f: WallFrame): (Ring | null)[] {
     const s0 = cuts[i];
     const s1 = cuts[i + 1];
     if (s1 - s0 < 0.01) continue;
-    out.push(orientCcw([f.at(s0, -BIG), f.at(s1, -BIG), f.at(s1, BIG), f.at(s0, BIG)]));
+    out.push(
+      orientCcw([f.at(s0, -BIG), f.at(s1, -BIG), f.at(s1, BIG), f.at(s0, BIG)]),
+    );
   }
   return out;
 }
@@ -416,7 +566,8 @@ function splitAt(a: Vec2, b: Vec2, pts: Vec2[]): [Vec2, Vec2][] {
   for (const p of pts) {
     const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2;
     if (t <= 1e-6 || t >= 1 - 1e-6) continue;
-    if (Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / len < 0.02) ts.push(t);
+    if (Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / len < 0.02)
+      ts.push(t);
   }
   ts.sort((x, y) => x - y);
   const out: [Vec2, Vec2][] = [];
@@ -443,7 +594,8 @@ function dist(a: Vec2, b: Vec2): number {
 
 function ringArea(r: Ring): number {
   let s = 0;
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
   return s / 2;
 }
 
@@ -454,16 +606,25 @@ function orientCcw(r: Ring): Ring {
 function convexHull(pts: Vec2[]): Ring {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
-  const cross = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const cross = (o: Vec2, a: Vec2, b: Vec2) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lower: Vec2[] = [];
   for (const q of p) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 1e-9) lower.pop();
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 1e-9
+    )
+      lower.pop();
     lower.push(q);
   }
   const upper: Vec2[] = [];
   for (let i = p.length - 1; i >= 0; i--) {
     const q = p[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 1e-9) upper.pop();
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 1e-9
+    )
+      upper.pop();
     upper.push(q);
   }
   return lower.slice(0, -1).concat(upper.slice(0, -1));

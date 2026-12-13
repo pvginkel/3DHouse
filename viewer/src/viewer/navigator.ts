@@ -15,11 +15,11 @@
  * point towards the picked point, so that point stays under the cursor and the focus
  * follows into whatever is being looked at.
  */
-import * as THREE from 'three';
-import { WORLD_UP } from '../geom/coords';
+import * as THREE from "three";
+import { WORLD_UP } from "../geom/coords";
 
-export type NavMode = 'orbit' | 'look';
-export type Projection = 'perspective' | 'ortho';
+export type NavMode = "orbit" | "look";
+export type Projection = "perspective" | "ortho";
 
 export interface Pose {
   position: THREE.Vector3;
@@ -52,9 +52,15 @@ interface Flight {
 }
 
 type Gesture =
-  | { kind: 'rotate' }
-  | { kind: 'pan'; depth: number }
-  | { kind: 'pinch'; dist: number; mid: THREE.Vector2; depth: number; rayDist: number };
+  | { kind: "rotate" }
+  | { kind: "pan"; depth: number }
+  | {
+      kind: "pinch";
+      dist: number;
+      mid: THREE.Vector2;
+      depth: number;
+      rayDist: number;
+    };
 
 const MIN_ELEVATION = THREE.MathUtils.degToRad(-20);
 const MAX_ELEVATION = THREE.MathUtils.degToRad(89.5);
@@ -63,8 +69,8 @@ const MAX_PITCH = THREE.MathUtils.degToRad(85);
 export class Navigator {
   readonly perspective = new THREE.PerspectiveCamera(40, 1, 2, 100000);
   readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 100000);
-  projection: Projection = 'perspective';
-  mode: NavMode = 'orbit';
+  projection: Projection = "perspective";
+  mode: NavMode = "orbit";
   readonly target = new THREE.Vector3();
   orthoHalfHeight = 500;
   /** Scene centre and radius, for clipping planes and zoom limits. */
@@ -76,9 +82,19 @@ export class Navigator {
   private flight: Flight | null = null;
   private pointers = new Map<number, THREE.Vector2>();
   private gesture: Gesture | null = null;
-  private tap: { id: number; x: number; y: number; t: number; moved: boolean } | null = null;
+  private tap: {
+    id: number;
+    x: number;
+    y: number;
+    t: number;
+    moved: boolean;
+  } | null = null;
   private lastTap: { x: number; y: number; t: number } | null = null;
-  private readonly listeners: [string, EventListener, AddEventListenerOptions?][] = [];
+  private readonly listeners: [
+    string,
+    EventListener,
+    AddEventListenerOptions?,
+  ][] = [];
 
   constructor(
     private readonly el: HTMLElement,
@@ -86,22 +102,26 @@ export class Navigator {
   ) {
     for (const cam of [this.perspective, this.ortho]) cam.up.copy(WORLD_UP);
     this.perspective.position.set(-1000, -1500, 800);
-    el.style.touchAction = 'none';
-    const on = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, opts?: AddEventListenerOptions) => {
+    el.style.touchAction = "none";
+    const on = <K extends keyof HTMLElementEventMap>(
+      type: K,
+      fn: (e: HTMLElementEventMap[K]) => void,
+      opts?: AddEventListenerOptions,
+    ) => {
       el.addEventListener(type, fn as EventListener, opts);
       this.listeners.push([type, fn as EventListener, opts]);
     };
-    on('pointerdown', (e) => this.onPointerDown(e));
-    on('pointermove', (e) => this.onPointerMove(e));
-    on('pointerup', (e) => this.onPointerUp(e));
-    on('pointercancel', (e) => this.onPointerUp(e, true));
-    on('wheel', (e) => this.onWheel(e), { passive: false });
-    on('contextmenu', (e) => e.preventDefault());
-    on('pointerleave', () => this.hooks.onLeave?.());
+    on("pointerdown", (e) => this.onPointerDown(e));
+    on("pointermove", (e) => this.onPointerMove(e));
+    on("pointerup", (e) => this.onPointerUp(e));
+    on("pointercancel", (e) => this.onPointerUp(e, true));
+    on("wheel", (e) => this.onWheel(e), { passive: false });
+    on("contextmenu", (e) => e.preventDefault());
+    on("pointerleave", () => this.hooks.onLeave?.());
   }
 
   get camera(): THREE.Camera {
-    return this.projection === 'ortho' ? this.ortho : this.perspective;
+    return this.projection === "ortho" ? this.ortho : this.perspective;
   }
 
   get position(): THREE.Vector3 {
@@ -113,7 +133,8 @@ export class Navigator {
   }
 
   dispose(): void {
-    for (const [type, fn, opts] of this.listeners) this.el.removeEventListener(type, fn, opts);
+    for (const [type, fn, opts] of this.listeners)
+      this.el.removeEventListener(type, fn, opts);
   }
 
   setSize(width: number, height: number): void {
@@ -136,7 +157,11 @@ export class Navigator {
     };
   }
 
-  setPose(p: Pose, mode: NavMode, projection: Projection = 'perspective'): void {
+  setPose(
+    p: Pose,
+    mode: NavMode,
+    projection: Projection = "perspective",
+  ): void {
     this.flight = null;
     this.mode = mode;
     this.projection = projection;
@@ -149,10 +174,13 @@ export class Navigator {
   }
 
   flyTo(p: Pose, mode: NavMode, done?: () => void, durationMs?: number): void {
-    this.projection = 'perspective';
+    this.projection = "perspective";
     const from = this.pose();
-    const dist = from.position.distanceTo(p.position) + from.target.distanceTo(p.target) * 0.5;
-    const duration = durationMs ?? THREE.MathUtils.clamp(500 + dist * 0.25, 700, 1500);
+    const dist =
+      from.position.distanceTo(p.position) +
+      from.target.distanceTo(p.target) * 0.5;
+    const duration =
+      durationMs ?? THREE.MathUtils.clamp(500 + dist * 0.25, 700, 1500);
     this.flight = { from, to: p, mode, t0: performance.now(), duration, done };
     this.hooks.onChange();
   }
@@ -167,7 +195,10 @@ export class Navigator {
 
   /** Turns the view about the vertical axis through the camera (look mode). */
   turnBy(yaw: number): void {
-    const off = new THREE.Vector3().subVectors(this.target, this.perspective.position);
+    const off = new THREE.Vector3().subVectors(
+      this.target,
+      this.perspective.position,
+    );
     off.applyAxisAngle(WORLD_UP, yaw);
     this.target.copy(this.perspective.position).add(off);
     this.apply();
@@ -176,7 +207,9 @@ export class Navigator {
 
   /** The destination while flying. */
   flightTarget(): { pose: Pose; mode: NavMode } | null {
-    return this.flight ? { pose: this.flight.to, mode: this.flight.mode } : null;
+    return this.flight
+      ? { pose: this.flight.to, mode: this.flight.mode }
+      : null;
   }
 
   /** Advances a flight. Returns true while the camera is animating. */
@@ -217,7 +250,14 @@ export class Navigator {
     cam.lookAt(this.target);
     const toCenter = cam.position.distanceTo(this.sceneCenter);
     const dist = cam.position.distanceTo(this.target);
-    cam.near = THREE.MathUtils.clamp(Math.min(dist, Math.max(1, toCenter - this.sceneRadius)) / 50, 1, 200);
+    // Depth precision goes with near / distance, so near is as far out as the view
+    // allows. Inside the house the nearest surface is unknown: a fiftieth of the focus
+    // distance, at most 5 cm, rather than the 1 cm floor everywhere.
+    const gap =
+      toCenter > this.sceneRadius
+        ? toCenter - this.sceneRadius
+        : Math.min(dist, 250);
+    cam.near = THREE.MathUtils.clamp(Math.min(dist, gap) / 50, 1, 200);
     cam.far = toCenter + this.sceneRadius * 2 + 2000;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
@@ -247,7 +287,7 @@ export class Navigator {
   }
 
   private onPointerDown(e: PointerEvent): void {
-    if (e.pointerType === 'mouse' && e.button > 2) return;
+    if (e.pointerType === "mouse" && e.button > 2) return;
     if (this.flight) this.finishFlight();
     try {
       this.el.setPointerCapture(e.pointerId);
@@ -256,29 +296,56 @@ export class Navigator {
     }
     const p = this.local(e);
     this.pointers.set(e.pointerId, p);
-    this.tap = this.pointers.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), moved: false } : null;
+    this.tap =
+      this.pointers.size === 1
+        ? {
+            id: e.pointerId,
+            x: p.x,
+            y: p.y,
+            t: performance.now(),
+            moved: false,
+          }
+        : null;
     this.startGesture(e);
   }
 
   private startGesture(e?: PointerEvent): void {
     const pts = [...this.pointers.values()];
     if (pts.length === 1) {
-      const wantsPan = !!e && (e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey || e.metaKey);
-      if (wantsPan && this.mode === 'orbit') this.gesture = { kind: 'pan', depth: this.pickDepth(pts[0].x, pts[0].y) };
-      else this.gesture = { kind: 'rotate' };
+      const wantsPan =
+        !!e &&
+        (e.button === 2 ||
+          e.button === 1 ||
+          e.shiftKey ||
+          e.ctrlKey ||
+          e.metaKey);
+      if (wantsPan && this.mode === "orbit")
+        this.gesture = {
+          kind: "pan",
+          depth: this.pickDepth(pts[0].x, pts[0].y),
+        };
+      else this.gesture = { kind: "rotate" };
     } else if (pts.length >= 2) {
       const [a, b] = pts;
       const mid = a.clone().add(b).multiplyScalar(0.5);
       const hit = this.hooks.pick(mid.x, mid.y);
-      const rayDist = hit ? hit.distanceTo(this.perspective.position) : this.perspective.position.distanceTo(this.target);
-      this.gesture = { kind: 'pinch', dist: a.distanceTo(b), mid, depth: this.pickDepth(mid.x, mid.y), rayDist };
+      const rayDist = hit
+        ? hit.distanceTo(this.perspective.position)
+        : this.perspective.position.distanceTo(this.target);
+      this.gesture = {
+        kind: "pinch",
+        dist: a.distanceTo(b),
+        mid,
+        depth: this.pickDepth(mid.x, mid.y),
+        rayDist,
+      };
     }
   }
 
   private onPointerMove(e: PointerEvent): void {
     const prev = this.pointers.get(e.pointerId);
     if (!prev || !this.gesture) {
-      if (e.pointerType === 'mouse' && this.pointers.size === 0) {
+      if (e.pointerType === "mouse" && this.pointers.size === 0) {
         const p = this.local(e);
         this.hooks.onHover?.(p.x, p.y);
       }
@@ -288,20 +355,25 @@ export class Navigator {
     const dx = p.x - prev.x;
     const dy = p.y - prev.y;
     this.pointers.set(e.pointerId, p);
-    if (this.tap && this.tap.id === e.pointerId && Math.hypot(p.x - this.tap.x, p.y - this.tap.y) > 6) this.tap.moved = true;
+    if (
+      this.tap &&
+      this.tap.id === e.pointerId &&
+      Math.hypot(p.x - this.tap.x, p.y - this.tap.y) > 6
+    )
+      this.tap.moved = true;
 
     const g = this.gesture;
-    if (g.kind === 'rotate') {
-      if (this.mode === 'look') this.look(dx, dy);
+    if (g.kind === "rotate") {
+      if (this.mode === "look") this.look(dx, dy);
       else this.orbit(dx, dy);
-    } else if (g.kind === 'pan') {
+    } else if (g.kind === "pan") {
       this.pan(dx, dy, g.depth);
-    } else if (g.kind === 'pinch' && this.pointers.size >= 2) {
+    } else if (g.kind === "pinch" && this.pointers.size >= 2) {
       const [a, b] = [...this.pointers.values()];
       const mid = a.clone().add(b).multiplyScalar(0.5);
       const dist = Math.max(1, a.distanceTo(b));
       const s = g.dist / dist;
-      if (this.mode === 'look') {
+      if (this.mode === "look") {
         this.zoomFov(s);
       } else {
         this.pan(mid.x - g.mid.x, mid.y - g.mid.y, g.depth);
@@ -322,7 +394,13 @@ export class Navigator {
     const p = this.local(e);
     this.pointers.delete(e.pointerId);
     const tap = this.tap;
-    if (!cancelled && tap && tap.id === e.pointerId && !tap.moved && performance.now() - tap.t < 400) {
+    if (
+      !cancelled &&
+      tap &&
+      tap.id === e.pointerId &&
+      !tap.moved &&
+      performance.now() - tap.t < 400
+    ) {
       this.handleTap(p.x, p.y, e.pointerType);
     }
     if (tap && tap.id === e.pointerId) this.tap = null;
@@ -348,7 +426,7 @@ export class Navigator {
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
     const s = THREE.MathUtils.clamp(Math.exp(e.deltaY * unit * 0.0012), 0.5, 2);
     const p = this.local(e);
-    if (this.mode === 'look') this.zoomFov(s);
+    if (this.mode === "look") this.zoomFov(s);
     else this.zoomAt(p.x, p.y, s);
     this.apply();
     this.hooks.onChange();
@@ -358,7 +436,10 @@ export class Navigator {
 
   private orbit(dx: number, dy: number): void {
     const k = Math.PI / this.height;
-    const off = new THREE.Vector3().subVectors(this.perspective.position, this.target);
+    const off = new THREE.Vector3().subVectors(
+      this.perspective.position,
+      this.target,
+    );
     const r = off.length();
     let theta = Math.atan2(off.y, off.x);
     let phi = Math.asin(THREE.MathUtils.clamp(off.z / r, -1, 1));
@@ -379,15 +460,22 @@ export class Navigator {
     let pitch = Math.asin(THREE.MathUtils.clamp(dir.z, -1, 1));
     yaw += dx * k;
     pitch = THREE.MathUtils.clamp(pitch + dy * k, -MAX_PITCH, MAX_PITCH);
-    dir.set(Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch));
+    dir.set(
+      Math.cos(pitch) * Math.cos(yaw),
+      Math.cos(pitch) * Math.sin(yaw),
+      Math.sin(pitch),
+    );
     this.target.copy(this.perspective.position).addScaledVector(dir, dist);
   }
 
   private pan(dx: number, dy: number, depth: number): void {
     const wpp =
-      this.projection === 'ortho'
+      this.projection === "ortho"
         ? (2 * this.orthoHalfHeight) / this.height
-        : (2 * Math.max(depth, 10) * Math.tan(THREE.MathUtils.degToRad(this.perspective.fov) / 2)) / this.height;
+        : (2 *
+            Math.max(depth, 10) *
+            Math.tan(THREE.MathUtils.degToRad(this.perspective.fov) / 2)) /
+          this.height;
     const m = this.camera.matrixWorld;
     const right = new THREE.Vector3().setFromMatrixColumn(m, 0);
     const up = new THREE.Vector3().setFromMatrixColumn(m, 1);
@@ -398,18 +486,29 @@ export class Navigator {
   }
 
   private zoomFov(s: number): void {
-    this.perspective.fov = THREE.MathUtils.clamp(this.perspective.fov * s, 25, 100);
+    this.perspective.fov = THREE.MathUtils.clamp(
+      this.perspective.fov * s,
+      25,
+      100,
+    );
   }
 
   private zoomAt(x: number, y: number, s: number): void {
-    const P = this.hooks.pick(x, y) ?? this.planeHit(x, y) ?? this.rayPoint(x, y, this.perspective.position.distanceTo(this.target));
+    const P =
+      this.hooks.pick(x, y) ??
+      this.planeHit(x, y) ??
+      this.rayPoint(x, y, this.perspective.position.distanceTo(this.target));
     this.zoomAbout(P, s);
   }
 
   /** Scales camera and focus towards P (perspective) or the view towards P (ortho). */
   private zoomAbout(P: THREE.Vector3, s: number): void {
-    if (this.projection === 'ortho') {
-      const h = THREE.MathUtils.clamp(this.orthoHalfHeight * s, 50, this.sceneRadius * 4);
+    if (this.projection === "ortho") {
+      const h = THREE.MathUtils.clamp(
+        this.orthoHalfHeight * s,
+        50,
+        this.sceneRadius * 4,
+      );
       const k = 1 - h / this.orthoHalfHeight;
       const fwd = this.forward();
       const off = new THREE.Vector3().subVectors(P, this.target);
@@ -422,7 +521,8 @@ export class Navigator {
     const pos = this.perspective.position;
     const toP = pos.distanceTo(P);
     if (s < 1 && toP * s < 25) s = Math.min(1, 25 / Math.max(toP, 1e-3));
-    if (s > 1 && pos.distanceTo(this.sceneCenter) * s > this.sceneRadius * 12) return;
+    if (s > 1 && pos.distanceTo(this.sceneCenter) * s > this.sceneRadius * 12)
+      return;
     if (Math.abs(s - 1) < 1e-6) return;
     pos.sub(P).multiplyScalar(s).add(P);
     this.target.sub(P).multiplyScalar(s).add(P);
@@ -433,7 +533,10 @@ export class Navigator {
 
   private ray(x: number, y: number): THREE.Ray {
     const rc = new THREE.Raycaster();
-    rc.setFromCamera(new THREE.Vector2((x / this.width) * 2 - 1, -(y / this.height) * 2 + 1), this.camera);
+    rc.setFromCamera(
+      new THREE.Vector2((x / this.width) * 2 - 1, -(y / this.height) * 2 + 1),
+      this.camera,
+    );
     return rc.ray;
   }
 
@@ -455,6 +558,9 @@ export class Navigator {
     const fwd = this.forward();
     const hit = this.hooks.pick(x, y);
     const p = hit ?? this.target;
-    return Math.max(10, new THREE.Vector3().subVectors(p, this.perspective.position).dot(fwd));
+    return Math.max(
+      10,
+      new THREE.Vector3().subVectors(p, this.perspective.position).dot(fwd),
+    );
   }
 }

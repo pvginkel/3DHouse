@@ -69,7 +69,8 @@ walls:
     thickness: 27
     side: right
     kind: exterior
-    height: 265           # wing end: the roof starts at the eave, +265 (section AA)
+    height: 263           # wing end: the roof starts at the eave, +265 (section AA);
+                          # the wall stops 2 under it, inside the roof
   - id: bg-gevel-garage-pad
     level: bg
     from: [734, 0]
@@ -111,7 +112,7 @@ walls:
     side: right
     kind: exterior
     base: -40
-    height: 305           # wing end: top at the eave, +265
+    height: 303           # wing end: 2 under the eave, +265
   - id: bg-gevel-zitkuil-terras
     level: bg
     from: [1441, 834]
@@ -136,7 +137,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
-    height: 265
+    height: 263           # 2 under the eave
   - id: bg-gevel-wonen-terras-eten
     level: bg
     from: [707, 1541]
@@ -160,7 +161,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
-    height: 265
+    height: 263           # 2 under the eave
   - id: bg-gevel-keuken-plaats
     level: bg
     from: [0, 807]
@@ -1093,8 +1094,8 @@ slabs:
     level: zolder
     kind: floor
     # slaapkamer 4, c.v., portaal and stair tower; slaapkamer 4 reaches under the
-    # garage roof to where that roof meets the floor (y 275).
-    outline: [[300, 275], [734, 275], [734, 693], [966, 693], [966, 968.5], [839, 968.5],
+    # garage roof to where that roof is 2 above the floor (y 277), like its walls.
+    outline: [[300, 277], [734, 277], [734, 693], [966, 693], [966, 968.5], [839, 968.5],
               [839, 962], [300, 962]]
     holes:
       - [[850, 707], [939, 707], [939, 941.5], [850, 941.5]]   # stair well
@@ -1327,7 +1328,7 @@ rooms:
   - id: slaapkamer-4
     name: Slaapkamer 4
     level: zolder
-    outline: [[327, 275], [707, 275], [707, 690], [563, 690], [563, 753], [623, 753],
+    outline: [[327, 277], [707, 277], [707, 690], [563, 690], [563, 753], [623, 753],
               [623, 700], [707, 700], [707, 948], [327, 948]]
     floor: 0
     ceiling: 280          # section AA "±280"; under the garage roof it slopes down
