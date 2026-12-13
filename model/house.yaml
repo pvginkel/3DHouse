@@ -929,16 +929,17 @@ openings:
     height: 207
 
   # ================================================================ roof windows
-  # Velux GGL no 2, 78 x 140, two side by side in each wing roof. Centres 178 up the
-  # plan from the wing end's outer face (+443), read off the four elevations (measured).
-  - { id: velux-slaapkamer1-a, type: roof-window, roof: dak-keuken, at: [178, 1054], width: 78, length: 140 }
-  - { id: velux-slaapkamer1-b, type: roof-window, roof: dak-keuken, at: [178, 1134], width: 78, length: 140 }
-  - { id: velux-slaapkamer2-a, type: roof-window, roof: dak-wonen, at: [952, 1363], width: 78, length: 140 }
-  - { id: velux-slaapkamer2-b, type: roof-window, roof: dak-wonen, at: [1030, 1363], width: 78, length: 140 }
-  - { id: velux-vide-a, type: roof-window, roof: dak-zitkuil, at: [1263, 506], width: 78, length: 140 }
-  - { id: velux-vide-b, type: roof-window, roof: dak-zitkuil, at: [1263, 586], width: 78, length: 140 }
-  - { id: velux-slaapkamer3-a, type: roof-window, roof: dak-garage, at: [407, 178], width: 78, length: 140 }
-  - { id: velux-slaapkamer3-b, type: roof-window, roof: dak-garage, at: [487, 178], width: 78, length: 140 }
+  # Velux GGL no 2, 78 x 140, two side by side in each wing roof. Centres from the
+  # zolder plan (measured): about 201 up the plan from the wing end's outer face.
+  # The elevations put them about 23 lower on the slope.
+  - { id: velux-slaapkamer1-a, type: roof-window, roof: dak-keuken, at: [201.5, 1056], width: 78, length: 140 }
+  - { id: velux-slaapkamer1-b, type: roof-window, roof: dak-keuken, at: [201.5, 1135], width: 78, length: 140 }
+  - { id: velux-slaapkamer2-a, type: roof-window, roof: dak-wonen, at: [955, 1337.5], width: 78, length: 140 }
+  - { id: velux-slaapkamer2-b, type: roof-window, roof: dak-wonen, at: [1035, 1337.5], width: 78, length: 140 }
+  - { id: velux-vide-a, type: roof-window, roof: dak-zitkuil, at: [1240, 506.5], width: 78, length: 140 }
+  - { id: velux-vide-b, type: roof-window, roof: dak-zitkuil, at: [1240, 585], width: 78, length: 140 }
+  - { id: velux-slaapkamer3-a, type: roof-window, roof: dak-garage, at: [402, 200.5], width: 78, length: 140 }
+  - { id: velux-slaapkamer3-b, type: roof-window, roof: dak-garage, at: [483, 200.5], width: 78, length: 140 }
 
 slabs:
   - id: bg-vloer
