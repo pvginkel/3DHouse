@@ -500,6 +500,23 @@ const tests: Record<string, () => Promise<void>> = {
       const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
       const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
       const z = yRoom(ROOM).floor ?? 0;
+      // Along the room's first side the ruler snaps to an edge, at most 9 px from the
+      // pointer, and its marker is drawn there.
+      const along = await page.evaluate(({ a, b, z }) => {
+        const v = window.__viewer!.viewer as Any;
+        for (const t of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+          const s = v.toScreen([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z]);
+          if (s && v.__internals().ruler.snap(s[0], s[1])?.kind === 'edge') return s as [number, number];
+        }
+        return null;
+      }, { a, b, z });
+      check(along, `no point along ${ROOM}'s first side snaps to an edge`);
+      const [ex, ey] = await toPage(page, along);
+      await page.mouse.move(ex, ey);
+      await until(page, 'the edge marker at the pointer', ([x, y]) => {
+        const r = document.querySelector('.hv-snap.edge')?.getBoundingClientRect();
+        return r && Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y) <= 10;
+      }, [ex, ey]);
       for (const [i, p] of [a, b].entries()) {
         // Click a little inside the room, off the corner: the snap has to find it.
         const l = Math.hypot(cx - p[0], cy - p[1]);

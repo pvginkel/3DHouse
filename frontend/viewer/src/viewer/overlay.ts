@@ -23,7 +23,10 @@ const CSS = `
 .hv-snap { width: 12px; height: 12px; box-sizing: border-box;
   border: 2px solid #c4501a; background: rgba(255,255,255,.6); }
 .hv-snap.surface { border-radius: 50%; }
-.hv-snap.edge { transform-origin: center; border-radius: 2px; rotate: 45deg; }
+/* The diamond turns on ::before: a rotate on the item would turn the translate that places it. */
+.hv-snap.edge { border: 0; background: none; }
+.hv-snap.edge::before { content: ''; position: absolute; inset: 0; border: 2px solid #c4501a;
+  background: rgba(255,255,255,.6); border-radius: 2px; rotate: 45deg; }
 .hv-snap.corner { background: #c4501a; }
 .hv-pt { width: 8px; height: 8px; border-radius: 50%; background: #c4501a;
   box-shadow: 0 0 0 2px #fff; }
