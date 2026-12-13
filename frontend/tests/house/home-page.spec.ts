@@ -3,8 +3,8 @@
  * plan inset. What the spec expects is read from the house file as written and
  * its subjects are picked by rule, so a correction to the model breaks nothing.
  * The viewer gets real pointer and key input where it sits on the site, under
- * the header, and the spec reads the result from the page and from the
- * `house.view` test events.
+ * the header and beside the notes panel, and the spec reads the result from the
+ * page and from the `house.view` test events.
  */
 
 import { readFileSync } from 'node:fs'
@@ -124,10 +124,13 @@ test.describe('Home page', () => {
     const ready = await waitForUiState(page, 'house.viewer', 'ready', 60_000)
     expect(ready.metadata).toEqual({ levels: house.levels.length, rooms: expect.any(Number), warnings: 0 })
 
+    // The house fills the page but for the notes panel to its right.
     const canvas = page.getByTestId('house.viewer').locator('canvas')
     await expect(canvas).toBeVisible()
-    const area = await page.getByTestId('home.page').boundingBox()
-    expect(await canvas.boundingBox()).toEqual(area)
+    const area = (await page.getByTestId('home.page').boundingBox())!
+    const panel = (await page.getByTestId('notes.panel').boundingBox())!
+    expect(panel).toEqual({ x: area.x + area.width - panel.width, y: area.y, width: panel.width, height: area.height })
+    expect(await canvas.boundingBox()).toEqual({ x: area.x, y: area.y, width: area.width - panel.width, height: area.height })
 
     await expect(page.getByRole('button', { name: 'Overview' })).toBeVisible()
     const levels = page.getByRole('combobox', { name: 'Level' })

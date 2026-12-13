@@ -1,11 +1,12 @@
 /**
  * The house viewer on model/house.yaml, with its toolbar and plan inset. The
  * viewer is a library (frontend/viewer/) and this is the site's page around it:
- * it hands the viewer its container, the parsed house and the underlays' URLs.
+ * it hands the viewer its container, the parsed house and the underlays' URLs,
+ * and hands the viewer to `onViewer` for the notes panel, null once disposed.
  */
 
 import { useEffect, useRef } from 'react'
-import { createViewer, parseHouse } from '../../../viewer/src/index'
+import { createViewer, parseHouse, type Viewer } from '../../../viewer/src/index'
 import { createToolbar } from '../../../viewer/src/ui/toolbar'
 import { createPlanInset } from '../../../viewer/src/ui/planInset'
 import '../../../viewer/src/ui/ui.css'
@@ -13,7 +14,11 @@ import { HOUSE_SOURCE, houseAssetUrl, houseYaml } from '@/lib/house'
 import { isTestMode } from '@/lib/config/test-mode'
 import { beginUiState, endUiState } from '@/lib/test/ui-state'
 
-export function HouseView() {
+interface HouseViewProps {
+  onViewer: (viewer: Viewer | null) => void
+}
+
+export function HouseView({ onViewer }: HouseViewProps) {
   const viewerRef = useRef<HTMLDivElement>(null)
   const uiRef = useRef<HTMLDivElement>(null)
 
@@ -27,6 +32,7 @@ export function HouseView() {
     const inset = createPlanInset(uiRef.current!, viewer)
     const problems = [...warnings, ...viewer.warnings()]
     toolbar.showProblems(null, problems, HOUSE_SOURCE)
+    onViewer(viewer)
 
     let disposed = false
     void viewer.idle().then(() => {
@@ -67,11 +73,12 @@ export function HouseView() {
     return () => {
       disposed = true
       for (const off of unsubscribe) off()
+      onViewer(null)
       inset.dispose()
       toolbar.dispose()
       viewer.dispose()
     }
-  }, [])
+  }, [onViewer])
 
   return (
     <>
