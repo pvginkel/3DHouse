@@ -96,6 +96,13 @@ export class Ruler {
     const b = new THREE.Vector3();
     const onRay = new THREE.Vector3();
     const onSeg = new THREE.Vector3();
+    // Points that land on the same pixel (a vertical edge seen from above) tie: the
+    // one nearest the surface under the pointer wins, not whichever came first.
+    const better = (cur: { p: THREE.Vector3; d: number } | null, p: THREE.Vector3, d: number) => {
+      if (!cur) return true;
+      if (Math.abs(d - cur.d) > 1.5 || !surface) return d < cur.d;
+      return p.distanceTo(surface.point) < cur.p.distanceTo(surface.point);
+    };
     for (const v of model.elements.values()) {
       if (v.state === 'hidden') continue;
       for (const { line } of v.lines) {
@@ -107,13 +114,13 @@ export class Ruler {
             const s = toPx(p);
             if (!s.ok) continue;
             const d = Math.hypot(s.x - x, s.y - y);
-            if (d < CORNER_PX && (!corner || d < corner.d) && p.distanceTo(origin) <= limit) corner = { p: p.clone(), d };
+            if (d < CORNER_PX && better(corner, p, d) && p.distanceTo(origin) <= limit) corner = { p: p.clone(), d };
           }
           rc.ray.distanceSqToSegment(a, b, onRay, onSeg);
           const s = toPx(onSeg);
           if (!s.ok) continue;
           const d = Math.hypot(s.x - x, s.y - y);
-          if (d < EDGE_PX && (!edge || d < edge.d) && onSeg.distanceTo(origin) <= limit) edge = { p: onSeg.clone(), d };
+          if (d < EDGE_PX && better(edge, onSeg, d) && onSeg.distanceTo(origin) <= limit) edge = { p: onSeg.clone(), d };
         }
       }
     }

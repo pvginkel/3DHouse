@@ -946,7 +946,11 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
         dims.show(hoverTarget(x, y));
       }
     }
-    if (!dirty && !flying && !walking && !model.update(0)) return;
+    if (!dirty && !flying && !walking && !model.update(0)) {
+      // The last frame drew a settled scene (a flight's final frame, say): idle now.
+      if (idleWaiters.length && !nav.flying) settle();
+      return;
+    }
     dirty = false;
     refreshStates(!firstFrame);
     firstFrame = false;
@@ -955,18 +959,19 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     overlay.update(nav.camera, container.clientWidth, container.clientHeight);
     emit('camerachange', cameraInfo());
     if (fading) dirty = true;
-    if (!flying && !walking && !fading && !nav.flying && idleWaiters.length) {
-      const w = idleWaiters;
-      idleWaiters = [];
-      for (const fn of w) fn();
-    }
+    if (!flying && !walking && !fading && !nav.flying && idleWaiters.length) settle();
+  };
+  const settle = () => {
+    const w = idleWaiters;
+    idleWaiters = [];
+    for (const fn of w) fn();
   };
   goHome({ animate: false });
   raf = requestAnimationFrame(loop);
 
   const api: Viewer & { __internals: () => unknown } = {
     /** For debugging and tests only. */
-    __internals: () => ({ model, nav, built, states: () => [...model.elements.values()].map((v) => [v.built.id, v.state]) }),
+    __internals: () => ({ house, model, nav, built, dims, ruler, walker, renderer, underlays, states: () => [...model.elements.values()].map((v) => [v.built.id, v.state]) }),
     canvas: renderer.domElement,
     setHouse,
     rooms: () =>
