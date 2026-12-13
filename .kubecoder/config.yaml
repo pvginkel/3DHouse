@@ -1,3 +1,22 @@
+# KubeCoder environment manifest for the 3DHouse monorepo.
+#
+# One sidecar rather than `python` + `frontend`: the Playwright harness boots the
+# Flask backend per worker (frontend/tests/support/process/servers.ts), so a
+# single command needs both toolsets in the same container. The viewer's suites
+# run there too.
+#
+# `postgres` serves the dev stack's database: the backend's default
+# DATABASE_URL points at localhost:5432/3dhouse, and `kc project setup`
+# creates that database and applies the migrations. The backend suite and
+# Playwright (a clone of a seed database per worker) create their own
+# databases on the same server (TEST_DATABASE_ADMIN_URL) and never touch the
+# dev one.
+# `s3storage` (RustFS) provides S3 on localhost:9000, credentials
+# s3storage/s3storage, storage cleared on every start: the backend test fixtures
+# hard-fail when S3_ENDPOINT_URL is unreachable, and create their bucket. CI
+# runs the same RustFS image as a service of the validation Job (Jenkinsfile,
+# the "Test" stage).
+
 repos:
   # The AI workflow's spec repository, shared across every environment that
   # works on 3DHouse.
@@ -11,20 +30,25 @@ capabilities:
   github: rw
 tools:
   - use: modern-app
+  # arch-validate, for the architecture model's lint step (project.yaml);
   # chart-deps, for the deploy repo's verbs.
   - use: aac-tools
   # helm and terraform, for the deploy repo's verbs.
   - use: iac
 
-# The template's backend suite needs a live Postgres and S3 (the photos).
 services:
   - postgres
   - s3storage
 
 # Proves backend/Dockerfile and frontend/Dockerfile with the `kaniko` client
-# before a push hands them to Jenkins.
+# (`kaniko --no-push`, run from the Dockerfile's directory) before a push hands
+# them to Jenkins, which builds them with helmCharts.kaniko2(...). Neither is
+# wired into a build: verb.
 imageBuilder: true
 
+# The one published port: the frontend's dev server and the viewer's both serve
+# on 5173, one at a time. The backend's 5174 is reached through the frontend's
+# /api proxy.
 ports:
   - name: viewer
     port: 5173
