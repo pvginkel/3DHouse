@@ -525,6 +525,13 @@ walls:
     kind: parapet
     height: 111
 
+  - id: bg-muurtje-voorpad
+    level: bg
+    from: [839, 313]      # "muurtje hoog 150 waaraan bel, licht en brievenbus" beside the
+    to: [934, 313]        # front path, y 308..318 (ground-floor plan, measured)
+    thickness: 10
+    kind: parapet
+    height: 150
 openings:
   # ---------------------------------------------------------------- exterior
   - id: keuken-raam
@@ -929,17 +936,52 @@ openings:
     height: 207
 
   # ================================================================ roof windows
+  # Portholes in the dakterras parapets: a light of 90 x 60 with rounded corners in a framed
+  # panel, z 580..640, one in each parapet an elevation faces (Gevel entreezijde, woonzijde,
+  # eten; measured, ±5). Gevel keukenzijde draws none in the west parapet.
+  - id: dakterras-patrijspoort-zuid
+    name: Patrijspoort dakterras zuid
+    wall: z-dakterras-zuid
+    type: window
+    shape: round
+    radius: 10
+    offset: 307           # x 834..744 (Gevel entreezijde)
+    width: 90
+    sill: 40
+    height: 60
+  - id: dakterras-patrijspoort-oost
+    name: Patrijspoort dakterras oost
+    wall: z-dakterras-oost
+    type: window
+    shape: round
+    radius: 10
+    offset: 310           # y 931..841 (Gevel woonzijde)
+    width: 90
+    sill: 40
+    height: 60
+  - id: dakterras-patrijspoort-noord
+    name: Patrijspoort dakterras noord
+    wall: z-dakterras-noord
+    type: window
+    shape: round
+    radius: 10
+    offset: 311.5         # x 611.5..701.5 (Gevel eten)
+    width: 90
+    sill: 40
+    height: 60
+  # Moved 23 down the slope from the zolder plan's positions: Doorsnede AA (1:20) draws the
+  # zitkuil pair centred at about +440 and the four elevations agree within a few cm.
   # Velux GGL no 2, 78 x 140, two side by side in each wing roof. Centres from the
   # zolder plan (measured): about 201 up the plan from the wing end's outer face.
   # The elevations put them about 23 lower on the slope.
-  - { id: velux-slaapkamer1-a, type: roof-window, roof: dak-keuken, at: [201.5, 1056], width: 78, length: 140 }
-  - { id: velux-slaapkamer1-b, type: roof-window, roof: dak-keuken, at: [201.5, 1135], width: 78, length: 140 }
-  - { id: velux-slaapkamer2-a, type: roof-window, roof: dak-wonen, at: [955, 1337.5], width: 78, length: 140 }
-  - { id: velux-slaapkamer2-b, type: roof-window, roof: dak-wonen, at: [1035, 1337.5], width: 78, length: 140 }
-  - { id: velux-vide-a, type: roof-window, roof: dak-zitkuil, at: [1240, 506.5], width: 78, length: 140 }
-  - { id: velux-vide-b, type: roof-window, roof: dak-zitkuil, at: [1240, 585], width: 78, length: 140 }
-  - { id: velux-slaapkamer3-a, type: roof-window, roof: dak-garage, at: [402, 200.5], width: 78, length: 140 }
-  - { id: velux-slaapkamer3-b, type: roof-window, roof: dak-garage, at: [483, 200.5], width: 78, length: 140 }
+  - { id: velux-slaapkamer1-a, type: roof-window, roof: dak-keuken, at: [178.5, 1056], width: 78, length: 140 }
+  - { id: velux-slaapkamer1-b, type: roof-window, roof: dak-keuken, at: [178.5, 1135], width: 78, length: 140 }
+  - { id: velux-slaapkamer2-a, type: roof-window, roof: dak-wonen, at: [955, 1360.5], width: 78, length: 140 }
+  - { id: velux-slaapkamer2-b, type: roof-window, roof: dak-wonen, at: [1035, 1360.5], width: 78, length: 140 }
+  - { id: velux-vide-a, type: roof-window, roof: dak-zitkuil, at: [1263, 506.5], width: 78, length: 140 }
+  - { id: velux-vide-b, type: roof-window, roof: dak-zitkuil, at: [1263, 585], width: 78, length: 140 }
+  - { id: velux-slaapkamer3-a, type: roof-window, roof: dak-garage, at: [402, 177.5], width: 78, length: 140 }
+  - { id: velux-slaapkamer3-b, type: roof-window, roof: dak-garage, at: [483, 177.5], width: 78, length: 140 }
 
 slabs:
   - id: bg-vloer
@@ -1066,6 +1108,9 @@ slabs:
     thickness: 14
 
 roofs:
+  # Roof tops at 565 (265 + 300) are kept although the elevations draw the line at 572..574:
+  # Doorsnede AA (1:20) brings the tiled slope up to the dakterras edge at about +560..565,
+  # so it does not support raising them.
   # Each wing has one 45° slope falling to its end: +265 at the outer face of the end
   # wall (section AA "±265", the eave line in all four elevations), 22 of gutter beyond
   # it (+243) and 7 past the side walls. Three stop at the core, at +565 against the
