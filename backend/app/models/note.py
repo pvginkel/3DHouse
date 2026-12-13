@@ -13,6 +13,7 @@ from app.models.side import Side, side_type
 if TYPE_CHECKING:
     from app.models.layer import Layer
     from app.models.measurement import Measurement
+    from app.models.photo import Photo
 
 
 class Note(db.Model):  # type: ignore[name-defined]
@@ -26,6 +27,9 @@ class Note(db.Model):  # type: ignore[name-defined]
     The saved view is where the camera stood (``view_eye_*``), what it looked
     at (``view_target_*``), both in plan centimetres with z up, and whether it
     stood inside the house (``view_standing``): all seven set, or none.
+
+    Its Photos are in their next/previous order. Deleting a Note deletes its
+    Measurement and its Photos.
     """
 
     __tablename__ = "notes"
@@ -58,4 +62,10 @@ class Note(db.Model):  # type: ignore[name-defined]
     layer: Mapped[Layer] = relationship(back_populates="notes")
     measurement: Mapped[Measurement | None] = relationship(
         back_populates="note", cascade="all, delete-orphan", passive_deletes=True
+    )
+    photos: Mapped[list[Photo]] = relationship(
+        back_populates="note",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Photo.position",
     )

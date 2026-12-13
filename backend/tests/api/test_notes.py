@@ -1,12 +1,17 @@
 """/api/notes: the owner's notes, pinned to faces of the house."""
 
+from io import BytesIO
 from typing import Any
 
 import pytest
 from flask.testing import FlaskClient
+from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.models.photo import Photo, file_keys
+from app.services.container import ServiceContainer
 from tests.conftest import sign_in
+from tests.photo_files import photo
 
 _ENDPOINTS = [
     ("get", "/api/notes"),
@@ -92,6 +97,7 @@ class TestNotesApi:
                         "standing": True,
                     },
                     "measurement": None,
+                    "photos": [],
                 },
                 {
                     "id": measurement["id"],
@@ -108,6 +114,7 @@ class TestNotesApi:
                             "y": 120.0,
                         }
                     },
+                    "photos": [],
                 },
             ]
         }
@@ -141,6 +148,7 @@ class TestNotesApi:
             },
             "view": None,
             "measurement": None,
+            "photos": [],
         }
 
     @pytest.mark.parametrize("side", ["left", "right", "top", "underside"])
@@ -258,6 +266,7 @@ class TestNotesApi:
                 "standing": True,
             },
             "measurement": None,
+            "photos": [],
         }
         assert client.get("/api/notes").get_json()["notes"] == [response.get_json()]
 
@@ -370,6 +379,30 @@ class TestNotesApi:
         assert client.get("/api/notes").get_json()["notes"] == [kept]
         layers = client.get("/api/layers").get_json()["layers"]
         assert [layer["note_count"] for layer in layers] == [1]
+
+    @pytest.mark.usefixtures("photo_files")
+    def test_delete_note_deletes_its_photos_and_their_files(
+        self,
+        client: FlaskClient,
+        session: Session,
+        container: ServiceContainer,
+        layer_id: int,
+    ):
+        doomed = _place(client, layer_id)
+        response = client.post(
+            f"/api/notes/{doomed['id']}/photos",
+            data={"file": (BytesIO(photo()), "IMG_0001.JPG")},
+            content_type="multipart/form-data",
+        )
+        added = response.get_json()
+        keys = file_keys(session.get(Photo, added["id"]).storage_key)
+
+        response = client.delete(f"/api/notes/{doomed['id']}")
+
+        assert response.status_code == 204
+        assert client.get(added["view_url"]).status_code == 404
+        s3_service = container.s3_service()
+        assert [s3_service.file_exists(key) for key in keys] == [False] * 3
 
     def test_delete_note_that_does_not_exist(self, client: FlaskClient):
         response = client.delete("/api/notes/999999")

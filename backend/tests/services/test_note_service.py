@@ -11,10 +11,13 @@ from app.exceptions import InvalidOperationException, RecordNotFoundException
 from app.models.layer import Layer
 from app.models.measurement import Measurement
 from app.models.note import Note
+from app.models.photo import Photo, file_keys
 from app.models.side import Side
 from app.schemas.note_schema import NoteCreateRequest, NoteUpdateRequest
 from app.services.container import ServiceContainer
 from app.services.note_service import NoteService
+from app.utils.after_commit import run_after_commit_callbacks
+from tests.photo_files import photo
 
 _VIEW = {
     "eye": {"x": 410.0, "y": 220.0, "z": 160.0},
@@ -83,6 +86,28 @@ class TestNoteService:
         third = note_service.create_note(_create(maten, title="Raam"))
 
         assert note_service.list_notes() == [first, second, third]
+
+    def test_list_notes_with_their_photos_in_order(
+        self, session: Session, note_service: NoteService, lekkage: Layer
+    ):
+        note = note_service.create_note(_create(lekkage))
+        photos = [
+            Photo(
+                note=note,
+                position=position,
+                storage_key=f"photos/{position}",
+                width=4,
+                height=3,
+            )
+            for position in (3, 1, 2)
+        ]
+        session.add_all(photos)
+        session.flush()
+        session.expunge_all()
+
+        (listed,) = note_service.list_notes()
+
+        assert [photo.position for photo in listed.photos] == [1, 2, 3]
 
     def test_create_note(self, note_service: NoteService, lekkage: Layer):
         note = note_service.create_note(
@@ -293,6 +318,35 @@ class TestNoteService:
         assert session.scalars(select(Note.id)).all() == [kept.id]
         assert session.scalars(select(Measurement.note_id)).all() == []
         assert session.scalars(select(Layer.name)).all() == ["Maten"]
+
+    @pytest.mark.usefixtures("photo_files")
+    def test_delete_note_deletes_its_photos_and_their_files(
+        self,
+        session: Session,
+        container: ServiceContainer,
+        note_service: NoteService,
+        lekkage: Layer,
+    ):
+        doomed = note_service.create_note(_create(lekkage))
+        kept = note_service.create_note(_create(lekkage))
+        photo_service = container.photo_service()
+        doomed_keys = [
+            key
+            for _ in "12"
+            for key in file_keys(photo_service.add_photo(doomed.id, photo()).storage_key)
+        ]
+        kept_photo = photo_service.add_photo(kept.id, photo())
+        session.expunge_all()
+
+        note_service.delete_note(doomed.id)
+        run_after_commit_callbacks()
+
+        assert session.scalars(select(Photo.id)).all() == [kept_photo.id]
+        s3_service = container.s3_service()
+        assert [s3_service.file_exists(key) for key in doomed_keys] == [False] * 6
+        assert [
+            s3_service.file_exists(key) for key in file_keys(kept_photo.storage_key)
+        ] == [True] * 3
 
     def test_delete_note_that_does_not_exist(self, note_service: NoteService):
         with pytest.raises(RecordNotFoundException, match="Note 999999"):

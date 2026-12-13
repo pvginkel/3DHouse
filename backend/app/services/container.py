@@ -15,6 +15,7 @@ from app.services.layer_service import LayerService
 from app.services.metrics_service import MetricsService
 from app.services.note_service import NoteService
 from app.services.oidc_client_service import OidcClientService
+from app.services.photo_service import PhotoService
 from app.services.s3_service import S3Service
 from app.services.sse_connection_manager import SSEConnectionManager
 from app.services.task_service import TaskService
@@ -111,9 +112,16 @@ class ServiceContainer(containers.DeclarativeContainer):
     )
     register_for_background_startup(lambda c: c.task_service().startup())
 
-    # The owner's layers, and the notes pinned to the house in them
-    layer_service = providers.Factory(LayerService, db_session=db_session)
-    note_service = providers.Factory(NoteService, db_session=db_session)
+    # The owner's layers, the notes pinned to the house in them, and their photos
+    photo_service = providers.Factory(
+        PhotoService, db_session=db_session, s3_service=s3_service
+    )
+    layer_service = providers.Factory(
+        LayerService, db_session=db_session, photo_service=photo_service
+    )
+    note_service = providers.Factory(
+        NoteService, db_session=db_session, photo_service=photo_service
+    )
 
 
 def start_background_services(container: Any) -> None:

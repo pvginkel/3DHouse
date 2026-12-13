@@ -253,7 +253,11 @@ function generateMutationHook(path, method, operation, operationId, summary, spe
       argParts.push(`params: { ${paramParts.join(', ')} }`);
     }
     if (hasBody) {
-      argParts.push('body: variables.body');
+      // openapi-fetch sends a FormData body as it is, under the browser's
+      // multipart Content-Type; the cast is to the form the spec documents.
+      argParts.push(isFormBody(spec, path, method)
+        ? `body: variables.body as unknown as NonNullable<paths['${path}']['${method}']['requestBody']>['content']['multipart/form-data']`
+        : 'body: variables.body');
     }
     mutationArgs = argParts.length > 0 ? `, { ${argParts.join(', ')} }` : '';
   }
@@ -280,6 +284,15 @@ export function ${hookName}(options?: Omit<Parameters<typeof useMutation>[0], 'm
     ...options
   });
 }`;
+}
+
+/**
+ * Whether an operation's request body is a multipart form, such as a file
+ * upload, and not JSON: its hook then takes the FormData to send
+ */
+function isFormBody(spec, path, method) {
+  const content = spec.paths[path]?.[method]?.requestBody?.content ?? {};
+  return 'multipart/form-data' in content && !('application/json' in content);
 }
 
 /**
@@ -469,6 +482,9 @@ function getFriendlyType(spec, path, method, type, typeMap) {
     // No success response found, assume void
     return 'void';
   } else if (type === 'requestBody') {
+    if (isFormBody(spec, path, method)) {
+      return 'FormData';
+    }
     return `NonNullable<paths['${path}']['${method}']['requestBody']>['content']['application/json']`;
   }
 

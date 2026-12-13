@@ -163,7 +163,7 @@
         "type": "object"
       },
       "LayerListResponse.ce26938.LayerResponse": {
-        "description": "A layer, with how many notes deleting it would delete.",
+        "description": "A layer, with how many notes and photos deleting it would delete.",
         "properties": {
           "colour": {
             "description": "The colour its notes are drawn in, #rrggbb in lowercase",
@@ -185,6 +185,11 @@
             "title": "Note Count",
             "type": "integer"
           },
+          "photo_count": {
+            "description": "How many photos its notes hold",
+            "title": "Photo Count",
+            "type": "integer"
+          },
           "sort_order": {
             "description": "The layer's place in the list of layers, lowest first",
             "title": "Sort Order",
@@ -196,7 +201,8 @@
           "name",
           "colour",
           "sort_order",
-          "note_count"
+          "note_count",
+          "photo_count"
         ],
         "title": "LayerResponse",
         "type": "object"
@@ -232,7 +238,7 @@
         "type": "object"
       },
       "LayerResponse.ce26938": {
-        "description": "A layer, with how many notes deleting it would delete.",
+        "description": "A layer, with how many notes and photos deleting it would delete.",
         "properties": {
           "colour": {
             "description": "The colour its notes are drawn in, #rrggbb in lowercase",
@@ -254,6 +260,11 @@
             "title": "Note Count",
             "type": "integer"
           },
+          "photo_count": {
+            "description": "How many photos its notes hold",
+            "title": "Photo Count",
+            "type": "integer"
+          },
           "sort_order": {
             "description": "The layer's place in the list of layers, lowest first",
             "title": "Sort Order",
@@ -265,7 +276,8 @@
           "name",
           "colour",
           "sort_order",
-          "note_count"
+          "note_count",
+          "photo_count"
         ],
         "title": "LayerResponse",
         "type": "object"
@@ -509,7 +521,7 @@
         "type": "object"
       },
       "NoteListResponse.76fe0ad.NoteResponse": {
-        "description": "A note, with its anchor, its saved view and its measurement.",
+        "description": "A note, with its anchor, its saved view, its measurement and its photos.",
         "properties": {
           "anchor": {
             "$ref": "#/components/schemas/NoteListResponse.76fe0ad.AnchorSchema",
@@ -535,6 +547,14 @@
               }
             ],
             "description": "The far end of a saved measurement, null for any other note"
+          },
+          "photos": {
+            "description": "Its photos in their next/previous order: upload order",
+            "items": {
+              "$ref": "#/components/schemas/NoteListResponse.76fe0ad.PhotoResponse"
+            },
+            "title": "Photos",
+            "type": "array"
           },
           "text": {
             "description": "What the owner wrote; may be empty",
@@ -565,9 +585,49 @@
           "text",
           "anchor",
           "view",
-          "measurement"
+          "measurement",
+          "photos"
         ],
         "title": "NoteResponse",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.PhotoResponse": {
+        "description": "A photo of a note: its size upright and where its copies are served.",
+        "properties": {
+          "height": {
+            "description": "Its height upright, in pixels",
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The photo's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "thumbnail_url": {
+            "description": "Where its thumbnail is served",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "view_url": {
+            "description": "Where its copy to view it at is served",
+            "title": "View Url",
+            "type": "string"
+          },
+          "width": {
+            "description": "Its width upright, in pixels",
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "view_url",
+          "thumbnail_url"
+        ],
+        "title": "PhotoResponse",
         "type": "object"
       },
       "NoteListResponse.76fe0ad.PointSchema": {
@@ -631,7 +691,7 @@
         "type": "string"
       },
       "NoteResponse.76fe0ad": {
-        "description": "A note, with its anchor, its saved view and its measurement.",
+        "description": "A note, with its anchor, its saved view, its measurement and its photos.",
         "properties": {
           "anchor": {
             "$ref": "#/components/schemas/NoteResponse.76fe0ad.AnchorSchema",
@@ -657,6 +717,14 @@
               }
             ],
             "description": "The far end of a saved measurement, null for any other note"
+          },
+          "photos": {
+            "description": "Its photos in their next/previous order: upload order",
+            "items": {
+              "$ref": "#/components/schemas/NoteResponse.76fe0ad.PhotoResponse"
+            },
+            "title": "Photos",
+            "type": "array"
           },
           "text": {
             "description": "What the owner wrote; may be empty",
@@ -687,7 +755,8 @@
           "text",
           "anchor",
           "view",
-          "measurement"
+          "measurement",
+          "photos"
         ],
         "title": "NoteResponse",
         "type": "object"
@@ -741,6 +810,45 @@
           "far_end"
         ],
         "title": "MeasurementSchema",
+        "type": "object"
+      },
+      "NoteResponse.76fe0ad.PhotoResponse": {
+        "description": "A photo of a note: its size upright and where its copies are served.",
+        "properties": {
+          "height": {
+            "description": "Its height upright, in pixels",
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The photo's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "thumbnail_url": {
+            "description": "Where its thumbnail is served",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "view_url": {
+            "description": "Where its copy to view it at is served",
+            "title": "View Url",
+            "type": "string"
+          },
+          "width": {
+            "description": "Its width upright, in pixels",
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "view_url",
+          "thumbnail_url"
+        ],
+        "title": "PhotoResponse",
         "type": "object"
       },
       "NoteResponse.76fe0ad.PointSchema": {
@@ -971,6 +1079,61 @@
         ],
         "title": "Side",
         "type": "string"
+      },
+      "PhotoResponse.72da166": {
+        "description": "A photo of a note: its size upright and where its copies are served.",
+        "properties": {
+          "height": {
+            "description": "Its height upright, in pixels",
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The photo's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "thumbnail_url": {
+            "description": "Where its thumbnail is served",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "view_url": {
+            "description": "Where its copy to view it at is served",
+            "title": "View Url",
+            "type": "string"
+          },
+          "width": {
+            "description": "Its width upright, in pixels",
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "view_url",
+          "thumbnail_url"
+        ],
+        "title": "PhotoResponse",
+        "type": "object"
+      },
+      "PhotoUploadForm.72da166": {
+        "description": "One photo to add to a note, as a multipart form.",
+        "properties": {
+          "file": {
+            "description": "The photo as the phone gives it: JPEG, PNG or HEIC",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "PhotoUploadForm",
+        "type": "object"
       },
       "ReadyzResponse.d817ae2": {
         "description": "Readiness response: the overall verdict and every check.",
@@ -1927,6 +2090,235 @@
         "summary": "Replace a note's layer, words, anchor, saved view and far end.",
         "tags": [],
         "x-required-role": "admin"
+      }
+    },
+    "/api/notes/{note_id}/photos": {
+      "post": {
+        "description": "404 when the note is gone; 409 when the file is no JPEG, PNG or HEIC image that can be read; 413 when it is larger than a request may carry.",
+        "operationId": "post__api_notes_{note_id}_photos",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoUploadForm.72da166"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResponse.72da166"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Add one photo to a note, last in its order.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/photos/{photo_id}": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_photos_{photo_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Delete a photo; its note's other photos keep their order.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/photos/{photo_id}/thumbnail": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_photos_{photo_id}_thumbnail",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo's thumbnail: a JPEG, upright"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "A photo's thumbnail.",
+        "tags": []
+      }
+    },
+    "/api/photos/{photo_id}/view": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_photos_{photo_id}_view",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo's copy to view it at: a JPEG, upright"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "A photo's copy to view it at.",
+        "tags": []
       }
     },
     "/api/tasks/{task_id}": {

@@ -1,12 +1,17 @@
 """/api/layers: the owner's layers."""
 
+from io import BytesIO
 from typing import Any
 
 import pytest
 from flask.testing import FlaskClient
+from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.models.photo import Photo, file_keys
+from app.services.container import ServiceContainer
 from tests.conftest import sign_in
+from tests.photo_files import photo
 
 _ENDPOINTS = [
     ("get", "/api/layers"),
@@ -30,6 +35,16 @@ def _place(client: FlaskClient, layer_id: int, **fields: Any) -> dict[str, Any]:
         **fields,
     }
     response = client.post("/api/notes", json=note)
+    assert response.status_code == 201
+    return response.get_json()
+
+
+def _add_photo(client: FlaskClient, note_id: int) -> dict[str, Any]:
+    response = client.post(
+        f"/api/notes/{note_id}/photos",
+        data={"file": (BytesIO(photo()), "IMG_0001.JPG")},
+        content_type="multipart/form-data",
+    )
     assert response.status_code == 201
     return response.get_json()
 
@@ -62,6 +77,7 @@ class TestLayersApi:
                     "colour": "#d64545",
                     "sort_order": lekkage["sort_order"],
                     "note_count": 2,
+                    "photo_count": 0,
                 },
                 {
                     "id": leeg["id"],
@@ -69,9 +85,25 @@ class TestLayersApi:
                     "colour": "#8a8a8a",
                     "sort_order": leeg["sort_order"],
                     "note_count": 0,
+                    "photo_count": 0,
                 },
             ]
         }
+
+    @pytest.mark.usefixtures("photo_files")
+    def test_list_layers_with_their_photo_counts(self, client: FlaskClient):
+        lekkage = _make(client, "Lekkage badkamer")
+        leeg = _make(client, "Leeg")
+        for note in (_place(client, lekkage["id"]), _place(client, lekkage["id"])):
+            _add_photo(client, note["id"])
+        _place(client, leeg["id"])
+
+        layers = client.get("/api/layers").get_json()["layers"]
+
+        assert [(layer["note_count"], layer["photo_count"]) for layer in layers] == [
+            (2, 2),
+            (1, 0),
+        ]
 
     # -- POST /api/layers --------------------------------------------------
 
@@ -88,6 +120,7 @@ class TestLayersApi:
             "colour": "#2f6fd1",
             "sort_order": body["sort_order"],
             "note_count": 0,
+            "photo_count": 0,
         }
         assert isinstance(body["id"], int)
 
@@ -144,6 +177,7 @@ class TestLayersApi:
             "colour": "#2f6fd1",
             "sort_order": layer["sort_order"],
             "note_count": 1,
+            "photo_count": 0,
         }
 
     def test_update_layer_refuses_an_invalid_body(self, client: FlaskClient):
@@ -196,6 +230,21 @@ class TestLayersApi:
         assert [layer["id"] for layer in layers] == [kept["id"]]
         notes = client.get("/api/notes").get_json()["notes"]
         assert [note["id"] for note in notes] == [kept_note["id"]]
+
+    @pytest.mark.usefixtures("photo_files")
+    def test_delete_layer_deletes_its_photos_and_their_files(
+        self, client: FlaskClient, session: Session, container: ServiceContainer
+    ):
+        doomed = _make(client, "Lekkage badkamer")
+        added = _add_photo(client, _place(client, doomed["id"])["id"])
+        keys = file_keys(session.get(Photo, added["id"]).storage_key)
+
+        response = client.delete(f"/api/layers/{doomed['id']}")
+
+        assert response.status_code == 204
+        assert client.get(added["view_url"]).status_code == 404
+        s3_service = container.s3_service()
+        assert [s3_service.file_exists(key) for key in keys] == [False] * 3
 
     def test_delete_layer_that_does_not_exist(self, client: FlaskClient):
         response = client.delete("/api/layers/999999")

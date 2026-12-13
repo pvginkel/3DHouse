@@ -26,6 +26,7 @@ dependencies = [
     "boto3>=1.34.0,<2",
     "pillow>=12.0.0,<13",
     "python-magic>=0.4.27,<0.5",
+    "pillow-heif>=1.0.0,<2",
 ]
 
 [project.scripts]

@@ -34,9 +34,11 @@ def register_blueprints(api_bp: Blueprint, app: Flask) -> None:
 
     from app.api.layers import layers_bp
     from app.api.notes import notes_bp
+    from app.api.photos import photos_bp
 
     api_bp.register_blueprint(layers_bp)
     api_bp.register_blueprint(notes_bp)
+    api_bp.register_blueprint(photos_bp)
 
 
 def register_error_handlers(app: Flask) -> None:

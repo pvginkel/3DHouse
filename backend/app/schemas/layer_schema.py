@@ -30,7 +30,7 @@ class LayerRequest(BaseModel):
 
 
 class LayerResponse(BaseModel):
-    """A layer, with how many notes deleting it would delete."""
+    """A layer, with how many notes and photos deleting it would delete."""
 
     id: int = Field(description="The layer's id")
     name: str = Field(description="The layer's name")
@@ -41,6 +41,7 @@ class LayerResponse(BaseModel):
         description="The layer's place in the list of layers, lowest first"
     )
     note_count: int = Field(description="How many notes the layer holds")
+    photo_count: int = Field(description="How many photos its notes hold")
 
     @classmethod
     def of(cls, view: LayerView) -> "LayerResponse":
@@ -51,6 +52,7 @@ class LayerResponse(BaseModel):
             colour=layer.colour,
             sort_order=layer.sort_order,
             note_count=view.note_count,
+            photo_count=view.photo_count,
         )
 
 

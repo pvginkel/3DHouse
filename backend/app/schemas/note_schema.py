@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, FiniteFloat, StringConstraints
 from app.models.measurement import Measurement
 from app.models.note import Note
 from app.models.side import Side
+from app.schemas.photo_schema import PhotoResponse
 
 NoteTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
@@ -92,7 +93,7 @@ class NoteUpdateRequest(BaseModel):
 
 
 class NoteResponse(BaseModel):
-    """A note, with its anchor, its saved view and its measurement."""
+    """A note, with its anchor, its saved view, its measurement and its photos."""
 
     id: int = Field(description="The note's id")
     layer_id: int = Field(description="The layer the note is in")
@@ -102,6 +103,9 @@ class NoteResponse(BaseModel):
     view: SavedViewSchema | None = Field(description="The saved view, null for none")
     measurement: MeasurementSchema | None = Field(
         description="The far end of a saved measurement, null for any other note"
+    )
+    photos: list[PhotoResponse] = Field(
+        description="Its photos in their next/previous order: upload order"
     )
 
     @classmethod
@@ -119,6 +123,7 @@ class NoteResponse(BaseModel):
             ),
             view=_view_of(note),
             measurement=_measurement_of(note.measurement),
+            photos=[PhotoResponse.of(photo) for photo in note.photos],
         )
 
 

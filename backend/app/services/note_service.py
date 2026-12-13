@@ -13,6 +13,7 @@ from app.schemas.note_schema import (
     NoteUpdateRequest,
     SavedViewSchema,
 )
+from app.services.photo_service import PhotoService
 
 
 class NoteService:
@@ -21,14 +22,17 @@ class NoteService:
     An anchor is stored as it is given: the backend does not know the house.
     """
 
-    def __init__(self, db_session: Session) -> None:
+    def __init__(self, db_session: Session, photo_service: PhotoService) -> None:
         self.db_session = db_session
+        self.photo_service = photo_service
 
     def list_notes(self) -> list[Note]:
-        """Every Note, in the order they were placed, with its Measurement."""
+        """Every Note, in the order they were placed, with its Measurement and Photos."""
         return list(
             self.db_session.scalars(
-                select(Note).options(selectinload(Note.measurement)).order_by(Note.id)
+                select(Note)
+                .options(selectinload(Note.measurement), selectinload(Note.photos))
+                .order_by(Note.id)
             )
         )
 
@@ -80,12 +84,14 @@ class NoteService:
         return note
 
     def delete_note(self, note_id: int) -> None:
-        """Delete a Note with its Measurement.
+        """Delete a Note with its Measurement and its Photos, and their files.
 
         Raises:
             RecordNotFoundException: No Note has ``note_id``.
         """
-        self.db_session.delete(self._get(note_id))
+        note = self._get(note_id)
+        self.photo_service.delete_files_of_note(note_id)
+        self.db_session.delete(note)
         self.db_session.flush()
 
     def _get(self, note_id: int) -> Note:

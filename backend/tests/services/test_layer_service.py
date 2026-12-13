@@ -9,9 +9,12 @@ from app.exceptions import RecordNotFoundException, ResourceConflictException
 from app.models.layer import Layer
 from app.models.measurement import Measurement
 from app.models.note import Note
+from app.models.photo import Photo, file_keys
 from app.models.side import Side
 from app.services.container import ServiceContainer
 from app.services.layer_service import LayerService
+from app.utils.after_commit import run_after_commit_callbacks
+from tests.photo_files import photo
 
 
 @pytest.fixture
@@ -32,6 +35,21 @@ def _note(session: Session, layer: Layer, title: str = "Vochtplek") -> Note:
     session.add(note)
     session.flush()
     return note
+
+
+def _photos(session: Session, note: Note, count: int) -> None:
+    """``count`` photo rows, with no files: enough to count them."""
+    for position in range(1, count + 1):
+        session.add(
+            Photo(
+                note=note,
+                position=position,
+                storage_key=f"photos/note-{note.id}-{position}",
+                width=4,
+                height=3,
+            )
+        )
+    session.flush()
 
 
 class TestLayerService:
@@ -59,15 +77,35 @@ class TestLayerService:
             ("Correcties", 0),
         ]
 
+    def test_list_layers_with_their_photo_counts(
+        self, session: Session, layer_service: LayerService
+    ):
+        lekkage = Layer(name="Lekkage badkamer", colour="#d64545", sort_order=1)
+        leeg = Layer(name="Leeg", colour="#8a8a8a", sort_order=2)
+        session.add_all([lekkage, leeg])
+        session.flush()
+        _photos(session, _note(session, lekkage), 2)
+        _photos(session, _note(session, lekkage), 1)
+        _note(session, lekkage)
+        _note(session, leeg)
+
+        views = layer_service.list_layers()
+
+        assert [(v.layer.name, v.note_count, v.photo_count) for v in views] == [
+            ("Lekkage badkamer", 3, 3),
+            ("Leeg", 1, 0),
+        ]
+
     def test_create_layer_places_it_last(self, layer_service: LayerService):
         first = layer_service.create_layer("Lekkage badkamer", "#d64545")
         second = layer_service.create_layer("Correcties", "#2f6fd1")
 
-        assert (first.layer.name, first.layer.colour, first.note_count) == (
-            "Lekkage badkamer",
-            "#d64545",
-            0,
-        )
+        assert (
+            first.layer.name,
+            first.layer.colour,
+            first.note_count,
+            first.photo_count,
+        ) == ("Lekkage badkamer", "#d64545", 0, 0)
         assert first.layer.id is not None
         assert second.layer.sort_order > first.layer.sort_order
         assert [v.layer.name for v in layer_service.list_layers()] == [
@@ -94,15 +132,16 @@ class TestLayerService:
         self, session: Session, layer_service: LayerService
     ):
         view = layer_service.create_layer("Lekkage", "#d64545")
-        _note(session, view.layer)
+        _photos(session, _note(session, view.layer), 2)
 
         updated = layer_service.update_layer(view.layer.id, "Lekkage badkamer", "#2f6fd1")
 
-        assert (updated.layer.name, updated.layer.colour, updated.note_count) == (
-            "Lekkage badkamer",
-            "#2f6fd1",
-            1,
-        )
+        assert (
+            updated.layer.name,
+            updated.layer.colour,
+            updated.note_count,
+            updated.photo_count,
+        ) == ("Lekkage badkamer", "#2f6fd1", 1, 2)
         assert updated.layer.sort_order == view.layer.sort_order
 
     def test_update_layer_keeping_its_name(self, layer_service: LayerService):
@@ -145,6 +184,34 @@ class TestLayerService:
         assert session.scalars(select(Layer.name)).all() == ["Correcties"]
         assert session.scalars(select(Note.id)).all() == [kept_note.id]
         assert session.scalars(select(Measurement.note_id)).all() == []
+
+    @pytest.mark.usefixtures("photo_files")
+    def test_delete_layer_deletes_its_photos_and_their_files(
+        self,
+        session: Session,
+        container: ServiceContainer,
+        layer_service: LayerService,
+    ):
+        doomed = layer_service.create_layer("Lekkage badkamer", "#d64545").layer
+        kept = layer_service.create_layer("Correcties", "#2f6fd1").layer
+        photo_service = container.photo_service()
+        doomed_keys = [
+            key
+            for note in (_note(session, doomed), _note(session, doomed))
+            for key in file_keys(photo_service.add_photo(note.id, photo()).storage_key)
+        ]
+        kept_photo = photo_service.add_photo(_note(session, kept).id, photo())
+        session.expunge_all()
+
+        layer_service.delete_layer(doomed.id)
+        run_after_commit_callbacks()
+
+        assert session.scalars(select(Photo.id)).all() == [kept_photo.id]
+        s3_service = container.s3_service()
+        assert [s3_service.file_exists(key) for key in doomed_keys] == [False] * 6
+        assert [
+            s3_service.file_exists(key) for key in file_keys(kept_photo.storage_key)
+        ] == [True] * 3
 
     def test_delete_layer_that_does_not_exist(self, layer_service: LayerService):
         with pytest.raises(RecordNotFoundException, match="Layer 999999"):
