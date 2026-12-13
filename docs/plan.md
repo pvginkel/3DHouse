@@ -164,24 +164,33 @@ files in the repo.
 ### Data model
 
 - **Layer**: name, colour, sort order.
-- **Note**: layer, title, text, position, orientation (quaternion), size, display mode (pin or
-  photo plane), and an optional saved camera view.
+- **Note**: layer, title, text, position (a plane of the model plus x/y on that plane), and an
+  optional saved camera view. A note holds several photos, in order.
 - **Photo**: note, storage key, dimensions, thumbnail.
 - **ShareLink**: label, token hash, `expires_at`, `revoked_at`, and the set of layers it covers.
 
-Notes and pictures are one entity: a picture is a note with a photo attached. Notes are anchored in
-world coordinates, so a later change to `house.yaml` does not move them. That means the site can go
-live on a model that is good enough, and the model can keep improving after launch.
+Notes and pictures are one entity: a picture is a note with photos attached. A note is anchored to
+a plane of the model, one face of an element of `house.yaml` (a wall, a door or window, a floor or
+ceiling, a roof), at x/y on that face: a note is always about something in the house, never about a
+point in space. It moves with its plane, so a correction to `house.yaml` that moves a wall carries
+the wall's notes along. A correction can also take an anchor away: the element is gone, or the spot
+is no longer on its face, past the end of a shortened wall or inside a door added to it. The note
+then shows an alert that its anchor went away, so that it can be placed again or deleted.
 
 ### Owner features
 
 - **Layers.** Create, rename, delete, and show or hide layers.
 - **Placing notes.**
-  1. Click a surface. A raycast returns the point and the surface normal, and the note lands flush
-     against the wall or ceiling.
-  2. A photo note shows as a plane. Rotate and resize it with a transform handle.
-  3. Optionally save "the spot the photo was taken from". The viewer then flies the camera to that
+  1. Click or tap a surface. The note is pinned to the face under it, at that spot, and the viewer
+     places it: a tag in its layer's colour that stands a little off the wall or ceiling, always
+     faces the camera and stays the same size on screen.
+  2. Optionally save "the spot the photo was taken from". The viewer then flies the camera to that
      viewpoint when the note is opened. For a leak, this is likely the most useful part.
+- **Notes panel.** The notes of the layers shown, with their text and photos, are listed in a panel
+  to the right of the model; nothing pops up over it. On a phone the panel is a drawer at the
+  bottom of the page. Clicking a tag in the model goes to its note in the panel, and clicking a
+  note in the panel goes to it in the model. A note's photos show one at a time, with next and
+  previous.
 - **Photo upload.** Upload straight from a phone. The server applies the rotation from the photo's
   EXIF data and makes resized copies.
 - **Share links.**
