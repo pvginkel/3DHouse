@@ -69,9 +69,11 @@ A wall is one straight segment.
   side: center        # center | left | right: where from→to runs. left/right is the
                       # face on that side when walking from `from` to `to`. Default center.
   base: 0             # bottom, relative to the level. Default 0.
-  height: 265         # default: the level's height
+  height: 265         # measured from `base` up: the wall spans base … base + height.
+                      # Default: the level's height.
   top: [[0, 265], [770, 480], [1541, 265]]   # optional, replaces `height`: the top edge as
-                      # [distance along the wall from `from`, height] pairs (gables, slopes)
+                      # [distance along the wall from `from`, height] pairs (gables, slopes).
+                      # Heights are measured from `base`, like `height`.
   kind: exterior      # exterior | interior | parapet. Default interior. A styling hint.
 ```
 
