@@ -1,0 +1,178 @@
+# The house file: `model/house.yaml`
+
+The house is data. `model/house.yaml` describes nr 46 in centimetres, and the viewer
+generates every mesh from it. A change to the house ("the 6 panel window in the
+kitchen is now 3 panels") is a small edit to this file.
+
+This document is the contract between the model and the viewer. A field can be added
+when one side needs it, as long as it is optional and is documented here in the same
+commit. The meaning of an existing field never changes silently.
+
+## Conventions
+
+- **Units:** centimetres everywhere.
+- **Plan coordinates:** `[x, y]`. `x` runs to the right and `y` runs up (away from the
+  reader) on the ground-floor drawing (`assets/Begane grond.png`). The origin is a
+  named corner of the house, documented in the comment at the top of `house.yaml`.
+- **Height:** `z` runs up. `z = 0` is peil, the finished ground floor in the hall.
+  A level's `elevation` is absolute. Heights inside an element (`base`, `sill`,
+  `top`) are relative to the element's level, unless the field says absolute.
+- **Ids:** lowercase, readable and stable, named after rooms and facades in Dutch
+  as the drawings name them (`keuken-raam`, `bg-gevel-west`, `trap-hal`). The
+  operator refers to elements by room and by what they are, so ids should make
+  that kind of instruction easy to find.
+- **Comments:** a YAML comment is welcome wherever a value is a guess or comes from
+  something other than a dimension chain.
+
+## Top level
+
+```yaml
+name: Beusichem nr 46
+levels: [...]
+walls: [...]
+openings: [...]
+slabs: [...]
+roofs: [...]
+stairs: [...]
+rooms: [...]
+elevationUnderlays: [...]   # optional
+```
+
+## `levels`
+
+```yaml
+- id: bg
+  name: Begane grond
+  elevation: 0        # absolute z of the finished floor
+  height: 265         # default wall height, from this floor to the next finished floor
+  underlay:           # optional: the floor-plan drawing, to scale, on this level
+    image: underlays/begane-grond.png    # relative to model/
+    points:           # two pixels of the image and the plan points they sit on
+      - { px: [812, 3301], at: [0, 0] }
+      - { px: [3790, 3301], at: [1441, 0] }
+```
+
+The two `points` fix scale, rotation and position: a similarity transform with no
+mirroring. Pixel `v` runs down the image, as in any image editor. An underlay image
+is at most 4096 px on its longest side so phones can load it as a texture.
+
+## `walls`
+
+A wall is one straight segment.
+
+```yaml
+- id: bg-gevel-west
+  level: bg
+  from: [0, 0]
+  to: [0, 1541]
+  thickness: 27
+  side: center        # center | left | right: where from→to runs. left/right is the
+                      # face on that side when walking from `from` to `to`. Default center.
+  base: 0             # bottom, relative to the level. Default 0.
+  height: 265         # default: the level's height
+  top: [[0, 265], [770, 480], [1541, 265]]   # optional, replaces `height`: the top edge as
+                      # [distance along the wall from `from`, height] pairs (gables, slopes)
+  kind: exterior      # exterior | interior | parapet. Default interior. A styling hint.
+```
+
+Walls that share an endpoint meet at a corner. Walls whose endpoint lies on another
+wall form a T. The viewer joins both cleanly.
+
+## `openings`
+
+```yaml
+- id: keuken-raam
+  name: Keukenraam
+  wall: bg-gevel-west
+  type: window        # window | door | sliding-door | garage-door | opening
+                      # `opening` is a hole with no frame (a passage)
+  offset: 34          # along the wall, from its `from` end to the near side of the opening
+  width: 291
+  sill: 90            # bottom of the opening, relative to the level. 0 for doors.
+  height: 115
+  panels: 6           # leaves across the width. Default 1.
+  split: [43, 43, 205]   # optional: panel widths when they are not equal; sums to `width`
+  transom: 30         # optional: a fixed top light of this height (bovenlicht)
+  hinge: left         # optional, doors: left | right, seen from the `left` side of the wall
+  note: free text
+```
+
+A roof window sits in a roof instead of a wall:
+
+```yaml
+- id: velux-slaapkamer-4
+  type: roof-window
+  roof: dak-zuid
+  at: [650, 1100]     # plan position of its centre
+  width: 78           # along the eave
+  length: 118         # up the slope
+```
+
+## `slabs`
+
+Floors, ceilings, flat roofs and terraces.
+
+```yaml
+- id: bg-vloer
+  level: bg
+  kind: floor         # floor | ceiling | terrace | roof
+  outline: [[0, 0], [1441, 0], [1441, 1541], [0, 1541]]
+  holes: [[[x, y], ...]]   # optional: stair openings, voids
+  top: 0              # z of the top face, relative to the level
+  thickness: 20
+```
+
+## `roofs`
+
+A pitched roof is a set of planar faces in absolute 3D.
+
+```yaml
+- id: dak-zuid
+  outline: [[0, 0, 540], [1441, 0, 540], [1441, 700, 834], [0, 700, 834]]
+                      # the outer (top) surface, absolute z
+  thickness: 25       # measured perpendicular to the face, inwards and down
+```
+
+## `stairs`
+
+```yaml
+- id: trap-hal
+  name: Trap hal-overloop
+  path: [[300, 400], [300, 700], [400, 760]]
+                      # the walking line at the stair's centre, foot first.
+                      # Two points: a straight flight. More: the steps wind round the bends.
+  width: 85
+  bottom: 0           # absolute z of the floor at the foot
+  top: 265            # absolute z of the floor at the head
+  steps: 14           # number of risers
+```
+
+## `rooms`
+
+Rooms drive stepping into a room, the labels, the solid-room/ghost split and the plan
+inset.
+
+```yaml
+- id: keuken
+  name: Keuken
+  level: bg
+  outline: [[27, 27], [707, 27], [707, 434], [27, 434]]   # along the inner wall faces
+  floor: 0            # relative to the level. -40 for the zitkuil.
+  ceiling: 265        # height of the ceiling above the level's elevation
+```
+
+## `elevationUnderlays` (optional)
+
+A facade drawing placed upright on the facade it shows, for checking heights and
+window positions.
+
+```yaml
+- id: gevel-entreezijde
+  name: Gevel entreezijde
+  image: underlays/gevel-entreezijde.png
+  from: [0, 0]        # the facade line in plan, from the drawing's left end to its right end,
+  to: [1441, 0]       # as seen by someone standing outside, looking at it
+  points:             # two pixels and where they sit: distance along from→to, and absolute z
+    - { px: [400, 2900], at: [0, 0] }
+    - { px: [3500, 1100], at: [1441, 540] }
+```
