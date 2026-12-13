@@ -99,9 +99,11 @@ wall form a T. The viewer joins both cleanly.
                       # door). Default false for door and garage-door, whose leaves are
                       # drawn opaque; window and sliding-door are always glazed.
   hinge: left         # optional, doors: left | right, seen from the `left` side of the wall
-  shape: rectangle    # optional: rectangle (default) | triangle | round. A triangle is a right
-                      # triangle standing on the sill: its base is `width` long, and its
-                      # vertical side, `height` tall, is at the end named by `tall`.
+  shape: rectangle    # optional: rectangle (default) | triangle | round. A triangle has
+                      # its vertical side, `height` tall from the sill, at the end named
+                      # by `tall`, and its apex `width` away at half that height. With
+                      # width = height / 2 the apex is a right angle and both slopes are
+                      # 45° (the gable windows).
   tall: to            # with shape: triangle: from | to, the end of the opening nearer
                       # the wall's `from` or `to` point
   radius: 10          # with shape: round: the corner radius, at most half the shorter

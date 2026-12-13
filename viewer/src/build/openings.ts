@@ -31,15 +31,16 @@ export interface OpeningSpec {
 }
 
 /**
- * The outline of a wall opening in its own (u, v) frame, CCW: a rectangle, a right
- * triangle with its vertical side at the `tall` end, or a rectangle with rounded corners.
+ * The outline of a wall opening in its own (u, v) frame, CCW: a rectangle, a triangle
+ * with its vertical side at the `tall` end and its apex `width` away at half height (a
+ * right angle when width is half the height), or a rectangle with rounded corners.
  */
 export function openingOutline(o: Pick<WallOpening, 'width' | 'height' | 'shape' | 'tall' | 'radius'>): Ring {
   const { width: W, height: H } = o;
   if (o.shape === 'triangle') {
     return o.tall === 'from'
-      ? [[0, 0], [W, 0], [0, H]]
-      : [[0, 0], [W, 0], [W, H]];
+      ? [[0, 0], [W, H / 2], [0, H]]
+      : [[W, 0], [W, H], [0, H / 2]];
   }
   if (o.shape === 'round') {
     const r = Math.min(o.radius ?? 0, W / 2, H / 2);

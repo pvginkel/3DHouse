@@ -730,10 +730,10 @@ openings:
     type: window
     shape: triangle
     tall: to
-    offset: 139.5         # x 154.5..243.5 (measured)
-    width: 89
+    offset: 140.5         # apex x 155.5, vertical side x 243.5 (measured)
+    width: 88             # 90° apex at half height; Gevel woonzijde/keukenzijde/eten
     sill: 0
-    height: 214
+    height: 176
   - id: badkamer-raam
     name: Badkamerraam
     wall: v-gevel-slaapkamer3-west
@@ -757,10 +757,10 @@ openings:
     type: window
     shape: triangle
     tall: from
-    offset: 55            # y 1296..1380, Gevel keukenzijde (measured)
-    width: 84
+    offset: 55            # vertical side y 1296, Gevel keukenzijde (measured)
+    width: 88             # 90° apex at half height
     sill: 0
-    height: 214
+    height: 176
   - id: slaapkamer2-raam-oost
     name: Raam slaapkamer 2 oostgevel
     wall: v-gevel-wonen-oost
@@ -784,20 +784,20 @@ openings:
     type: window
     shape: triangle
     tall: from
-    offset: 55            # GUESS: mirrors the other gables; Gevel eten not measured
-    width: 87
+    offset: 55            # vertical side x 1196, Gevel eten (measured)
+    width: 88             # 90° apex at half height
     sill: 0
-    height: 214
+    height: 176
   - id: slaapkamer3-driehoek-oost
     name: Driehoekraam slaapkamer 3
     wall: v-gevel-slaapkamer3-oost
     type: window
     shape: triangle
     tall: to
-    offset: 145           # y 160..253, Gevel woonzijde (measured)
-    width: 93
+    offset: 150           # apex y 165, vertical side y 253, Gevel woonzijde (measured)
+    width: 88             # 90° apex at half height
     sill: 0
-    height: 214
+    height: 176
   - id: slaapkamer3-raam-oost
     name: Smal raam slaapkamer 3
     wall: v-gevel-slaapkamer3-oost
