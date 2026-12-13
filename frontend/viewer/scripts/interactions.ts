@@ -50,6 +50,8 @@ function bboxArea(ring: number[][]): number {
   return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
 }
 
+// The dev page needs no backend: the config leaves out its check for one.
+process.env.SKIP_BACKEND_PROBE = 'true';
 const server = await createServer({
   root: frontend,
   configFile: path.join(frontend, 'vite.config.ts'),

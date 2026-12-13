@@ -71,8 +71,8 @@ full log's path is on its last line.
   slice. About half a minute; it ends with `all passed`.
 
 Each viewer suite starts its own Vite server on a free port, so none of them needs the dev server,
-and none touches it. They print the template's `[vite] Unable to reach backend at
-http://localhost:5174` when no dev backend runs: they need none.
+and none touches it. Nor do they need a backend: they set `SKIP_BACKEND_PROBE=true`, which leaves
+the template's check for one, and its `[vite] Unable to reach backend` line, out of their server.
 
 Where the slice changed `../3DHouseDeploy` or `/work/scratch/ArgoCDDeploy`, run from each one's
 root:

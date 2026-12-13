@@ -108,8 +108,12 @@ const forwardOrigin: ProxyOptions['configure'] = (proxy) => {
 
 const backendProxyTarget = process.env.BACKEND_URL || 'http://localhost:5174'
 
+// The viewer's suites start a server on this config and need no backend: they
+// set SKIP_BACKEND_PROBE=true, so their logs carry no line about one.
+const skipBackendProbe = process.env.SKIP_BACKEND_PROBE === 'true'
+
 export default defineConfig({
-  plugins: [tailwindcss(), react(), versionPlugin(), backendProxyStatusPlugin(backendProxyTarget), watchModelDirPlugin()],
+  plugins: [tailwindcss(), react(), versionPlugin(), !skipBackendProbe && backendProxyStatusPlugin(backendProxyTarget), watchModelDirPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

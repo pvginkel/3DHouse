@@ -43,6 +43,8 @@ const camera = opt('camera') && `camera-${opt('camera')}@${opt('target') ?? '0,0
 const only = opt('only')?.split(',') ?? (camera ? [] : undefined);
 if (camera) only!.push(camera);
 
+// The dev page needs no backend: the config leaves out its check for one.
+process.env.SKIP_BACKEND_PROBE = 'true';
 const server = await createServer({
   root: frontend,
   configFile: path.join(frontend, 'vite.config.ts'),
