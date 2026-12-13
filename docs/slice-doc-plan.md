@@ -47,6 +47,14 @@ When a new standing rule belongs there, something else moves out to a `docs/` to
 file does not grow. Nothing the pipeline reads by machine goes in it; that is `.aiworkflowrc`'s
 job.
 
+### Not a surface: 3DHouseDeploy
+
+The deploy repo, `../3DHouseDeploy`, is no surface of this phase, even where the slice's diff
+reaches it. Argo CD applies whatever lands on its `main`, and a commit lands there only at a SHA the
+operator's plan Job has read ([`CLAUDE.md`](../CLAUDE.md) § The deploy repo), so the phase that
+changes the repo keeps its README true. A change this phase finds the repo needs goes to the
+close-out report, for the operator to plan and land.
+
 ## What "up to date" means here
 
 **State the design as it is**, as implemented, not as the slice planned it. Where the

@@ -24,6 +24,14 @@ the curated gates; anything else goes through `kc cexec modern-app …` from `vi
 `kc cexec modern-app pnpm screenshots --only overview` or `kc cexec modern-app pnpm test:interactions`.
 `pnpm dev` serves the live viewer on the environment's `viewer` port.
 
+## The deploy repo
+
+`../3DHouseDeploy` is the site's chart and Terraform, and Argo CD applies whatever reaches its
+`main`. So a commit reaches that `main` only at a SHA the operator's plan Job has read, CI's image
+pins alone exempt, and only a phase whose `Target:` is that repo commits there. A change the doc
+phase or the wrap-up finds it needs goes to the close-out report, for the operator to plan and land.
+[`docs/slice-test-plan.md`](docs/slice-test-plan.md) § 4.1 has how a commit is planned and lands.
+
 ## Docs
 
 - [`docs/plan.md`](docs/plan.md) — the spec: the phases, the viewer's design, the Decisions.

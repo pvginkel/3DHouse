@@ -5,8 +5,8 @@ spec_repo = "../3DHouseSpecs"
 design_philosophy = "docs/change-discipline.md"
 
 [test_phase]
-# The suites and a look at the renders, then the push. Nothing is deployed:
-# the doc says what a slice is proven by.
+# The suites, a look at the renders and the live viewer, then the push, which
+# deploys, and the deployed check: the doc says what a slice is proven by.
 strategy = "docs/slice-test-plan.md"
 
 [doc_phase]
@@ -14,8 +14,8 @@ plan = "docs/slice-doc-plan.md"
 
 [push]
 enabled = true
-# No Jenkins job and no deploy repository: a push to main builds and rolls
-# nothing.
-deploys = false
+# A push of main runs the Jenkins job 3DHouse, which pins its images into
+# 3DHouseDeploy, and Argo CD rolls them to prd.
+deploys = true
 
-# No [devlock]: there is no dev instance to occupy.
+# No [devlock]: there is no dev instance to occupy, only prd.
