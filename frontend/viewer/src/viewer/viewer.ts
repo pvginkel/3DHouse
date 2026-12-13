@@ -9,7 +9,7 @@
  *
  * Buttons, room list, sliders and the plan inset are not part of it (src/ui); they
  * only use this API. What is anchored in 3D (labels, dimensions, the ruler, the walk
- * marker) is, so it moves with the camera.
+ * marker, the tags of the page's notes) is, so it moves with the camera.
  */
 import * as THREE from 'three';
 import type { House, Vec2, Vec3 } from '../house/types';
@@ -17,10 +17,12 @@ import { buildHouse, type BuiltElement, type BuiltHouse, type BuiltRoom } from '
 import { configureWorldAxes, toWorld } from '../geom/coords';
 import { bounds, difference, distanceToRings, pointInRings, rings as flatRings, union, type Ring } from '../geom/clip';
 import type { ViewerCtx } from './context';
+import type { Anchor, NoAnchorReason } from './anchors';
 import { Dimensions, type DimTarget } from './dimensions';
 import { Materials, palette, type ElementState } from './materials';
 import { HouseModel } from './model';
 import { Navigator, type NavMode, type Pose, type Projection } from './navigator';
+import { Notes, type NoteTag } from './notes';
 import { Overlay, escapeHtml } from './overlay';
 import { Ruler } from './ruler';
 import { buildSection, disposeGroup } from './section';
@@ -76,6 +78,8 @@ export interface ViewerState {
   sectioned: boolean;
   mode: 'overview' | 'room';
   ruler: boolean;
+  /** A tap places a note (setPlacing). */
+  placing: boolean;
   underlays: { floorAvailable: boolean; elevationAvailable: boolean; floor: boolean; elevation: boolean; floorOpacity: number; elevationOpacity: number };
 }
 
@@ -95,15 +99,31 @@ export interface CameraInfo {
   projection: Projection;
 }
 
+/** What a tap places: the anchor of the face under it, or why there is none. */
+export type PlaceResult = { anchor: Anchor; point: Vec3 } | { anchor: null; reason: NoAnchorReason; message: string };
+
+/** A camera to come back to: eye and target in plan cm, z up; standing in a room or orbiting. */
+export interface SavedView {
+  eye: Vec3;
+  target: Vec3;
+  standing: boolean;
+}
+
 export interface ViewerEvents {
   /** The current room changed (null: none, the overview). */
   roomchange: string | null;
   /** The house was rebuilt (setHouse). */
   housechange: BuiltHouse;
-  /** Room, level, ruler or underlay settings changed. */
+  /** Room, level, ruler, placing or underlay settings changed. */
   statechange: ViewerState;
   /** A frame was drawn after the camera moved. */
   camerachange: CameraInfo;
+  /** A tap in placing mode. */
+  place: PlaceResult;
+  /** A note's tag was clicked or tapped: its id. */
+  noteclick: string;
+  /** The notes were resolved on the house (setNotes, setHouse): the ids of the lost ones. */
+  noteslost: string[];
 }
 
 export interface Viewer {
@@ -136,6 +156,30 @@ export interface Viewer {
   setRuler(on: boolean): void;
   /** Shows a ruler measurement between two world points (ruler mode turns on). */
   measure(a: Vec3, b: Vec3): void;
+  /**
+   * Placing mode: a tap or click gives the `place` event, the anchor of the face under
+   * it, instead of walking, measuring or showing dimensions. Esc ends it.
+   */
+  setPlacing(on: boolean): void;
+  /** What a tap at a canvas position (CSS px) would place. */
+  anchorAt(x: number, y: number): PlaceResult;
+  /** The page's notes, drawn as tags; those whose anchor is lost draw none. */
+  setNotes(notes: NoteTag[]): void;
+  /** Ids of the notes whose anchor the current house does not resolve. */
+  lostNotes(): string[];
+  /** Marks the opened note's tag (null: none). */
+  setOpenNote(id: string | null): void;
+  /** Where an anchor is on the current house (plan cm, absolute z), or null when lost. */
+  anchorPoint(anchor: Anchor): Vec3 | null;
+  /** The current camera, as a view to save. */
+  currentView(): SavedView;
+  /**
+   * Flies to a saved view, in perspective, with no level cut away; standing, into the
+   * room it stands in.
+   */
+  flyToView(view: SavedView, opts?: { animate?: boolean }): void;
+  /** Flies to a view of an anchor's spot, from in front of its face; false when lost. */
+  flyToAnchor(anchor: Anchor, opts?: { animate?: boolean }): boolean;
   setUnderlays(u: { floor?: boolean; elevation?: boolean; floorOpacity?: number; elevationOpacity?: number }): void;
   setGhostStrength(s: number): void;
   ghostStrength(): number;
@@ -156,6 +200,15 @@ export interface Viewer {
 }
 
 const OVERVIEW_FOV = 40;
+/** How far a view of a note's spot stands from it, cm; from below a ceiling, less. */
+const SPOT_DISTANCE = 300;
+const SPOT_DISTANCE_BELOW = 200;
+const NO_ANCHOR: Record<NoAnchorReason, string> = {
+  nothing: 'Nothing here to place a note on',
+  stair: 'A stair takes no note',
+  floor: 'This floor is generated, not part of the house file: it takes no note',
+  edge: 'Only the face of a wall, door, window, floor, ceiling or roof takes a note, not its edge or top',
+};
 const HOME_AZIMUTH = THREE.MathUtils.degToRad(-115);
 const HOME_ELEVATION = THREE.MathUtils.degToRad(28);
 
@@ -214,7 +267,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       dirty = true;
     },
     onDoubleTap: (x, y) => {
-      if (ruler.active) return;
+      if (ruler.active || placing) return;
       const id = pickRoom(x, y);
       if (id) {
         const f = nav.forward();
@@ -231,6 +284,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       ruler.leave();
       walker.hideMarker();
       if (dimsFromHover) dims.show(null);
+      setCursor('');
     },
   });
 
@@ -256,8 +310,13 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
   const walker = new Walker(ctx, { moved: () => trackRoom(), enabled: () => nav.mode === 'look' && !ruler.active });
   const underlays = new Underlays(ctx, options.assetUrl);
   underlays.rebuild(house);
+  const notes = new Notes(ctx);
+  let placing = false;
   let pendingHover: [number, number] | null = null;
   let dimsFromHover = false;
+  const setCursor = (c: string) => {
+    if (renderer.domElement.style.cursor !== c) renderer.domElement.style.cursor = c;
+  };
   setSceneBounds();
 
   const listeners = new Map<keyof ViewerEvents, Set<(v: unknown) => void>>();
@@ -285,6 +344,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       sectioned: sectioned && levelCut !== null && currentRoom === null,
       mode: currentRoom ? 'room' : 'overview',
       ruler: ruler.active,
+      placing,
       underlays: {
         floorAvailable: av.floor,
         elevationAvailable: av.elevation,
@@ -360,9 +420,56 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     return best;
   }
 
+  /** The anchor of what is under a canvas position: what solid is hit first, else a ghost. */
+  function anchorAt(x: number, y: number): PlaceResult {
+    raycaster.setFromCamera(ndc(x, y), nav.camera);
+    const meshes = model.visibleMeshes(true);
+    if (section) section.traverse((o) => o instanceof THREE.Mesh && meshes.push(o));
+    let hit: THREE.Intersection | null = null;
+    for (const h of unclipped(raycaster.intersectObjects(meshes, false))) {
+      const v = model.element(h.object);
+      // Not an element: the face of the level cut.
+      if (!v || v.state === 'solid') {
+        hit = h;
+        break;
+      }
+      if (!hit) hit = h;
+    }
+    const v = hit && model.element(hit.object);
+    const none = (reason: NoAnchorReason): PlaceResult => ({ anchor: null, reason, message: NO_ANCHOR[reason] });
+    if (!hit) return none('nothing');
+    if (!v) return none('edge');
+    const p = hit.point;
+    const n = hit.face!.normal;
+    const d = raycaster.ray.direction;
+    const a = notes.anchors.fromHit(v.built.id, [p.x, p.y, p.z], [n.x, n.y, n.z], [d.x, d.y, d.z]);
+    return typeof a === 'string' ? none(a) : { anchor: a, point: [p.x, p.y, p.z] };
+  }
+
+  function setPlacing(on: boolean): void {
+    if (on === placing) return;
+    placing = on;
+    if (on) {
+      if (ruler.active) ruler.setActive(false);
+      dims.show(null);
+      walker.hideMarker();
+    }
+    setCursor(on ? 'crosshair' : '');
+    stateChanged();
+  }
+
   function onTap(x: number, y: number, pointerType: string): void {
+    if (placing) {
+      emit('place', anchorAt(x, y));
+      return;
+    }
     if (ruler.active) {
       ruler.tap(x, y);
+      return;
+    }
+    const tag = notes.hit(x, y, () => pickSolid(x, y)?.distance ?? Infinity);
+    if (tag !== null) {
+      emit('noteclick', tag);
       return;
     }
     if (nav.mode === 'look' && walker.tap(x, y)) {
@@ -850,6 +957,57 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     return { levelId, bounds: b, walls, rooms };
   }
 
+  // --- saved views -------------------------------------------------------------------
+
+  function currentView(): SavedView {
+    const t = nav.target;
+    let e = nav.position;
+    if (nav.projection === 'ortho') {
+      // A drawing's camera stands far back: the same line of sight, at the distance
+      // that frames the same in perspective.
+      const d = nav.orthoHalfHeight / Math.tan(THREE.MathUtils.degToRad(nav.perspective.fov) / 2);
+      e = t.clone().addScaledVector(nav.forward(), -d);
+    }
+    return { eye: [e.x, e.y, e.z], target: [t.x, t.y, t.z], standing: nav.mode === 'look' };
+  }
+
+  function flyTo(pose: Pose, mode: NavMode, room: BuiltRoom | null, animate: boolean): void {
+    dims.show(null);
+    sectioned = false;
+    levelCut = room ? room.levelIndex : null;
+    setCurrentRoom(room ? room.room.id : null);
+    if (animate) nav.flyTo(pose, mode);
+    else nav.setPose(pose, mode);
+    stateChanged();
+  }
+
+  function flyToView(view: SavedView, opts: { animate?: boolean } = {}): void {
+    const eye = toWorld(...view.eye);
+    const target = toWorld(...view.target);
+    if (!view.standing) return flyTo({ position: eye, target, fov: OVERVIEW_FOV }, 'orbit', null, opts.animate !== false);
+    const feet = eye.clone();
+    feet.z -= EYE_HEIGHT;
+    flyTo({ position: eye, target, fov: lookFov() }, 'look', roomAt(feet, 60), opts.animate !== false);
+  }
+
+  function flyToAnchor(anchor: Anchor, opts: { animate?: boolean } = {}): boolean {
+    const s = notes.anchors.resolve(anchor);
+    if (!s) return false;
+    const p = toWorld(...s.point);
+    const n = new THREE.Vector3(...s.normal);
+    let w: THREE.Vector3;
+    if (Math.abs(n.z) < 0.9) w = n.clone().setZ(n.z + 0.3).normalize();
+    else {
+      // A floor or a ceiling: at a slant, from the side the camera is on.
+      const side = new THREE.Vector3(nav.position.x - p.x, nav.position.y - p.y, 0);
+      if (side.lengthSq() < 1) side.copy(dirFrom(HOME_AZIMUTH, 0));
+      w = side.normalize().multiplyScalar(0.8).add(n).normalize();
+    }
+    const eye = p.clone().addScaledVector(w, n.z < -0.3 ? SPOT_DISTANCE_BELOW : SPOT_DISTANCE);
+    flyTo({ position: eye, target: p, fov: OVERVIEW_FOV }, 'orbit', null, opts.animate !== false);
+    return true;
+  }
+
   function cameraInfo(): CameraInfo {
     const p = nav.position;
     const t = nav.target;
@@ -908,8 +1066,10 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       const [kind, id] = keepDims.split(':') as ['room' | 'element', string];
       if (kind === 'room' ? model.rooms.has(id) : model.elements.has(id)) dims.show({ kind, id });
     }
+    notes.rebuild();
     stateChanged();
     emit('housechange', built);
+    emit('noteslost', notes.lost());
   }
 
   // --- loop ---------------------------------------------------------------------------
@@ -930,7 +1090,8 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return;
-    if (ruler.active) {
+    if (placing) setPlacing(false);
+    else if (ruler.active) {
       ruler.setActive(false);
       stateChanged();
     } else dims.show(null);
@@ -948,10 +1109,11 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       const [x, y] = pendingHover;
       pendingHover = null;
       if (ruler.active) ruler.move(x, y);
-      else {
+      else if (!placing) {
         walker.hover(x, y);
         dimsFromHover = true;
         dims.show(hoverTarget(x, y));
+        setCursor(notes.hit(x, y, () => pickSolid(x, y)?.distance ?? Infinity) === null ? '' : 'pointer');
       }
     }
     if (!dirty && !flying && !walking && !model.update(0)) {
@@ -963,6 +1125,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     refreshStates(!firstFrame);
     firstFrame = false;
     const fading = model.update(dt);
+    notes.update(clipZ());
     renderer.render(scene, nav.camera);
     overlay.update(nav.camera, container.clientWidth, container.clientHeight);
     emit('camerachange', cameraInfo());
@@ -979,7 +1142,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
 
   const api: Viewer & { __internals: () => unknown } = {
     /** For debugging and tests only. */
-    __internals: () => ({ house, model, nav, built, dims, ruler, walker, renderer, underlays, states: () => [...model.elements.values()].map((v) => [v.built.id, v.state]) }),
+    __internals: () => ({ house, model, nav, built, dims, ruler, walker, renderer, underlays, notes, states: () => [...model.elements.values()].map((v) => [v.built.id, v.state]) }),
     canvas: renderer.domElement,
     setHouse,
     rooms: () =>
@@ -1020,6 +1183,8 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       if (on === ruler.active) return;
       ruler.setActive(on);
       if (on) {
+        placing = false;
+        setCursor('');
         dims.show(null);
         walker.hideMarker();
       }
@@ -1028,11 +1193,25 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     measure(a: Vec3, b: Vec3) {
       if (!ruler.active) {
         ruler.setActive(true);
+        placing = false;
+        setCursor('');
         dims.show(null);
       }
       ruler.set(toWorld(...a), toWorld(...b));
       stateChanged();
     },
+    setPlacing,
+    anchorAt,
+    setNotes(list: NoteTag[]) {
+      notes.set(list);
+      emit('noteslost', notes.lost());
+    },
+    lostNotes: () => notes.lost(),
+    setOpenNote: (id: string | null) => notes.setOpen(id),
+    anchorPoint: (anchor: Anchor) => notes.anchors.resolve(anchor)?.point ?? null,
+    currentView,
+    flyToView,
+    flyToAnchor,
     setUnderlays(u) {
       if (u.floor !== undefined || u.floorOpacity !== undefined) underlays.setFloor(u.floor ?? underlays.floorOn, u.floorOpacity);
       if (u.elevation !== undefined || u.elevationOpacity !== undefined) underlays.setElevation(u.elevation ?? underlays.elevationOn, u.elevationOpacity);
@@ -1078,6 +1257,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       ruler.dispose();
       walker.dispose();
       underlays.dispose();
+      notes.dispose();
       disposeGroup(section);
       model.dispose();
       disposeGround(ground);

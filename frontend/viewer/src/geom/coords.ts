@@ -6,7 +6,9 @@
  * (docs/house-format.md). Because the mapping is the identity, the generator
  * (src/build) writes house numbers straight into vertex positions; the viewer only
  * relies on WORLD_UP. Anything that takes positions from outside (URL parameters,
- * phase 2 note anchors) converts with `toWorld`.
+ * saved views) converts with `toWorld`. A note's anchor is no position: it is a face
+ * of an element plus x/y in that face's own frame, which src/viewer/anchors.ts
+ * resolves on the house as it now is.
  *
  * Changing the mapping (metres, y-up) means changing it here and giving the root
  * group of the house a matching transform.

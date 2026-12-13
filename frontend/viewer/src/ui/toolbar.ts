@@ -99,17 +99,21 @@ export function createToolbar(root: HTMLElement, viewer: Viewer): Toolbar {
     ulFloorOp.value = String(Math.round(u.floorOpacity * 100));
     ulElevOp.value = String(Math.round(u.elevationOpacity * 100));
     ulBtn.classList.toggle('on', u.floor || u.elevation);
-    hint.textContent = s.ruler
+    hint.textContent = s.placing
       ? touch
-        ? 'Tap two points to measure · tap Ruler to stop'
-        : 'Click two points to measure · Esc to stop'
-      : s.mode === 'room'
+        ? 'Tap a wall, door, window, floor, ceiling or roof to place the note'
+        : 'Click a wall, door, window, floor, ceiling or roof to place the note · Esc to stop'
+      : s.ruler
         ? touch
-          ? 'Drag to look around · tap the floor to walk · double-tap a room to step in'
-          : 'Drag to look around · click the floor or use WASD to walk · double-click a room to step in'
-        : touch
-          ? 'Drag to turn · two fingers to move and zoom · double-tap a room to step in'
-          : 'Drag to turn · right-drag to move · scroll to zoom · double-click a room to step in';
+          ? 'Tap two points to measure · tap Ruler to stop'
+          : 'Click two points to measure · Esc to stop'
+        : s.mode === 'room'
+          ? touch
+            ? 'Drag to look around · tap the floor to walk · double-tap a room to step in'
+            : 'Drag to look around · click the floor or use WASD to walk · double-click a room to step in'
+          : touch
+            ? 'Drag to turn · two fingers to move and zoom · double-tap a room to step in'
+            : 'Drag to turn · right-drag to move · scroll to zoom · double-click a room to step in';
   };
 
   home.addEventListener('click', () => {

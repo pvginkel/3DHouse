@@ -7,12 +7,15 @@
  *   house=fixture        use frontend/viewer/fixtures/house.yaml even when model/house.yaml exists
  *   view=<name>          start at a named view: overview, elev-bottom|right|top|left,
  *                        plan-<level>, cut-<level>, room-<room>, inspect-<element or room>
+ *
+ * The test hook's show() has a few views of its own: ruler-<room>, drawing-<level>,
+ * drawing-elevations and notes-<view>, any view with invented notes on what it shows.
  *   room=<id>            start inside a room (same as view=room-<id>)
  *   ghost=<0..1>         ghost strength
  *   fallaway=0           do not ghost what stands between camera and focus
  *   ui=0                 hide the toolbar, hint and plan inset (screenshots)
  */
-import { createViewer, HouseParseError, parseHouse, type House, type Viewer } from '../index';
+import { createViewer, HouseParseError, parseHouse, type House, type NoteTag, type Viewer } from '../index';
 import * as source from './houseSource';
 import { createToolbar } from '../ui/toolbar';
 import { createPlanInset } from '../ui/planInset';
@@ -87,15 +90,25 @@ window.__viewer = {
   source: current.name,
   ready: true,
   async show(view: string) {
-    // Each view starts clean: no ruler, no drawings, no dimensions.
+    // Each view starts clean: no ruler, no drawings, no dimensions, no notes.
     viewer.setRuler(false);
+    viewer.setPlacing(false);
     viewer.setUnderlays({ floor: false, elevation: false });
     viewer.showDimensions(null);
+    viewer.setNotes([]);
+    viewer.setOpenNote(null);
     let ok: boolean;
     const ruler = /^ruler-(.+)$/.exec(view);
     const drawing = /^drawing-(.+)$/.exec(view);
+    const notes = /^notes-(.+)$/.exec(view);
     if (ruler) {
       ok = measureAcross(ruler[1]);
+    } else if (notes) {
+      ok = viewer.setView(notes[1]);
+      if (ok) {
+        await viewer.idle();
+        inventNotes();
+      }
     } else if (drawing) {
       const elevations = drawing[1] === 'elevations';
       viewer.setUnderlays(elevations ? { elevation: true } : { floor: true });
@@ -121,6 +134,28 @@ function measureAcross(roomId: string): boolean {
   for (const p of ring) if (Math.hypot(p[0] - a[0], p[1] - a[1]) > Math.hypot(far[0] - a[0], far[1] - a[1])) far = p;
   viewer.measure([a[0], a[1], z], [far[0], far[1], z + 120]);
   return true;
+}
+
+/**
+ * Invented notes where taps on a grid over the view would place them, at most one on
+ * an element and side, in three made-up layers' colours; the first is the opened one.
+ */
+function inventNotes(): void {
+  const colours = ['#d9480f', '#1971c2', '#2f9e44'];
+  const w = viewer.canvas.clientWidth;
+  const h = viewer.canvas.clientHeight;
+  const seen = new Set<string>();
+  const notes: NoteTag[] = [];
+  for (let j = 1; j < 6; j++) {
+    for (let i = 1; i < 8; i++) {
+      const r = viewer.anchorAt((w * i) / 8, (h * j) / 6);
+      if (!r.anchor || seen.has(`${r.anchor.element}:${r.anchor.side}`) || notes.length === 8) continue;
+      seen.add(`${r.anchor.element}:${r.anchor.side}`);
+      notes.push({ id: `note-${notes.length + 1}`, anchor: r.anchor, colour: colours[notes.length % colours.length] });
+    }
+  }
+  viewer.setNotes(notes);
+  viewer.setOpenNote(notes[0]?.id ?? null);
 }
 
 if (import.meta.hot) {

@@ -19,7 +19,8 @@
  * standing in a room (default: the living room); inspect-<id>, the dimensions of the
  * window with the most panels, the longest outside wall and the room; ruler-<room>, a
  * measurement across that room; drawing-<level> and drawing-elevations, the underlays;
- * camera-x,y,z@x,y,z, a free perspective view (what --camera/--target ask for).
+ * notes-<view>, that view with invented notes' tags on what it shows (the overview and
+ * the room); camera-x,y,z@x,y,z, a free perspective view (what --camera/--target ask for).
  */
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -101,6 +102,8 @@ try {
     ...(room ? [`inspect-${room}`, `ruler-${room}`] : []),
     ...(levelsWithUnderlay[0] ? [`drawing-${levelsWithUnderlay[0]}`] : []),
     ...(info.state.underlays.elevationAvailable ? ['drawing-elevations'] : []),
+    'notes-overview',
+    ...(room ? [`notes-room-${room}`] : []),
   ];
 
   mkdirSync(outDir, { recursive: true });

@@ -75,6 +75,22 @@ export interface OpeningInfo {
   roof?: { centre: Vec3; h: Vec3; s: Vec3; n: Vec3; width: number; length: number };
 }
 
+/** A slab's faces: absolute z of its top and its underside. */
+export interface SlabInfo {
+  top: number;
+  bottom: number;
+}
+
+/** A roof's frame: its outline's first point on the top face, in-plane axes, upward normal. */
+export interface RoofInfo {
+  origin: Vec3;
+  /** Along the eave and up the slope. */
+  h: Vec3;
+  s: Vec3;
+  n: Vec3;
+  thickness: number;
+}
+
 export interface StairInfo {
   path: Vec2[];
   width: number;
@@ -95,6 +111,8 @@ export interface BuiltElement {
   wall?: WallInfo;
   opening?: OpeningInfo;
   stair?: StairInfo;
+  slab?: SlabInfo;
+  roof?: RoofInfo;
 }
 
 /** What a horizontal cut through a level meets, for drawing the cut faces. */
@@ -257,6 +275,7 @@ export function buildHouse(house: House): BuiltHouse {
       parts: [geo, ...flush].map((g) => ({ role: 'slab' as const, geometry: g })),
       blocker: { origin: [0, 0, (top + bottom) / 2], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1], rings: outline },
       bbox: bboxOf([geo]),
+      slab: { top, bottom },
     });
   }
 
@@ -280,6 +299,7 @@ export function buildHouse(house: House): BuiltHouse {
         rings: [roof.outline.map((p) => [dot(sub(p, o), f.h), dot(sub(p, o), f.s)] as Vec2)],
       },
       bbox: bboxOf([built.geometry]),
+      roof: { origin: o, h: f.h, s: f.s, n: f.n, thickness: roof.thickness },
     });
     for (const w of built.windows) {
       const list = partsOf(w.parts);
