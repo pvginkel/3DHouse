@@ -120,6 +120,7 @@ test.describe('Home page', () => {
   })
 
   test('shows the house from model/house.yaml with its toolbar and plan inset', async ({ page }) => {
+    await expect(page).toHaveTitle('Huis 46 · 3D')
     const ready = await waitForUiState(page, 'house.viewer', 'ready', 60_000)
     expect(ready.metadata).toEqual({ levels: house.levels.length, rooms: expect.any(Number), warnings: 0 })
 
