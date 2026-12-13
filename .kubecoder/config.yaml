@@ -1,3 +1,9 @@
+repos:
+  # The AI workflow's spec repository, shared across every environment that
+  # works on 3DHouse.
+  - url: https://github.com/pvginkel/3DHouseSpecs
+    shared: true
+
 capabilities:
   github: rw
 tools:

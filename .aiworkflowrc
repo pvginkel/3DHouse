@@ -1,0 +1,21 @@
+# What the dev pipeline reads about this project.
+# Schema: ${CLAUDE_PLUGIN_ROOT}/docs/project-contract.md
+
+spec_repo = "../3DHouseSpecs"
+design_philosophy = "docs/change-discipline.md"
+
+[test_phase]
+# The suites and a look at the renders, then the push. Nothing is deployed:
+# the doc says what a slice is proven by.
+strategy = "docs/slice-test-plan.md"
+
+[doc_phase]
+plan = "docs/slice-doc-plan.md"
+
+[push]
+enabled = true
+# No Jenkins job and no deploy repository: a push to main builds and rolls
+# nothing.
+deploys = false
+
+# No [devlock]: there is no dev instance to occupy.
