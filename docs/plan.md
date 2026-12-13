@@ -44,8 +44,7 @@ A generator turns this file into three.js geometry. A change such as "the 6-pane
 now 3 panels, and there's an extra room to the right of it" becomes an edit of a few lines, and
 every change is a git diff. There is no Blender or other modelling step.
 
-The file stays in git and is changed through Claude. The site gets no model editor (see open
-question 1).
+The file stays in git and is changed through Claude. The site gets no model editor.
 
 ## Phase 1 — the viewer, built in chat
 
@@ -128,13 +127,11 @@ Phase 2 runs as three slices through the dev pipeline:
 2. Layers, notes and photos.
 3. Share links.
 
-## Open questions
+## Decisions
 
-Each question lists the recommendation first.
-
-1. **House model editing.** Keep the model in git and change it through Claude, with no model
-   editor in the site. A model editor would be a large project of its own.
-2. **Recipient permissions.** Share-link recipients get read-only access for now. Letting a plumber
-   add photos or comments would be a later addition.
-3. **Neighbouring houses.** Model only this house, with the adjoining walls of the other two houses
-   drawn as plain blocks.
+1. **House model editing.** The model stays in git and is changed through Claude. The site has no
+   model editor.
+2. **Recipient permissions.** Share-link recipients get read-only access. Recipients will not add
+   photos or comments.
+3. **Scope.** Only the operator's house, nr 46, is modelled. The other two houses in the drawing
+   set are left out completely.
