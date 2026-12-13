@@ -11,7 +11,9 @@ from app.config import Settings
 from app.services.auth_service import AuthService
 from app.services.cas_image_service import CasImageService
 from app.services.health_service import HealthService
+from app.services.layer_service import LayerService
 from app.services.metrics_service import MetricsService
+from app.services.note_service import NoteService
 from app.services.oidc_client_service import OidcClientService
 from app.services.s3_service import S3Service
 from app.services.sse_connection_manager import SSEConnectionManager
@@ -108,6 +110,10 @@ class ServiceContainer(containers.DeclarativeContainer):
         cleanup_interval=config.provided.task_cleanup_interval_seconds,
     )
     register_for_background_startup(lambda c: c.task_service().startup())
+
+    # The owner's layers, and the notes pinned to the house in them
+    layer_service = providers.Factory(LayerService, db_session=db_session)
+    note_service = providers.Factory(NoteService, db_session=db_session)
 
 
 def start_background_services(container: Any) -> None:

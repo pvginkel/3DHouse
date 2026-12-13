@@ -27,7 +27,16 @@ def create_container() -> ServiceContainer:
 
 def register_blueprints(api_bp: Blueprint, app: Flask) -> None:
     """Register all app-specific blueprints on api_bp (under /api prefix)."""
-    pass
+    # api_bp is the process's one; a second app (the tests build several)
+    # finds it registered already, with these on it.
+    if api_bp._got_registered_once:
+        return
+
+    from app.api.layers import layers_bp
+    from app.api.notes import notes_bp
+
+    api_bp.register_blueprint(layers_bp)
+    api_bp.register_blueprint(notes_bp)
 
 
 def register_error_handlers(app: Flask) -> None:

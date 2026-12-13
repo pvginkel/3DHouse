@@ -144,6 +144,834 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "LayerListResponse.ce26938": {
+        "description": "Every layer, in its order.",
+        "properties": {
+          "layers": {
+            "description": "The layers, lowest order first",
+            "items": {
+              "$ref": "#/components/schemas/LayerListResponse.ce26938.LayerResponse"
+            },
+            "title": "Layers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "layers"
+        ],
+        "title": "LayerListResponse",
+        "type": "object"
+      },
+      "LayerListResponse.ce26938.LayerResponse": {
+        "description": "A layer, with how many notes deleting it would delete.",
+        "properties": {
+          "colour": {
+            "description": "The colour its notes are drawn in, #rrggbb in lowercase",
+            "title": "Colour",
+            "type": "string"
+          },
+          "id": {
+            "description": "The layer's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The layer's name",
+            "title": "Name",
+            "type": "string"
+          },
+          "note_count": {
+            "description": "How many notes the layer holds",
+            "title": "Note Count",
+            "type": "integer"
+          },
+          "sort_order": {
+            "description": "The layer's place in the list of layers, lowest first",
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colour",
+          "sort_order",
+          "note_count"
+        ],
+        "title": "LayerResponse",
+        "type": "object"
+      },
+      "LayerRequest.ce26938": {
+        "description": "A layer's name and colour, to make it or to change them.",
+        "properties": {
+          "colour": {
+            "description": "The colour its notes are drawn in, #rrggbb in lowercase",
+            "examples": [
+              "#d64545"
+            ],
+            "pattern": "^#[0-9a-f]{6}$",
+            "title": "Colour",
+            "type": "string"
+          },
+          "name": {
+            "description": "The layer's name; no two layers share one",
+            "examples": [
+              "Lekkage badkamer"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "colour"
+        ],
+        "title": "LayerRequest",
+        "type": "object"
+      },
+      "LayerResponse.ce26938": {
+        "description": "A layer, with how many notes deleting it would delete.",
+        "properties": {
+          "colour": {
+            "description": "The colour its notes are drawn in, #rrggbb in lowercase",
+            "title": "Colour",
+            "type": "string"
+          },
+          "id": {
+            "description": "The layer's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The layer's name",
+            "title": "Name",
+            "type": "string"
+          },
+          "note_count": {
+            "description": "How many notes the layer holds",
+            "title": "Note Count",
+            "type": "integer"
+          },
+          "sort_order": {
+            "description": "The layer's place in the list of layers, lowest first",
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colour",
+          "sort_order",
+          "note_count"
+        ],
+        "title": "LayerResponse",
+        "type": "object"
+      },
+      "NoteCreateRequest.76fe0ad": {
+        "description": "A note to place: a saved measurement when it has a measurement.",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.AnchorSchema",
+            "description": "Where the note is pinned"
+          },
+          "layer_id": {
+            "description": "The layer the note goes in",
+            "title": "Layer Id",
+            "type": "integer"
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.MeasurementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The far end, for a saved measurement"
+          },
+          "text": {
+            "default": "",
+            "description": "What the owner wrote; may be empty",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "description": "The note's heading",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.SavedViewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The saved view, if any"
+          }
+        },
+        "required": [
+          "layer_id",
+          "title",
+          "anchor"
+        ],
+        "title": "NoteCreateRequest",
+        "type": "object"
+      },
+      "NoteCreateRequest.76fe0ad.AnchorSchema": {
+        "description": "A spot on a face of a house.yaml element: where a note is pinned.\n\nIts shape is checked, never the house: an element the house does not hold\nis stored as it is, and the site shows the note as lost.",
+        "properties": {
+          "element": {
+            "description": "The id of the house.yaml element",
+            "examples": [
+              "keuken-raam"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Element",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.Side",
+            "description": "Which face: left or right of a wall's or an opening's from→to, a slab's or a roof's top or underside"
+          },
+          "x": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "side",
+          "x",
+          "y"
+        ],
+        "title": "AnchorSchema",
+        "type": "object"
+      },
+      "NoteCreateRequest.76fe0ad.MeasurementSchema": {
+        "description": "A saved ruler measurement: its far end; its near end is the note's anchor.",
+        "properties": {
+          "far_end": {
+            "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.AnchorSchema",
+            "description": "The measurement's far end"
+          }
+        },
+        "required": [
+          "far_end"
+        ],
+        "title": "MeasurementSchema",
+        "type": "object"
+      },
+      "NoteCreateRequest.76fe0ad.PointSchema": {
+        "description": "A point in plan centimetres, z up.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "PointSchema",
+        "type": "object"
+      },
+      "NoteCreateRequest.76fe0ad.SavedViewSchema": {
+        "description": "The camera as the owner saved it with a note.",
+        "properties": {
+          "eye": {
+            "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.PointSchema",
+            "description": "Where the camera stood"
+          },
+          "standing": {
+            "description": "Whether it stood inside the house looking around, or orbited it",
+            "title": "Standing",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad.PointSchema",
+            "description": "The point it looked at"
+          }
+        },
+        "required": [
+          "eye",
+          "target",
+          "standing"
+        ],
+        "title": "SavedViewSchema",
+        "type": "object"
+      },
+      "NoteCreateRequest.76fe0ad.Side": {
+        "description": "A kind of face an element of ``house.yaml`` has.\n\n``left`` and ``right`` are a wall's or an opening's faces, to either side\nof its ``from``→``to`` direction; ``top`` and ``underside`` a slab's or a\nroof's. Which kind of element takes which Side is the site's to hold: the\nbackend does not know the house.",
+        "enum": [
+          "left",
+          "right",
+          "top",
+          "underside"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
+      "NoteListResponse.76fe0ad": {
+        "description": "Every note, in the order they were placed.",
+        "properties": {
+          "notes": {
+            "description": "The notes, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/NoteListResponse.76fe0ad.NoteResponse"
+            },
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "notes"
+        ],
+        "title": "NoteListResponse",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.AnchorSchema": {
+        "description": "A spot on a face of a house.yaml element: where a note is pinned.\n\nIts shape is checked, never the house: an element the house does not hold\nis stored as it is, and the site shows the note as lost.",
+        "properties": {
+          "element": {
+            "description": "The id of the house.yaml element",
+            "examples": [
+              "keuken-raam"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Element",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/NoteListResponse.76fe0ad.Side",
+            "description": "Which face: left or right of a wall's or an opening's from→to, a slab's or a roof's top or underside"
+          },
+          "x": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "side",
+          "x",
+          "y"
+        ],
+        "title": "AnchorSchema",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.MeasurementSchema": {
+        "description": "A saved ruler measurement: its far end; its near end is the note's anchor.",
+        "properties": {
+          "far_end": {
+            "$ref": "#/components/schemas/NoteListResponse.76fe0ad.AnchorSchema",
+            "description": "The measurement's far end"
+          }
+        },
+        "required": [
+          "far_end"
+        ],
+        "title": "MeasurementSchema",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.NoteResponse": {
+        "description": "A note, with its anchor, its saved view and its measurement.",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/NoteListResponse.76fe0ad.AnchorSchema",
+            "description": "Where the note is pinned"
+          },
+          "id": {
+            "description": "The note's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "layer_id": {
+            "description": "The layer the note is in",
+            "title": "Layer Id",
+            "type": "integer"
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteListResponse.76fe0ad.MeasurementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The far end of a saved measurement, null for any other note"
+          },
+          "text": {
+            "description": "What the owner wrote; may be empty",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "description": "The note's heading",
+            "title": "Title",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteListResponse.76fe0ad.SavedViewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved view, null for none"
+          }
+        },
+        "required": [
+          "id",
+          "layer_id",
+          "title",
+          "text",
+          "anchor",
+          "view",
+          "measurement"
+        ],
+        "title": "NoteResponse",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.PointSchema": {
+        "description": "A point in plan centimetres, z up.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "PointSchema",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.SavedViewSchema": {
+        "description": "The camera as the owner saved it with a note.",
+        "properties": {
+          "eye": {
+            "$ref": "#/components/schemas/NoteListResponse.76fe0ad.PointSchema",
+            "description": "Where the camera stood"
+          },
+          "standing": {
+            "description": "Whether it stood inside the house looking around, or orbited it",
+            "title": "Standing",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoteListResponse.76fe0ad.PointSchema",
+            "description": "The point it looked at"
+          }
+        },
+        "required": [
+          "eye",
+          "target",
+          "standing"
+        ],
+        "title": "SavedViewSchema",
+        "type": "object"
+      },
+      "NoteListResponse.76fe0ad.Side": {
+        "description": "A kind of face an element of ``house.yaml`` has.\n\n``left`` and ``right`` are a wall's or an opening's faces, to either side\nof its ``from``→``to`` direction; ``top`` and ``underside`` a slab's or a\nroof's. Which kind of element takes which Side is the site's to hold: the\nbackend does not know the house.",
+        "enum": [
+          "left",
+          "right",
+          "top",
+          "underside"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
+      "NoteResponse.76fe0ad": {
+        "description": "A note, with its anchor, its saved view and its measurement.",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/NoteResponse.76fe0ad.AnchorSchema",
+            "description": "Where the note is pinned"
+          },
+          "id": {
+            "description": "The note's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "layer_id": {
+            "description": "The layer the note is in",
+            "title": "Layer Id",
+            "type": "integer"
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteResponse.76fe0ad.MeasurementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The far end of a saved measurement, null for any other note"
+          },
+          "text": {
+            "description": "What the owner wrote; may be empty",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "description": "The note's heading",
+            "title": "Title",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteResponse.76fe0ad.SavedViewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved view, null for none"
+          }
+        },
+        "required": [
+          "id",
+          "layer_id",
+          "title",
+          "text",
+          "anchor",
+          "view",
+          "measurement"
+        ],
+        "title": "NoteResponse",
+        "type": "object"
+      },
+      "NoteResponse.76fe0ad.AnchorSchema": {
+        "description": "A spot on a face of a house.yaml element: where a note is pinned.\n\nIts shape is checked, never the house: an element the house does not hold\nis stored as it is, and the site shows the note as lost.",
+        "properties": {
+          "element": {
+            "description": "The id of the house.yaml element",
+            "examples": [
+              "keuken-raam"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Element",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/NoteResponse.76fe0ad.Side",
+            "description": "Which face: left or right of a wall's or an opening's from→to, a slab's or a roof's top or underside"
+          },
+          "x": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "side",
+          "x",
+          "y"
+        ],
+        "title": "AnchorSchema",
+        "type": "object"
+      },
+      "NoteResponse.76fe0ad.MeasurementSchema": {
+        "description": "A saved ruler measurement: its far end; its near end is the note's anchor.",
+        "properties": {
+          "far_end": {
+            "$ref": "#/components/schemas/NoteResponse.76fe0ad.AnchorSchema",
+            "description": "The measurement's far end"
+          }
+        },
+        "required": [
+          "far_end"
+        ],
+        "title": "MeasurementSchema",
+        "type": "object"
+      },
+      "NoteResponse.76fe0ad.PointSchema": {
+        "description": "A point in plan centimetres, z up.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "PointSchema",
+        "type": "object"
+      },
+      "NoteResponse.76fe0ad.SavedViewSchema": {
+        "description": "The camera as the owner saved it with a note.",
+        "properties": {
+          "eye": {
+            "$ref": "#/components/schemas/NoteResponse.76fe0ad.PointSchema",
+            "description": "Where the camera stood"
+          },
+          "standing": {
+            "description": "Whether it stood inside the house looking around, or orbited it",
+            "title": "Standing",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoteResponse.76fe0ad.PointSchema",
+            "description": "The point it looked at"
+          }
+        },
+        "required": [
+          "eye",
+          "target",
+          "standing"
+        ],
+        "title": "SavedViewSchema",
+        "type": "object"
+      },
+      "NoteResponse.76fe0ad.Side": {
+        "description": "A kind of face an element of ``house.yaml`` has.\n\n``left`` and ``right`` are a wall's or an opening's faces, to either side\nof its ``from``→``to`` direction; ``top`` and ``underside`` a slab's or a\nroof's. Which kind of element takes which Side is the site's to hold: the\nbackend does not know the house.",
+        "enum": [
+          "left",
+          "right",
+          "top",
+          "underside"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
+      "NoteUpdateRequest.76fe0ad": {
+        "description": "A note as it is to be: every field the owner can change, all at once.\n\nA saved measurement's two ends, ``anchor`` and ``measurement.far_end``,\nare replaced together. ``measurement`` is set on a saved measurement and\nnull on any other note: an edit never makes a note one or unmakes it.",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.AnchorSchema",
+            "description": "Where the note is pinned"
+          },
+          "layer_id": {
+            "description": "The layer the note is in",
+            "title": "Layer Id",
+            "type": "integer"
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.MeasurementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The far end of a saved measurement, null for any other note"
+          },
+          "text": {
+            "description": "What the owner wrote; may be empty",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "description": "The note's heading",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.SavedViewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved view, null for none"
+          }
+        },
+        "required": [
+          "layer_id",
+          "title",
+          "text",
+          "anchor",
+          "view",
+          "measurement"
+        ],
+        "title": "NoteUpdateRequest",
+        "type": "object"
+      },
+      "NoteUpdateRequest.76fe0ad.AnchorSchema": {
+        "description": "A spot on a face of a house.yaml element: where a note is pinned.\n\nIts shape is checked, never the house: an element the house does not hold\nis stored as it is, and the site shows the note as lost.",
+        "properties": {
+          "element": {
+            "description": "The id of the house.yaml element",
+            "examples": [
+              "keuken-raam"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Element",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.Side",
+            "description": "Which face: left or right of a wall's or an opening's from→to, a slab's or a roof's top or underside"
+          },
+          "x": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "side",
+          "x",
+          "y"
+        ],
+        "title": "AnchorSchema",
+        "type": "object"
+      },
+      "NoteUpdateRequest.76fe0ad.MeasurementSchema": {
+        "description": "A saved ruler measurement: its far end; its near end is the note's anchor.",
+        "properties": {
+          "far_end": {
+            "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.AnchorSchema",
+            "description": "The measurement's far end"
+          }
+        },
+        "required": [
+          "far_end"
+        ],
+        "title": "MeasurementSchema",
+        "type": "object"
+      },
+      "NoteUpdateRequest.76fe0ad.PointSchema": {
+        "description": "A point in plan centimetres, z up.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "PointSchema",
+        "type": "object"
+      },
+      "NoteUpdateRequest.76fe0ad.SavedViewSchema": {
+        "description": "The camera as the owner saved it with a note.",
+        "properties": {
+          "eye": {
+            "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.PointSchema",
+            "description": "Where the camera stood"
+          },
+          "standing": {
+            "description": "Whether it stood inside the house looking around, or orbited it",
+            "title": "Standing",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad.PointSchema",
+            "description": "The point it looked at"
+          }
+        },
+        "required": [
+          "eye",
+          "target",
+          "standing"
+        ],
+        "title": "SavedViewSchema",
+        "type": "object"
+      },
+      "NoteUpdateRequest.76fe0ad.Side": {
+        "description": "A kind of face an element of ``house.yaml`` has.\n\n``left`` and ``right`` are a wall's or an opening's faces, to either side\nof its ``from``→``to`` direction; ``top`` and ``underside`` a slab's or a\nroof's. Which kind of element takes which Side is the site's to hold: the\nbackend does not know the house.",
+        "enum": [
+          "left",
+          "right",
+          "top",
+          "underside"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
       "ReadyzResponse.d817ae2": {
         "description": "Readiness response: the overall verdict and every check.",
         "properties": {
@@ -673,6 +1501,432 @@
         "responses": {},
         "summary": "Serve content from CAS storage with immutable caching.",
         "tags": []
+      }
+    },
+    "/api/layers": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_layers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerListResponse.ce26938"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Every layer in its order, with how many notes each holds.",
+        "tags": []
+      },
+      "post": {
+        "description": "",
+        "operationId": "post__api_layers",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayerRequest.ce26938"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerResponse.ce26938"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Make a layer, placed last: 409 when another layer has its name.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/layers/{layer_id}": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_layers_{layer_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "layer_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Delete a layer with every note in it.",
+        "tags": [],
+        "x-required-role": "admin"
+      },
+      "put": {
+        "description": "",
+        "operationId": "put__api_layers_{layer_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "layer_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayerRequest.ce26938"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerResponse.ce26938"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Rename and recolour a layer: 409 when another layer has the name.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/notes": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_notes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteListResponse.76fe0ad"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Every note of every layer, with its anchor, saved view and measurement.",
+        "tags": []
+      },
+      "post": {
+        "description": "",
+        "operationId": "post__api_notes",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteCreateRequest.76fe0ad"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteResponse.76fe0ad"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Place a note, or a saved measurement: 404 when its layer is gone.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/notes/{note_id}": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_notes_{note_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Delete a note with its measurement.",
+        "tags": [],
+        "x-required-role": "admin"
+      },
+      "put": {
+        "description": "404 when the note or its layer is gone; 409 when the far end is given to a note that is no saved measurement, or left out of one that is.",
+        "operationId": "put__api_notes_{note_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteUpdateRequest.76fe0ad"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteResponse.76fe0ad"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Replace a note's layer, words, anchor, saved view and far end.",
+        "tags": [],
+        "x-required-role": "admin"
       }
     },
     "/api/tasks/{task_id}": {

@@ -17,5 +17,14 @@ this file, after the imports: ``os.environ.setdefault("MY_SETTING", "value")``.
 Without one the suite passes where ``.env`` sets it, and fails in CI.
 """
 
+from typing import Any
+
+from app.config import Settings
+
 # Import all infrastructure fixtures
 from tests.conftest_infrastructure import *  # noqa: F403
+
+
+def sign_in(client: Any, settings: Settings, token: str) -> None:
+    """Hold the token as the browser does: in the access token cookie."""
+    client.set_cookie(settings.oidc_cookie_name, token)
