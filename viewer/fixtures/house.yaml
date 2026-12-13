@@ -1,0 +1,250 @@
+# Fixture house for developing the viewer while model/house.yaml does not exist yet.
+# Same format as docs/house-format.md. Not nr 46: a small invented two-storey house.
+#
+# Origin: the outer south-west corner of the house. x runs east, y runs north.
+# Exterior walls are drawn along their outer faces, counter-clockwise, so the
+# body lies on the left of from→to (`side: right`: the line is the right face).
+#
+# It exercises: a sunken room (zitkuil), doors, a 6-panel window, a straight
+# stair, a gable roof with a roof window, a second level, an L-shaped room
+# (overloop) and T-joins and corners of interior walls.
+
+name: Fixture house
+
+levels:
+  - id: bg
+    name: Begane grond
+    elevation: 0
+    height: 280
+  - id: v1
+    name: Verdieping
+    elevation: 280
+    height: 260
+
+walls:
+  # --- begane grond -------------------------------------------------------
+  - { id: bg-gevel-zuid, level: bg, from: [0, 0], to: [900, 0], thickness: 30, side: right, kind: exterior }
+  - { id: bg-gevel-oost, level: bg, from: [900, 0], to: [900, 700], thickness: 30, side: right, kind: exterior }
+  - { id: bg-gevel-noord, level: bg, from: [900, 700], to: [0, 700], thickness: 30, side: right, kind: exterior }
+  - { id: bg-gevel-west, level: bg, from: [0, 700], to: [0, 0], thickness: 30, side: right, kind: exterior }
+  - { id: bg-hal-wand, level: bg, from: [600, 30], to: [600, 670], thickness: 10 }
+  - { id: bg-toilet-wand, level: bg, from: [600, 400], to: [870, 400], thickness: 10 }
+  - { id: bg-keuken-oost, level: bg, from: [330, 670], to: [330, 450], thickness: 10 }
+  - { id: bg-keuken-zuid, level: bg, from: [330, 450], to: [30, 450], thickness: 10 }
+
+  # --- verdieping ---------------------------------------------------------
+  - { id: v1-gevel-zuid, level: v1, from: [0, 0], to: [900, 0], thickness: 30, side: right, kind: exterior }
+  - id: v1-gevel-oost
+    level: v1
+    from: [900, 0]
+    to: [900, 700]
+    thickness: 30
+    side: right
+    kind: exterior
+    top: [[0, 260], [350, 554], [700, 260]]   # gable, follows the roof underside
+  - { id: v1-gevel-noord, level: v1, from: [900, 700], to: [0, 700], thickness: 30, side: right, kind: exterior }
+  - id: v1-gevel-west
+    level: v1
+    from: [0, 700]
+    to: [0, 0]
+    thickness: 30
+    side: right
+    kind: exterior
+    top: [[0, 260], [350, 554], [700, 260]]
+  - { id: v1-wand-midden, level: v1, from: [600, 30], to: [600, 670], thickness: 10 }
+  - { id: v1-wand-slaapkamers, level: v1, from: [30, 350], to: [600, 350], thickness: 10 }
+  - { id: v1-badkamer-wand, level: v1, from: [600, 480], to: [870, 480], thickness: 10 }
+
+openings:
+  # --- begane grond -------------------------------------------------------
+  - id: voordeur
+    name: Voordeur
+    wall: bg-gevel-zuid
+    type: door
+    offset: 690
+    width: 100
+    sill: 0
+    height: 250
+    transom: 40
+    hinge: left
+  - id: woonkamer-raam
+    name: Woonkamerraam
+    wall: bg-gevel-zuid
+    type: window
+    offset: 80
+    width: 450
+    sill: 50
+    height: 180
+    panels: 6
+  - id: keuken-raam
+    name: Keukenraam
+    wall: bg-gevel-noord
+    type: window
+    offset: 620
+    width: 200
+    sill: 100
+    height: 110
+    panels: 3
+    split: [50, 100, 50]
+  - id: woonkamer-schuifpui
+    name: Schuifpui
+    wall: bg-gevel-noord
+    type: sliding-door
+    offset: 320
+    width: 220
+    sill: 0
+    height: 230
+    panels: 2
+  - id: zitkuil-raam
+    name: Zitkuilraam
+    wall: bg-gevel-west
+    type: window
+    offset: 480
+    width: 150
+    sill: 60
+    height: 150
+    panels: 2
+  - id: hal-deur
+    name: Deur hal-woonkamer
+    wall: bg-hal-wand
+    type: door
+    offset: 250
+    width: 83
+    sill: 0
+    height: 211
+  - id: toilet-deur
+    name: Toiletdeur
+    wall: bg-toilet-wand
+    type: door
+    offset: 30
+    width: 73
+    sill: 0
+    height: 211
+  - id: keuken-doorgang
+    name: Doorgang keuken
+    wall: bg-keuken-oost
+    type: opening
+    offset: 100
+    width: 90
+    sill: 0
+    height: 211
+
+  # --- verdieping ---------------------------------------------------------
+  - id: slaapkamer-1-raam
+    wall: v1-gevel-zuid
+    type: window
+    offset: 100
+    width: 300
+    sill: 90
+    height: 140
+    panels: 4
+  - id: slaapkamer-2-raam
+    wall: v1-gevel-noord
+    type: window
+    offset: 500
+    width: 300
+    sill: 90
+    height: 140
+    panels: 3
+  - id: badkamer-raam
+    wall: v1-gevel-oost
+    type: window
+    offset: 520
+    width: 100
+    sill: 140
+    height: 80
+  - id: zolder-raam
+    name: Zolderraam in de westgevel
+    wall: v1-gevel-west
+    type: window
+    offset: 310
+    width: 80
+    sill: 300
+    height: 90
+  - id: slaapkamer-1-deur
+    wall: v1-wand-midden
+    type: door
+    offset: 170
+    width: 83
+    sill: 0
+    height: 211
+  - id: slaapkamer-2-deur
+    wall: v1-wand-midden
+    type: door
+    offset: 380
+    width: 83
+    sill: 0
+    height: 211
+  - id: badkamer-deur
+    wall: v1-badkamer-wand
+    type: door
+    offset: 40
+    width: 73
+    sill: 0
+    height: 211
+  - id: dakraam-zuid
+    type: roof-window
+    roof: dak-zuid
+    at: [450, 180]
+    width: 78
+    length: 118
+
+slabs:
+  - id: bg-vloer
+    level: bg
+    kind: floor
+    outline: [[0, 0], [900, 0], [900, 700], [0, 700]]
+    holes:
+      - [[30, 30], [250, 30], [250, 250], [30, 250]]   # the zitkuil
+    top: 0
+    thickness: 40
+  - id: zitkuil-vloer
+    level: bg
+    kind: floor
+    outline: [[30, 30], [250, 30], [250, 250], [30, 250]]
+    top: -40
+    thickness: 20
+  - id: v1-vloer
+    level: v1
+    kind: floor
+    outline: [[0, 0], [900, 0], [900, 700], [0, 700]]
+    holes:
+      - [[785, 30], [870, 30], [870, 395], [785, 395]]   # stairwell
+    top: 0
+    thickness: 20
+  - id: v1-plafond
+    level: v1
+    kind: ceiling
+    outline: [[0, 0], [900, 0], [900, 700], [0, 700]]
+    top: 260
+    thickness: 15
+
+roofs:
+  # 40 degrees, ridge east-west at y = 350; 30 cm overhang all round.
+  - id: dak-zuid
+    outline: [[-30, -30, 548], [930, -30, 548], [930, 350, 867], [-30, 350, 867]]
+    thickness: 25
+  - id: dak-noord
+    outline: [[930, 730, 548], [-30, 730, 548], [-30, 350, 867], [930, 350, 867]]
+    thickness: 25
+
+stairs:
+  - id: trap-hal
+    name: Trap hal-overloop
+    path: [[828, 65], [828, 380]]
+    width: 80
+    bottom: 0
+    top: 280
+    steps: 16
+
+rooms:
+  - { id: woonkamer, name: Woonkamer, level: bg, outline: [[250, 30], [595, 30], [595, 670], [335, 670], [335, 445], [30, 445], [30, 250], [250, 250]], floor: 0, ceiling: 260 }
+  - { id: zitkuil, name: Zitkuil, level: bg, outline: [[30, 30], [250, 30], [250, 250], [30, 250]], floor: -40, ceiling: 260 }
+  - { id: keuken, name: Keuken, level: bg, outline: [[30, 455], [325, 455], [325, 670], [30, 670]], floor: 0, ceiling: 260 }
+  - { id: hal, name: Hal, level: bg, outline: [[605, 30], [870, 30], [870, 395], [605, 395]], floor: 0, ceiling: 260 }
+  - { id: toilet, name: Toilet, level: bg, outline: [[605, 405], [870, 405], [870, 670], [605, 670]], floor: 0, ceiling: 260 }
+  - { id: slaapkamer-1, name: Slaapkamer 1, level: v1, outline: [[30, 30], [595, 30], [595, 345], [30, 345]], floor: 0, ceiling: 245 }
+  - { id: slaapkamer-2, name: Slaapkamer 2, level: v1, outline: [[30, 355], [595, 355], [595, 670], [30, 670]], floor: 0, ceiling: 245 }
+  - { id: overloop, name: Overloop, level: v1, outline: [[605, 30], [785, 30], [785, 395], [870, 395], [870, 475], [605, 475]], floor: 0, ceiling: 245 }
+  - { id: badkamer, name: Badkamer, level: v1, outline: [[605, 485], [870, 485], [870, 670], [605, 670]], floor: 0, ceiling: 245 }
+  - { id: terras, name: Terras, level: bg, outline: [[0, -350], [560, -350], [560, 0], [0, 0]], floor: 0, ceiling: 250, outdoor: true }

@@ -1,0 +1,166 @@
+:root {
+  color-scheme: light;
+  --ink: #23272e;
+  --muted: #5d6673;
+  --panel: rgba(255, 255, 255, 0.86);
+  --line: rgba(35, 39, 46, 0.14);
+  --accent: #2b7bb0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f2f1ed;
+  overscroll-behavior: none;
+}
+
+#viewer {
+  position: fixed;
+  inset: 0;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.toolbar {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.toolbar > * {
+  pointer-events: auto;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  backdrop-filter: blur(6px);
+  color: var(--ink);
+  font: inherit;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.toolbar .home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.toolbar .home:hover,
+.toolbar .rooms:hover {
+  border-color: rgba(35, 39, 46, 0.3);
+}
+
+.toolbar .rooms {
+  padding: 0 8px;
+  max-width: 220px;
+  cursor: pointer;
+}
+
+.toolbar .ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+
+.toolbar .ghost input {
+  width: 120px;
+  accent-color: var(--accent);
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.banner {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 50px);
+  left: max(10px, env(safe-area-inset-left));
+  max-width: min(560px, calc(100% - 20px));
+  border-radius: 8px;
+  font-size: 12.5px;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.banner.error {
+  background: #fbe9e7;
+  border: 1px solid #e0a49a;
+  color: #7a2418;
+}
+
+.banner.warn {
+  background: #fdf6e3;
+  border: 1px solid #e2cf96;
+  color: #6b5413;
+}
+
+.banner .head {
+  padding: 7px 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.banner ul {
+  display: none;
+  margin: 0;
+  padding: 0 10px 8px 26px;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.banner.open ul,
+.banner.error ul {
+  display: block;
+}
+
+@media (max-width: 560px) {
+  .toolbar .home span {
+    display: none;
+  }
+  .toolbar .rooms {
+    flex: 1;
+    max-width: none;
+  }
+  .toolbar .ghost {
+    flex-basis: 100%;
+    order: 3;
+    max-width: 260px;
+  }
+  .toolbar .ghost input {
+    flex: 1;
+  }
+}

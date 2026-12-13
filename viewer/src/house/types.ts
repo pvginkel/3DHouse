@@ -1,0 +1,137 @@
+/**
+ * The house file, as described in docs/house-format.md. These are the raw shapes
+ * as they appear in YAML; `parse.ts` validates them and fills in defaults.
+ */
+
+export type Vec2 = [number, number];
+export type Vec3 = [number, number, number];
+
+export interface UnderlayPoint {
+  px: Vec2;
+  at: Vec2;
+}
+
+export interface Level {
+  id: string;
+  name: string;
+  /** Absolute z of the finished floor. */
+  elevation: number;
+  /** Default wall height, from this floor to the next finished floor. */
+  height: number;
+  underlay?: { image: string; points: UnderlayPoint[] };
+}
+
+export type WallSide = 'center' | 'left' | 'right';
+export type WallKind = 'exterior' | 'interior' | 'parapet';
+
+export interface Wall {
+  id: string;
+  name?: string;
+  level: string;
+  from: Vec2;
+  to: Vec2;
+  thickness: number;
+  side: WallSide;
+  /** Bottom, relative to the level. */
+  base: number;
+  /** Height above `base`, when the top is flat. */
+  height: number;
+  /** Top edge as [distance along the wall, height above `base`] pairs. */
+  top?: Vec2[];
+  kind: WallKind;
+  note?: string;
+}
+
+export type WallOpeningType = 'window' | 'door' | 'sliding-door' | 'garage-door' | 'opening';
+
+export interface WallOpening {
+  id: string;
+  name?: string;
+  type: WallOpeningType;
+  wall: string;
+  offset: number;
+  width: number;
+  sill: number;
+  height: number;
+  panels: number;
+  split?: number[];
+  transom?: number;
+  hinge?: 'left' | 'right';
+  note?: string;
+}
+
+export interface RoofOpening {
+  id: string;
+  name?: string;
+  type: 'roof-window';
+  roof: string;
+  at: Vec2;
+  width: number;
+  length: number;
+  panels: number;
+  note?: string;
+}
+
+export type Opening = WallOpening | RoofOpening;
+
+export type SlabKind = 'floor' | 'ceiling' | 'terrace' | 'roof';
+
+export interface Slab {
+  id: string;
+  name?: string;
+  level: string;
+  kind: SlabKind;
+  outline: Vec2[];
+  holes: Vec2[][];
+  /** z of the top face, relative to the level. */
+  top: number;
+  thickness: number;
+}
+
+export interface Roof {
+  id: string;
+  name?: string;
+  /** Outer (top) surface, absolute z. */
+  outline: Vec3[];
+  thickness: number;
+}
+
+export interface Stair {
+  id: string;
+  name?: string;
+  path: Vec2[];
+  width: number;
+  /** Absolute z of the floor at the foot. */
+  bottom: number;
+  /** Absolute z of the floor at the head. */
+  top: number;
+  steps: number;
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  level: string;
+  outline: Vec2[];
+  /** Floor, relative to the level. */
+  floor: number;
+  /** Ceiling height above the level's elevation. */
+  ceiling: number;
+  /** A terrace or the plaats: no ceiling, not a room the camera is "inside". */
+  outdoor: boolean;
+}
+
+export interface House {
+  name: string;
+  levels: Level[];
+  walls: Wall[];
+  openings: Opening[];
+  slabs: Slab[];
+  roofs: Roof[];
+  stairs: Stair[];
+  rooms: Room[];
+}
+
+export function isRoofOpening(o: Opening): o is RoofOpening {
+  return o.type === 'roof-window';
+}
