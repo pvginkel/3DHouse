@@ -1,9 +1,9 @@
 /**
  * The notes panel beside the house: the owner's layers, notes placed by a click
  * or a tap on the house, opened from their tags and flown to from the panel,
- * their saved views, their photos, and the alert of a note whose anchor went
- * away; on a desktop and on an emulated phone, where the panel is a drawer at
- * the bottom. Input is real, the mouse and the touchscreen on the canvas. The
+ * their saved views, their photos, the ruler's measurements saved as notes, and
+ * the alert of a note whose anchor went away; on a desktop and on an emulated
+ * phone, where the panel is a drawer at the bottom. Input is real, the mouse and the touchscreen on the canvas. The
  * spec reads what the house shows from the `house.notes`, `notes.place` and
  * `house.view` test events, and what is stored from the owner's own API. The
  * rooms it stands in are picked by rule from model/house.yaml as written. Every
@@ -24,7 +24,9 @@ import { makeUnique, waitForListLoading, waitForUiState, waitTestEvent } from '.
 import { getTestEventBuffer } from '../support/helpers/test-events'
 
 interface HouseFile {
+  levels: { id: string; elevation: number }[]
   rooms: { id: string; name?: string; level: string; outdoor?: boolean; outline: [number, number][] }[]
+  stairs: { id: string; path: [number, number][]; bottom: number }[]
 }
 
 const housePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../model/house.yaml')
@@ -49,6 +51,23 @@ const room =
 const otherRoom = house.rooms
   .filter((r) => r.level === room.level && !r.outdoor && r !== room)
   .sort((a, b) => bboxArea(b) - bboxArea(a))[0]
+
+/** The room a stair rises from: on the level at its foot, holding its path's first point. Standing in it, the stair is beside the camera. */
+const stairRoom = (() => {
+  const stair = house.stairs[0]
+  const level = house.levels.find((l) => l.elevation === stair.bottom)!
+  return house.rooms.find((r) => r.level === level.id && !r.outdoor && inRing(stair.path[0], r.outline))!
+})()
+
+function inRing(p: [number, number], ring: [number, number][]): boolean {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]
+    const [xj, yj] = ring[j]
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
 
 function bboxArea(r: HouseFile['rooms'][number]): number {
   const xs = r.outline.map((p) => p[0])
@@ -156,6 +175,12 @@ interface Placed {
   anchor: Anchor | null
   point?: Vec3
   reason?: string
+}
+
+/** The ruler's measurement: each end pinned, its anchor and point, or why not; and the note measured again. */
+interface Measured {
+  pins: Placed[]
+  note: number | null
 }
 
 async function uiState<T>(page: Page, scope: string, match: (m: T) => boolean = () => true, timeout = 15_000): Promise<T> {
@@ -517,6 +542,175 @@ test.describe('Notes panel', () => {
     await onHouse(page, (n) => n.tags[kept.id] === layer.colour && !n.lost.includes(String(kept.id)))
     await expect(card(page, kept.title).getByTestId('notes.note.lost')).toHaveCount(0)
     expect(await storedNote(page, kept.id)).toMatchObject({ layer_id: layer.id, title: kept.title, text: kept.text, view, anchor: placed.anchor })
+
+    // Deleted from the alert.
+    await card(page, dropped.title).getByTestId('notes.note.lost').getByRole('button', { name: 'Delete' }).click()
+    await page.getByTestId('notes.note.delete-confirm').getByRole('button', { name: 'Delete' }).click()
+    await expect(card(page, dropped.title)).toHaveCount(0)
+    expect(await storedNote(page, dropped.id)).toBeUndefined()
+  })
+})
+
+/**
+ * Measures with the ruler by two clicks on the house, at fractions of the
+ * canvas's width and height: each end as the panel was told it, once both are picked.
+ */
+async function measure(page: Page, ends: [number, number][]): Promise<Measured> {
+  const box = (await canvas(page).boundingBox())!
+  freshEvents(page)
+  for (const [fx, fy] of ends) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy)
+    // Not so soon after that the two make a double click.
+    await page.waitForTimeout(400)
+  }
+  return uiState<Measured>(page, 'notes.measure')
+}
+
+/** The distance between the measured ends, as the panel and the house show it. */
+function shownLength(m: Measured): string {
+  const [a, b] = m.pins.map((p) => p.point!)
+  return `≈ ${Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))} cm`
+}
+
+test.describe('Saved measurements', () => {
+  test.beforeEach(async ({ page, auth }) => {
+    await auth.createSession({ name: 'The Owner', roles: ['admin'] })
+    await clearLayers(page)
+  })
+
+  test("saves the ruler's measurement into a layer, shows it after a reload with its length, opens it from the house and hides it with its layer", async ({ page }) => {
+    const layer = await makeLayer(page, '#2d9cdb')
+    await openHome(page)
+    await enterRoom(page, room.id)
+    await page.getByRole('button', { name: 'Ruler' }).click()
+    // The middle of the house in the room and a spot left of it: each end pinned as a note is.
+    const m = await measure(page, [
+      [0.5, 0.5],
+      [0.3, 0.55],
+    ])
+    m.pins.forEach((p, i) => expect(p.anchor, `end ${i + 1} is pinned (${p.reason})`).not.toBeNull())
+    const bar = panel(page).getByTestId('notes.measure')
+    await expect(bar).toContainText(`The ruler shows ${shownLength(m)}`)
+
+    await bar.getByRole('button', { name: 'Save measurement' }).click()
+    await expect(page.getByRole('button', { name: 'Ruler' })).toHaveAttribute('aria-pressed', 'false')
+    const form = panel(page).getByTestId('notes.note.new')
+    await expect(panel(page).getByRole('heading', { name: /^New measurement, ≈ \d+ cm$/ })).toBeVisible()
+    const title = makeUnique('Wand')
+    await form.getByLabel('Layer').selectOption(String(layer.id))
+    await form.getByLabel('Title').fill(title)
+    await form.getByRole('button', { name: 'Save note' }).click()
+    await expect(card(page, title)).toHaveAttribute('data-open', 'true')
+    const note = (await storedNotes(page)).find((n) => n.title === title)!
+    expect(note).toMatchObject({ layer_id: layer.id, anchor: m.pins[0].anchor, measurement: { far_end: m.pins[1].anchor }, view: null })
+    await onHouse(page, (n) => n.tags[note.id] === layer.colour)
+
+    // After a reload it is on the house in its layer's colour, and listed with its length on the house as it now is.
+    await page.reload()
+    await waitForUiState(page, 'house.viewer', 'ready', 60_000)
+    await onHouse(page, (n) => n.tags[note.id] === layer.colour && !n.lost.includes(String(note.id)))
+    const length = card(page, title).getByTestId('notes.note.length')
+    await expect(length).toHaveText(/^≈ \d+ cm$/)
+    expect(Math.abs(Number(/\d+/.exec((await length.textContent())!)![0]) - Number(/\d+/.exec(shownLength(m))![0]))).toBeLessThanOrEqual(1)
+
+    // Opened in the panel, the house flies to it, both ends in sight, its label in the middle;
+    // closed, a click on its label opens it again.
+    const [a, b] = m.pins.map((p) => p.point!)
+    const middle: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
+    freshEvents(page)
+    await card(page, title).getByRole('button', { name: title }).click()
+    await settled(page, (v) => v.room === null && near(v.target, middle, 2))
+    await onHouse(page, (n) => n.open === String(note.id))
+    await card(page, title).getByRole('button', { name: title }).click()
+    await expect(card(page, title)).toHaveAttribute('data-open', 'false')
+    await page.mouse.click(...(await centre(canvas(page))))
+    await expect(card(page, title)).toHaveAttribute('data-open', 'true')
+
+    // Hidden with its layer, shown again with it.
+    const row = panel(page).getByTestId('notes.layer').filter({ hasText: layer.name })
+    freshEvents(page)
+    await row.getByRole('checkbox', { name: `Show ${layer.name}` }).uncheck()
+    await onHouse(page, (n) => !(String(note.id) in n.tags))
+    await expect(card(page, title)).toHaveCount(0)
+    freshEvents(page)
+    await row.getByRole('checkbox', { name: `Show ${layer.name}` }).check()
+    await onHouse(page, (n) => n.tags[note.id] === layer.colour)
+    await expect(card(page, title)).toBeVisible()
+  })
+
+  test('does not save a measurement with an end on what takes no note, and says which end and why', async ({ page }) => {
+    await makeLayer(page, '#eb5757')
+    await openHome(page)
+    // Standing where the stair rises, its side fills the left of the view.
+    await enterRoom(page, stairRoom.id)
+    await page.getByRole('button', { name: 'Ruler' }).click()
+    const m = await measure(page, [
+      [0.12, 0.5],
+      [0.5, 0.5],
+    ])
+    expect(m.pins[0]).toEqual({ anchor: null, reason: 'stair' })
+    const bar = panel(page).getByTestId('notes.measure')
+    await bar.getByRole('button', { name: 'Save measurement' }).click()
+    await expect(bar.getByRole('status')).toHaveText('Not saved. The first end: A stair takes no note.')
+    await expect(panel(page).getByTestId('notes.note.new')).toHaveCount(0)
+    expect(await storedNotes(page)).toEqual([])
+  })
+
+  test('shows the alert for a measurement an end of which went away, from which it is measured again or deleted', async ({ page }) => {
+    const layer = await makeLayer(page, '#27ae60')
+    const gone = makeUnique('weg')
+    expect(elementIds.has(gone)).toBe(false)
+    const view = { eye: { x: 0, y: 0, z: 900 }, target: { x: 600, y: 600, z: 0 }, standing: false }
+    // Its near end where a note in the room would be, its far end on an element the house lacks.
+    await openHome(page)
+    await enterRoom(page, room.id)
+    await panel(page).getByRole('button', { name: 'Place a note' }).click()
+    const placed = await tapHouse(page, false)
+    expect(placed.anchor).not.toBeNull()
+    await panel(page).getByTestId('notes.note.new').getByRole('button', { name: 'Cancel' }).click()
+    const make = async (title: string) => {
+      const response = await page.request.post('/api/notes', {
+        data: { layer_id: layer.id, title, text: 'Tot de oude deur', anchor: placed.anchor, view, measurement: { far_end: { element: gone, side: 'left', x: 40, y: 120 } } },
+      })
+      expect(response.status()).toBe(201)
+      return (await response.json()) as Note
+    }
+    const kept = await make(makeUnique('Gang'))
+    const dropped = await make(makeUnique('Oude gang'))
+    await page.reload()
+    await waitForUiState(page, 'house.viewer', 'ready', 60_000)
+
+    await onHouse(page, (n) => n.lost.includes(String(kept.id)) && n.lost.includes(String(dropped.id)))
+    for (const note of [kept, dropped]) {
+      const alert = card(page, note.title).getByTestId('notes.note.lost')
+      await expect(alert).toContainText('Its anchor went away')
+      await expect(alert.getByRole('button', { name: 'Measure again' })).toBeVisible()
+      await expect(alert.getByRole('button', { name: 'Place again' })).toHaveCount(0)
+      await expect(card(page, note.title).getByTestId('notes.note.length')).toHaveCount(0)
+    }
+
+    // Measured again, both its ends are replaced and the rest of the note stays.
+    await enterRoom(page, room.id)
+    await card(page, kept.title).getByTestId('notes.note.lost').getByRole('button', { name: 'Measure again' }).click()
+    await expect(panel(page).getByTestId('notes.measuring')).toHaveText('Measure it again: pick its two ends on the house')
+    const m = await measure(page, [
+      [0.5, 0.5],
+      [0.3, 0.55],
+    ])
+    expect(m.note).toBe(kept.id)
+    m.pins.forEach((p, i) => expect(p.anchor, `end ${i + 1} is pinned (${p.reason})`).not.toBeNull())
+    await onHouse(page, (n) => n.tags[kept.id] === layer.colour && !n.lost.includes(String(kept.id)))
+    await expect(card(page, kept.title).getByTestId('notes.note.lost')).toHaveCount(0)
+    await expect(panel(page).getByTestId('notes.measuring')).toHaveCount(0)
+    expect(await storedNote(page, kept.id)).toMatchObject({
+      layer_id: layer.id,
+      title: kept.title,
+      text: kept.text,
+      view,
+      anchor: m.pins[0].anchor,
+      measurement: { far_end: m.pins[1].anchor },
+    })
+    await expect(card(page, kept.title).getByTestId('notes.note.length')).toHaveText(/^≈ \d+ cm$/)
 
     // Deleted from the alert.
     await card(page, dropped.title).getByTestId('notes.note.lost').getByRole('button', { name: 'Delete' }).click()

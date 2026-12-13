@@ -35,6 +35,11 @@ export function noteBody(note: Note): NoteUpdateRequest_76fe0ad {
   return { layer_id, title, text, anchor, view, measurement }
 }
 
+/** A length as the viewer shows one: approximate, in whole centimetres. */
+export function approx(cm: number): string {
+  return `≈ ${Math.round(cm)} cm`
+}
+
 /** "1 note", "2 notes". */
 export function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`

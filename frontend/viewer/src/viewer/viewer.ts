@@ -24,7 +24,7 @@ import { HouseModel } from './model';
 import { Navigator, type NavMode, type Pose, type Projection } from './navigator';
 import { Notes, type NoteTag } from './notes';
 import { Overlay, escapeHtml } from './overlay';
-import { Ruler } from './ruler';
+import { Ruler, type Snap } from './ruler';
 import { buildSection, disposeGroup } from './section';
 import { Underlays, type AssetUrl } from './underlays';
 import { EYE_HEIGHT, Walker } from './walk';
@@ -102,6 +102,16 @@ export interface CameraInfo {
 /** What a tap places: the anchor of the face under it, or why there is none. */
 export type PlaceResult = { anchor: Anchor; point: Vec3 } | { anchor: null; reason: NoAnchorReason; message: string };
 
+/**
+ * The ruler's measurement: its two ends, plan cm, each pinned as a note is, to the
+ * anchor of a face it lies on, or not, and why.
+ */
+export interface Measurement {
+  a: Vec3;
+  b: Vec3;
+  pins: [PlaceResult, PlaceResult];
+}
+
 /** A camera to come back to: eye and target in plan cm, z up; standing in a room or orbiting. */
 export interface SavedView {
   eye: Vec3;
@@ -120,6 +130,8 @@ export interface ViewerEvents {
   camerachange: CameraInfo;
   /** A tap in placing mode. */
   place: PlaceResult;
+  /** The ruler shows a measurement, both ends picked; null once it goes (a new first end, the ruler off). */
+  measure: Measurement | null;
   /** A note's tag was clicked or tapped: its id. */
   noteclick: string;
   /** The notes were resolved on the house (setNotes, setHouse): the ids of the lost ones. */
@@ -156,6 +168,8 @@ export interface Viewer {
   setRuler(on: boolean): void;
   /** Shows a ruler measurement between two world points (ruler mode turns on). */
   measure(a: Vec3, b: Vec3): void;
+  /** The measurement the ruler shows, or null. */
+  measurement(): Measurement | null;
   /**
    * Placing mode: a tap or click gives the `place` event, the anchor of the face under
    * it, instead of walking, measuring or showing dimensions. Esc ends it.
@@ -163,7 +177,10 @@ export interface Viewer {
   setPlacing(on: boolean): void;
   /** What a tap at a canvas position (CSS px) would place. */
   anchorAt(x: number, y: number): PlaceResult;
-  /** The page's notes, drawn as tags; those whose anchor is lost draw none. */
+  /**
+   * The page's notes, drawn as tags, and its saved measurements, drawn between their
+   * ends as the ruler draws; those whose anchor is lost, or either end, draw nothing.
+   */
   setNotes(notes: NoteTag[]): void;
   /** Ids of the notes whose anchor the current house does not resolve. */
   lostNotes(): string[];
@@ -180,6 +197,8 @@ export interface Viewer {
   flyToView(view: SavedView, opts?: { animate?: boolean }): void;
   /** Flies to a view of an anchor's spot, from in front of its face; false when lost. */
   flyToAnchor(anchor: Anchor, opts?: { animate?: boolean }): boolean;
+  /** Flies to a view of a saved measurement, both ends in sight; false when either is lost. */
+  flyToMeasurement(near: Anchor, far: Anchor, opts?: { animate?: boolean }): boolean;
   setUnderlays(u: { floor?: boolean; elevation?: boolean; floorOpacity?: number; elevationOpacity?: number }): void;
   setGhostStrength(s: number): void;
   ghostStrength(): number;
@@ -306,7 +325,12 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     },
   };
   const dims = new Dimensions(ctx);
-  const ruler = new Ruler(ctx);
+  let measured: Measurement | null = null;
+  const ruler = new Ruler(ctx, () => {
+    const ends = ruler.ends();
+    measured = ends && { a: vec(ends[0].point), b: vec(ends[1].point), pins: [pin(ends[0]), pin(ends[1])] };
+    emit('measure', measured);
+  });
   const walker = new Walker(ctx, { moved: () => trackRoom(), enabled: () => nav.mode === 'look' && !ruler.active });
   const underlays = new Underlays(ctx, options.assetUrl);
   underlays.rebuild(house);
@@ -444,6 +468,16 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     const d = raycaster.ray.direction;
     const a = notes.anchors.fromHit(v.built.id, [p.x, p.y, p.z], [n.x, n.y, n.z], [d.x, d.y, d.z]);
     return typeof a === 'string' ? none(a) : { anchor: a, point: [p.x, p.y, p.z] };
+  }
+
+  /** A ruler end pinned as a note is: on a surface by the face hit, on a corner or an edge to a face it lies on. */
+  function pin(s: Snap): PlaceResult {
+    const p = vec(s.point);
+    const a =
+      s.element !== null && s.normal
+        ? notes.anchors.fromHit(s.element, p, vec(s.normal), vec(s.dir))
+        : notes.anchors.fromPoint(p, vec(s.dir), s.element);
+    return typeof a === 'string' ? { anchor: null, reason: a, message: NO_ANCHOR[a] } : { anchor: a, point: p };
   }
 
   function setPlacing(on: boolean): void {
@@ -1008,6 +1042,25 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     return true;
   }
 
+  function flyToMeasurement(near: Anchor, far: Anchor, opts: { animate?: boolean } = {}): boolean {
+    const a = notes.anchors.resolve(near);
+    const b = notes.anchors.resolve(far);
+    if (!a || !b) return false;
+    const pa = toWorld(...a.point);
+    const pb = toWorld(...b.point);
+    const mid = pa.clone().add(pb).multiplyScalar(0.5);
+    // From where both faces are seen; ends on opposite faces (floor and ceiling), from the camera's side.
+    const w = new THREE.Vector3(...a.normal).add(new THREE.Vector3(...b.normal));
+    if (w.lengthSq() < 0.25) w.set(nav.position.x - mid.x, nav.position.y - mid.y, 0);
+    if (w.lengthSq() < 1e-6) w.copy(dirFrom(HOME_AZIMUTH, 0));
+    w.normalize();
+    if (Math.abs(w.z) < 0.9) w.setZ(w.z + 0.3).normalize();
+    const fit = (0.65 * pa.distanceTo(pb)) / Math.tan(THREE.MathUtils.degToRad(OVERVIEW_FOV) / 2);
+    const eye = mid.clone().addScaledVector(w, Math.max(SPOT_DISTANCE, fit));
+    flyTo({ position: eye, target: mid, fov: OVERVIEW_FOV }, 'orbit', null, opts.animate !== false);
+    return true;
+  }
+
   function cameraInfo(): CameraInfo {
     const p = nav.position;
     const t = nav.target;
@@ -1200,6 +1253,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
       ruler.set(toWorld(...a), toWorld(...b));
       stateChanged();
     },
+    measurement: () => measured,
     setPlacing,
     anchorAt,
     setNotes(list: NoteTag[]) {
@@ -1212,6 +1266,7 @@ export function createViewer(container: HTMLElement, initial: House, options: Vi
     currentView,
     flyToView,
     flyToAnchor,
+    flyToMeasurement,
     setUnderlays(u) {
       if (u.floor !== undefined || u.floorOpacity !== undefined) underlays.setFloor(u.floor ?? underlays.floorOn, u.floorOpacity);
       if (u.elevation !== undefined || u.elevationOpacity !== undefined) underlays.setElevation(u.elevation ?? underlays.elevationOn, u.elevationOpacity);
@@ -1326,6 +1381,10 @@ function disposeGround(m: THREE.Mesh): void {
   const mat = m.material as THREE.MeshBasicMaterial;
   mat.alphaMap?.dispose();
   mat.dispose();
+}
+
+function vec(v: THREE.Vector3): Vec3 {
+  return [v.x, v.y, v.z];
 }
 
 function centroid(r: Vec2[]): Vec2 {

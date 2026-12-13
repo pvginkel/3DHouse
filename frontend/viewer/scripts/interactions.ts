@@ -1099,6 +1099,153 @@ const tests: Record<string, () => Promise<void>> = {
     }
   },
 
+  async 'measure-pin'() {
+    const c = await open({ ui: true, view: `plan-${L0}` });
+    const { page } = c;
+    try {
+      await page.evaluate(() => {
+        const w = window as Any;
+        w.__measures = [];
+        window.__viewer!.viewer.on('measure', (m) => w.__measures.push(m));
+      });
+      await page.click('.tb-btn.ruler');
+      await until(page, 'ruler on', () => window.__viewer!.viewer.state().ruler, null);
+      // Two corners of the stand-in room, at its floor: each pinned to a face it lies on.
+      const ring: number[][] = yRoom(ROOM).outline;
+      const z = yRoom(ROOM).floor ?? 0;
+      const cx = ring.reduce((acc, p) => acc + p[0], 0) / ring.length;
+      const cy = ring.reduce((acc, p) => acc + p[1], 0) / ring.length;
+      for (const p of [ring[0], ring[1]]) {
+        const l = Math.hypot(cx - p[0], cy - p[1]);
+        const s = await page.evaluate((q) => window.__viewer!.viewer.toScreen(q as V3), [p[0] + ((cx - p[0]) / l) * 8, p[1] + ((cy - p[1]) / l) * 8, z]);
+        check(s, 'corner off screen');
+        const [x, y] = await toPage(page, s);
+        await page.mouse.move(x, y);
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(400);
+      }
+      await until(page, 'a measure event', () => (window as Any).__measures.at(-1)?.pins, null);
+      const m = await page.evaluate(() => {
+        const v = window.__viewer!.viewer;
+        const got = v.measurement()!;
+        return { got, event: (window as Any).__measures.at(-1), at: got.pins.map((p) => (p.anchor ? v.anchorPoint(p.anchor) : null)) };
+      });
+      check(JSON.stringify(m.got) === JSON.stringify(m.event), 'measurement() is not what the measure event said');
+      for (const [i, end] of [m.got.a, m.got.b].entries()) {
+        const pinned = m.got.pins[i];
+        check(pinned.anchor, `end ${i + 1} at ${end.map((v) => v.toFixed(1))} pinned to nothing (${(pinned as Any).reason})`);
+        check(m.at[i] && Math.hypot(...[0, 1, 2].map((k) => m.at[i]![k] - end[k])) < 0.5, `end ${i + 1} is pinned at ${m.at[i]}, not at ${end}`);
+      }
+      // A third pick starts a new measurement: the old one goes.
+      const [x0, y0] = await toPage(page, (await page.evaluate((q) => window.__viewer!.viewer.toScreen(q as V3), [cx, cy, z]))!);
+      await page.mouse.click(x0, y0);
+      await until(page, 'the measurement gone', () => (window as Any).__measures.at(-1) === null && window.__viewer!.viewer.measurement() === null, null);
+
+      // An end on a stair's tread pins to nothing, and says so: from above the tread, close,
+      // the ruler started again.
+      await page.click('.tb-btn.ruler');
+      await page.click('.tb-btn.ruler');
+      const tread = await page.evaluate(() => {
+        const v = window.__viewer!.viewer as Any;
+        const { built, nav } = v.__internals();
+        const e = built.elements.find((x: Any) => x.stair);
+        const [p0, p1] = e.stair.path;
+        const at = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, e.stair.bottom];
+        nav.setPose({ position: nav.position.clone().set(at[0] - 60, at[1] - 60, at[2] + 320), target: nav.position.clone().set(at[0], at[1], at[2]), fov: 40 }, 'orbit');
+        return { id: e.id as string };
+      });
+      await idle(page);
+      // On a grid over the view, clear of the toolbar and the inset: a tread the ruler takes
+      // as its surface, and a wall or a slab beside it.
+      const spots = await page.evaluate(({ id }) => {
+        const v = window.__viewer!.viewer as Any;
+        const { ruler, built } = v.__internals();
+        const kind = new Map(built.elements.map((e: Any) => [e.id, e.kind]));
+        let tread: [number, number] | null = null;
+        let other: [number, number] | null = null;
+        for (let j = 0; j < 40; j++)
+          for (let i = 0; i < 40; i++) {
+            const at: [number, number] = [innerWidth * (0.2 + (0.5 * (i + 0.5)) / 40), innerHeight * (0.2 + (0.5 * (j + 0.5)) / 40)];
+            const s = ruler.snap(at[0], at[1]);
+            if (s?.kind !== 'surface') continue;
+            if (s.element === id) tread ??= at;
+            else if (['wall', 'slab'].includes(kind.get(s.element) as string)) other ??= at;
+          }
+        return { tread, other };
+      }, tread);
+      check(spots.tread && spots.other, `no tread of ${tread.id} the ruler takes as its surface, or no wall or slab beside it`);
+      await page.mouse.click(...(await toPage(page, spots.other)));
+      await page.waitForTimeout(400);
+      await page.mouse.click(...(await toPage(page, spots.tread)));
+      await until(page, 'a measure event', () => (window as Any).__measures.at(-1)?.pins, null);
+      const stair = await page.evaluate(() => window.__viewer!.viewer.measurement()!.pins[1]);
+      check(stair.anchor === null && stair.reason === 'stair' && stair.message.length > 0, `an end on ${tread.id} pinned ${JSON.stringify(stair)}`);
+      check(c.errors.length === 0, c.errors.join('\n'));
+    } finally {
+      await c.close();
+    }
+  },
+
+  async 'measure-saved'() {
+    const c = await open({});
+    const { page } = c;
+    try {
+      await listen(page);
+      // Along the outside wall's longest free stretch, 100 cm up, its middle third apart.
+      const wall = outsideWallSpot();
+      const w = yWall(wall.anchor.element);
+      const near = wallSpot(w, wall.anchor.side as 'left' | 'right', wall.anchor.x - 60, 100);
+      const far = wallSpot(w, wall.anchor.side as 'left' | 'right', wall.anchor.x + 60, 160);
+      const length = Math.hypot(...[0, 1, 2].map((k) => far.point[k] - near.point[k]));
+      const at = await lookAt(page, wall);
+      await page.evaluate(([a, b]) => window.__viewer!.viewer.setNotes([{ id: 'm', anchor: a, farEnd: b, colour: '#2f9e44' }] as Any), [near.anchor, far.anchor]);
+      await idle(page);
+      const drawn = await page.evaluate(() => {
+        const v = window.__viewer!.viewer as Any;
+        const notes = v.__internals().notes;
+        const t = notes.tags[0];
+        const label = [...notes.labels.entries()].find(([, l]: Any) => l.material === t.sprite.material)?.[0];
+        const pos = t.sprite.position;
+        return { visible: [t.sprite, t.line, ...t.dots].map((o: Any) => o.visible), label, screen: v.toScreen([pos.x, pos.y, pos.z]), colour: t.line.material.color.getHexString() };
+      });
+      check(drawn.visible.every(Boolean), `the saved measurement is drawn in part: ${drawn.visible}`);
+      check(drawn.label?.startsWith(`≈ ${Math.round(length)} cm|`), `its label reads ${drawn.label}, not ≈ ${Math.round(length)} cm`);
+      check(drawn.colour === '2f9e44', `its line is #${drawn.colour}`);
+      check(drawn.screen && Math.hypot(drawn.screen[0] - at[0], drawn.screen[1] - at[1]) < 400, 'its label is not near the wall');
+
+      // Its label is its tag.
+      const [lx, ly] = await toPage(page, drawn.screen!);
+      await page.mouse.click(lx, ly);
+      await until(page, 'the label click', () => (window as Any).__events.noteclick.at(-1) === 'm', null);
+
+      // Flown to: both ends in sight.
+      await page.evaluate(([a, b]) => window.__viewer!.viewer.flyToMeasurement(a as Any, b as Any), [near.anchor, far.anchor]);
+      await until(page, 'the flight to the measurement', () => !(window.__viewer!.viewer as Any).__internals().nav.flying, null);
+      await idle(page);
+      const seen = await page.evaluate(([a, b]) => [a, b].map((p) => window.__viewer!.viewer.toScreen(p as V3)), [near.point, far.point]);
+      for (const s of seen) check(s && s[0] > 0 && s[1] > 0 && s[0] < DESKTOP.width && s[1] < DESKTOP.height, `an end off screen after the flight: ${s}`);
+
+      // Lost when either end is.
+      for (const [what, b] of [
+        ['its far end on an element that is gone', { ...far.anchor, element: `${far.anchor.element}-gone` }],
+        ["its far end past the wall's end", { ...far.anchor, x: wallOf(w).len + 30 }],
+      ] as [string, Any][]) {
+        await page.evaluate(([a, bb]) => window.__viewer!.viewer.setNotes([{ id: 'm', anchor: a, farEnd: bb, colour: '#2f9e44' }] as Any), [near.anchor, b]);
+        await idle(page);
+        const got = await page.evaluate(() => {
+          const v = window.__viewer!.viewer as Any;
+          const t = v.__internals().notes.tags[0];
+          return { lost: v.lostNotes(), event: (window as Any).__events.noteslost.at(-1), visible: [t.sprite, t.line, ...t.dots].some((o: Any) => o.visible) };
+        });
+        check(JSON.stringify(got.lost) === '["m"]' && JSON.stringify(got.event) === '["m"]', `${what}: lost ${got.lost}, noteslost ${got.event}`);
+        check(!got.visible, `${what}: still drawn`);
+      }
+      check(c.errors.length === 0, c.errors.join('\n'));
+    } finally {
+      await c.close();
+    }
+  },
+
   async fade() {
     const c = await open({ view: `cut-${L0}` });
     const { page } = c;

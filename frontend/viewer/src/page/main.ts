@@ -9,7 +9,8 @@
  *                        plan-<level>, cut-<level>, room-<room>, inspect-<element or room>
  *
  * The test hook's show() has a few views of its own: ruler-<room>, drawing-<level>,
- * drawing-elevations and notes-<view>, any view with invented notes on what it shows.
+ * drawing-elevations, notes-<view>, any view with invented notes on what it shows, and
+ * measured-<room>, ruler-<room>'s measurement saved into an invented layer.
  *   room=<id>            start inside a room (same as view=room-<id>)
  *   ghost=<0..1>         ghost strength
  *   fallaway=0           do not ghost what stands between camera and focus
@@ -101,8 +102,11 @@ window.__viewer = {
     const ruler = /^ruler-(.+)$/.exec(view);
     const drawing = /^drawing-(.+)$/.exec(view);
     const notes = /^notes-(.+)$/.exec(view);
+    const measured = /^measured-(.+)$/.exec(view);
     if (ruler) {
       ok = measureAcross(ruler[1]);
+    } else if (measured) {
+      ok = measureAcross(measured[1]) && saveMeasurement();
     } else if (notes) {
       ok = viewer.setView(notes[1]);
       if (ok) {
@@ -133,6 +137,15 @@ function measureAcross(roomId: string): boolean {
   let far = ring[0];
   for (const p of ring) if (Math.hypot(p[0] - a[0], p[1] - a[1]) > Math.hypot(far[0] - a[0], far[1] - a[1])) far = p;
   viewer.measure([a[0], a[1], z], [far[0], far[1], z + 120]);
+  return true;
+}
+
+/** The ruler's measurement, pinned, as a saved measurement in an invented layer's colour; the ruler off. */
+function saveMeasurement(): boolean {
+  const [near, far] = viewer.measurement()?.pins ?? [];
+  viewer.setRuler(false);
+  if (!near?.anchor || !far?.anchor) return false;
+  viewer.setNotes([{ id: 'measurement', anchor: near.anchor, farEnd: far.anchor, colour: '#1971c2' }]);
   return true;
 }
 

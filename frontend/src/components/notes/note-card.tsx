@@ -1,8 +1,9 @@
 /**
  * A note in the panel. Its header opens it, which flies the house to it, and
  * closes it again; opened, it shows its text, its photos one at a time, its
- * saved view and what can be done with it. A note whose anchor went away says
- * so, with the two ways out: place it again, or delete it.
+ * saved view and what can be done with it. A saved measurement shows its
+ * length. A note whose anchor went away says so, with the two ways out: place
+ * it again, or measure it again, and delete it.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -20,7 +21,10 @@ interface NoteCardProps {
   layers: Layer[]
   open: boolean
   lost: boolean
+  /** A saved measurement's length on the house as it now is; null when lost or no measurement. */
+  length: string | null
   onToggle: () => void
+  /** Places the note again, or measures a saved measurement again. */
   onPlaceAgain: () => void
   /** The viewer's current camera, to save with the note. */
   currentView: () => SavedView
@@ -28,13 +32,14 @@ interface NoteCardProps {
   onSaved: (layerId: number) => void
 }
 
-export function NoteCard({ note, layers, open, lost, onToggle, onPlaceAgain, currentView, onSaved }: NoteCardProps) {
+export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAgain, currentView, onSaved }: NoteCardProps) {
   const [editing, setEditing] = useState(false)
   const putNote = usePutNotesByNoteId()
   const deleteNote = useDeleteNotesByNoteId()
   const { confirm, confirmProps } = useConfirm()
   const ref = useRef<HTMLLIElement>(null)
   const layer = layers.find((l) => l.id === note.layer_id)!
+  const again = note.measurement ? 'Measure again' : 'Place again'
 
   // Opened from its tag, the note comes into view in the panel.
   useEffect(() => {
@@ -66,6 +71,11 @@ export function NoteCard({ note, layers, open, lost, onToggle, onPlaceAgain, cur
         <span className="min-w-0 flex-1 truncate font-medium" data-testid="notes.note.title">
           {note.title}
         </span>
+        {length && (
+          <span className="shrink-0 text-sm tabular-nums" data-testid="notes.note.length">
+            {length}
+          </span>
+        )}
         <span className="shrink-0 text-xs text-muted-foreground" data-testid="notes.note.layer">
           {layer.name}
         </span>
@@ -78,7 +88,7 @@ export function NoteCard({ note, layers, open, lost, onToggle, onPlaceAgain, cur
           action={
             <div className="flex flex-col gap-1">
               <Button size="sm" variant="outline" onClick={onPlaceAgain}>
-                Place again
+                {again}
               </Button>
               <Button size="sm" variant="outline" onClick={() => void remove()}>
                 Delete
@@ -86,7 +96,7 @@ export function NoteCard({ note, layers, open, lost, onToggle, onPlaceAgain, cur
             </div>
           }
         >
-          The spot it was pinned to is no longer on the house.
+          {note.measurement ? 'An end it was pinned to is no longer on the house.' : 'The spot it was pinned to is no longer on the house.'}
         </Alert>
       )}
       {open && editing && (
@@ -138,7 +148,7 @@ export function NoteCard({ note, layers, open, lost, onToggle, onPlaceAgain, cur
             </Button>
             {!lost && (
               <Button size="sm" variant="outline" onClick={onPlaceAgain}>
-                Place again
+                {again}
               </Button>
             )}
             {!lost && (

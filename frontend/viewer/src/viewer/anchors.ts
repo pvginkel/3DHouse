@@ -47,6 +47,9 @@ interface FaceFrame {
 }
 
 const ON_PLANE = 0.5;
+const SIDES: AnchorSide[] = ['left', 'right', 'top', 'underside'];
+/** How far inside its face a point on the face's border is pinned, cm. */
+const INSIDE = 0.01;
 
 export class Anchors {
   private readonly byId: Map<string, BuiltElement>;
@@ -113,6 +116,37 @@ export class Anchors {
     const f = this.frame(e, side)!;
     const r = sub(point, f.origin);
     return { element: id, side, x: dot(r, f.u), y: dot(r, f.v) };
+  }
+
+  /**
+   * The anchor of a point on the house that is no hit on a face: a ruler end that
+   * snapped to a corner or an edge. It is pinned to a face it lies on, of `prefer`
+   * before any other element's, one that faces against `dir` before one that does
+   * not; else why it takes none, by what it snapped to.
+   */
+  fromPoint(p: Vec3, dir: Vec3, prefer: string | null): Anchor | NoAnchorReason {
+    const first = prefer === null ? undefined : this.byId.get(prefer);
+    let back: Anchor | null = null;
+    for (const e of first ? [first, ...this.byId.values()] : this.byId.values()) {
+      for (const side of SIDES) {
+        const f = this.frame(e, side);
+        if (!f) continue;
+        const a = e.kind === 'opening' ? this.onOpening(e, side, f, p) : onFaceNear(e, f, side, p);
+        if (!a) continue;
+        if (dot(f.n, dir) < 0) return a;
+        back ??= a;
+      }
+    }
+    if (back) return back;
+    return first?.kind === 'stair' ? 'stair' : first?.kind === 'room-floor' ? 'floor' : first ? 'edge' : 'nothing';
+  }
+
+  /** An opening's anchor for a point on what the house shows of it from that side. */
+  private onOpening(e: BuiltElement, side: AnchorSide, f: FaceFrame, p: Vec3): Anchor | null {
+    const r = sub(p, f.origin);
+    const a = { element: e.id, side, x: dot(r, f.u), y: dot(r, f.v) };
+    const s = this.resolve(a);
+    return s && dist(s.point, p) <= ON_PLANE ? a : null;
   }
 
   private frame(e: BuiltElement, side: AnchorSide): FaceFrame | null {
@@ -186,6 +220,62 @@ function onFace(e: BuiltElement, p: Vec3, n: Vec3): boolean {
   return false;
 }
 
+/**
+ * The anchor of a point on the border or inside of the element's drawn face along
+ * the frame's normal, within ON_PLANE of it: pinned a hair inside the face, so it
+ * resolves on it whatever the rounding of the point.
+ */
+function onFaceNear(e: BuiltElement, f: FaceFrame, side: AnchorSide, p: Vec3): Anchor | null {
+  let best: { q: Vec3; d: number } | null = null;
+  for (const part of e.parts) {
+    if (part.role === 'glass') continue;
+    const q = part.geometry.positions;
+    for (let i = 0; i < q.length; i += 9) {
+      const a: Vec3 = [q[i], q[i + 1], q[i + 2]];
+      const b: Vec3 = [q[i + 3], q[i + 4], q[i + 5]];
+      const c: Vec3 = [q[i + 6], q[i + 7], q[i + 8]];
+      const n = cross(sub(b, a), sub(c, a));
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9 || dot(n, f.n) < 0.999 * len) continue;
+      const near = closestOnTriangle(p, a, b, c);
+      const d = dist(near, p);
+      if (d > ON_PLANE || (best && d >= best.d)) continue;
+      const centre = scale(add(add(a, b), c), 1 / 3);
+      const k = dist(centre, near);
+      best = { q: k <= INSIDE ? centre : add(near, scale(sub(centre, near), INSIDE / k)), d };
+    }
+  }
+  if (!best) return null;
+  const r = sub(best.q, f.origin);
+  return { element: e.id, side, x: dot(r, f.u), y: dot(r, f.v) };
+}
+
+/** The point of triangle abc nearest p (Ericson, Real-Time Collision Detection 5.1.5). */
+function closestOnTriangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3): Vec3 {
+  const ab = sub(b, a);
+  const ac = sub(c, a);
+  const ap = sub(p, a);
+  const d1 = dot(ab, ap);
+  const d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) return a;
+  const bp = sub(p, b);
+  const d3 = dot(ab, bp);
+  const d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) return b;
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return add(a, scale(ab, d1 / (d1 - d3)));
+  const cp = sub(p, c);
+  const d5 = dot(ab, cp);
+  const d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) return c;
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return add(a, scale(ac, d2 / (d2 - d6)));
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return add(b, scale(sub(c, b), (d4 - d3) / (d4 - d3 + (d5 - d6))));
+  const den = 1 / (va + vb + vc);
+  return add(a, add(scale(ab, vb * den), scale(ac, vc * den)));
+}
+
 /** Distance along a unit ray to the nearest triangle of the element, within `max`. */
 function rayHit(e: BuiltElement, o: Vec3, d: Vec3, max: number): number | null {
   let best: number | null = null;
@@ -225,6 +315,10 @@ function scale(a: Vec3, k: number): Vec3 {
 
 function dot(a: Vec3, b: Vec3): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function dist(a: Vec3, b: Vec3): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 function cross(a: Vec3, b: Vec3): Vec3 {
