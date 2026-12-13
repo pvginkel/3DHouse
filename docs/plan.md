@@ -92,8 +92,8 @@ Still open, not yet answered by the operator:
 - Render nits: faint dotted lines where the walls meet the flat roof at +834, and window and door
   frames that lie flush with their wall faces.
 
-Tools: `pnpm screenshots` (with `--only`, `--camera x,y,z --target x,y,z`), `pnpm check`,
-`pnpm test:interactions` in `viewer/`, all run in the `modern-app` sidecar.
+Tools: `pnpm viewer:screenshots` (with `--only`, `--camera x,y,z --target x,y,z`),
+`pnpm viewer:check`, `pnpm viewer:interactions` in `frontend/`, all run in the `modern-app` sidecar.
 
 ## Viewer
 

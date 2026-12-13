@@ -1,6 +1,7 @@
 /**
- * The thin page around the viewer (phase 1): picks the house file, mounts the viewer
- * and the toolbar, reloads the house when the YAML changes, and exposes a test hook.
+ * The viewer's dev page (viewer/index.html, at /viewer/ on the frontend's dev server):
+ * picks the house file, mounts the viewer and the toolbar, reloads the house when the
+ * YAML changes, and exposes a test hook.
  *
  * URL parameters:
  *   house=fixture        use frontend/viewer/fixtures/house.yaml even when model/house.yaml exists

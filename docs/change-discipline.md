@@ -34,24 +34,27 @@ that file, and every change is a git diff.
   viewer code. What the house needs and the format cannot say becomes a field of the format.
 - **`house-format.md` is the contract between the model and the viewer.** A field is added as an
   optional one and documented there in the same commit; the meaning of an existing field never
-  changes silently. The parser (`viewer/src/house/`) and the doc say the same.
+  changes silently. The parser (`frontend/viewer/src/house/`) and the doc say the same.
 - **The file says where its numbers come from.** A value that is a guess, or scaled off a drawing
   rather than read from a dimension chain, carries a YAML comment saying so. Ids are stable and
   readable, named in Dutch as the drawings name rooms and facades: the operator refers to elements by
   them.
 - Millimetre accuracy is not the goal. The viewer shows every dimension as approximate (≈).
 
-## The viewer is a library with a thin page around it
+## The viewer is a library with thin pages around it
 
-The viewer is plain TypeScript and three.js with a thin page around it, so that the site can take
-it over unchanged (`plan.md`, phase 1). That holds while:
+The viewer, `frontend/viewer/`, is plain TypeScript and three.js, and two thin pages use it: the
+site's home page (`HouseView`, `frontend/src/components/house/house-view.tsx`) and the dev page
+(`frontend/viewer/src/page/`) that the viewer's suites drive. That holds while:
 
-- `viewer/src/index.ts` is its public API. `createViewer` is handed its container, a parsed house and
-  its options, asset URLs among them. The viewer itself (`src/viewer/`, `src/build/`, `src/geom/`,
-  `src/house/`) knows nothing of the page, of where the house file comes from, of a backend or of a
-  UI framework.
-- Where the house comes from, hot reload, URL parameters and the test hook `window.__viewer` belong
-  to the page (`src/page/`). The toolbar and the plan inset (`src/ui/`) use the public API only.
+- `frontend/viewer/src/index.ts` is its public API. `createViewer` is handed its container, a parsed
+  house and its options, asset URLs among them. The viewer itself (`src/viewer/`, `src/build/`,
+  `src/geom/`, `src/house/`) knows nothing of a page, of where the house file comes from, of a
+  backend or of a UI framework.
+- Where the house comes from belongs to the page: on the site, `frontend/src/lib/house.ts`; on the
+  dev page, `src/page/`, with hot reload, URL parameters and the test hook `window.__viewer`. The
+  toolbar and the plan inset (`src/ui/`) drive the viewer through the public API alone, and both
+  pages mount them.
 
 How the house looks is the operator's to judge: `plan.md`'s Viewer section describes the ghost view,
 navigation and measuring, and every behaviour it lists is a setting in code that changes at the
@@ -63,7 +66,8 @@ not a choice made in code.
 3DHouse is public on GitHub. No photo of the house goes into a repository, this one or the spec
 repo. A photo read from production is looked at and never committed, and never written into a
 fixture, a test or a screenshot that is committed. Fixtures and examples are invented, as
-`viewer/fixtures/house.yaml` is: a small invented house, not nr 46. No secret goes in either.
+`frontend/viewer/fixtures/house.yaml` is: a small invented house, not nr 46. No secret goes in
+either.
 
 ## ModernAppTemplate is not touched
 
@@ -86,14 +90,17 @@ failure to point at, and no guard for a condition the types already rule out.
 
 The boundary is the house file. `parseHouse` checks it, throws `HouseParseError` for a file it cannot
 use and reports every other problem as a warning. What it accepted is not checked again further in,
-and a case the generator cannot build is a warning too, never a silent skip: `pnpm check` fails on any
-warning.
+and a case the generator cannot build is a warning too, never a silent skip: `pnpm viewer:check` fails
+on any warning.
 
 ## Code style
 
 No formatter is configured. Match the code around a change (single quotes, lines as long as the code
-beside them), and never reformat code the change does not otherwise touch. TypeScript runs strict
-with unused locals and parameters as errors; the type check is the lint.
+beside them), and never reformat code the change does not otherwise touch. The lint is the
+frontend's `pnpm check` (ESLint, the type check and knip) and the backend's Ruff, mypy and vulture.
+TypeScript runs strict with unused locals and parameters as errors. The viewer is type-checked as a
+project of its own, `frontend/tsconfig.viewer.json`, which allows its constructor parameter
+properties; the site's own code keeps the template's `erasableSyntaxOnly`.
 
 ## Testability is critical
 
@@ -101,19 +108,24 @@ Every change to the code ships with a test. A feature without one is incomplete,
 hand" is no substitute: the point of a test is that it runs again next time. What that means here:
 
 - **Input.** A change to what the viewer does in response to the mouse, the keyboard or touch ships
-  with a test in `viewer/scripts/interactions.ts`, which drives the page with real input events and
-  uses the test hook only to set a scene up.
+  with a test in `frontend/viewer/scripts/interactions.ts`, which drives the dev page with real
+  input events and uses the test hook only to set a scene up.
 - **What is drawn.** A change to what the viewer draws shows in a named view of
-  `viewer/scripts/screenshots.ts`'s default set; a feature with a look of its own and no view to show
-  it adds one.
-- **The format and the generator.** `pnpm check` parses and generates the house and fails on any
-  warning, so a new rule the parser or the generator enforces is a warning it can raise.
+  `frontend/viewer/scripts/screenshots.ts`'s default set; a feature with a look of its own and no
+  view to show it adds one.
+- **The format and the generator.** `pnpm viewer:check` parses and generates the house and fails on
+  any warning, so a new rule the parser or the generator enforces is a warning it can raise.
 - **The model.** A change to `house.yaml` is data, not code, and ships no test of its own: it is
-  proven by `pnpm check` staying green and a render of what changed, looked at.
+  proven by `pnpm viewer:check` staying green and a render of what changed, looked at.
+- **The site.** A change to the site's own code ships with a test in its suites: a Playwright spec
+  under `frontend/tests/`, which drives the site's pages in a browser, or a pytest test under
+  `backend/tests/`.
 - **Tests follow the model.** A test reads the values it checks from `model/house.yaml` as written
   and picks its subjects by rule (the living room, the window with the most panels), never by a
   hard-coded id or dimension, so a correction to the model never breaks a test.
 
-The suites are hermetic: each starts its own Vite server and a headless Chromium on SwiftShader in
-the `modern-app` sidecar, needs no GPU and reaches nothing outside the environment. How a slice is
-proven as a whole is [`slice-test-plan.md`](slice-test-plan.md).
+The viewer's suites are hermetic: each starts its own Vite server and a headless Chromium on
+SwiftShader in the `modern-app` sidecar, needs no GPU, no backend and nothing outside the
+environment. The site's suites use the environment's Postgres and S3, and the Playwright suite
+starts a backend of its own per worker. How a slice is proven as a whole is
+[`slice-test-plan.md`](slice-test-plan.md).

@@ -7,22 +7,28 @@ to places in the house and shared through expiring links, built as slices throug
 
 ## Repo structure
 
-- `viewer/` — the viewer, plain TypeScript and three.js built with Vite, and the one component of
-  `kc project list`: `src/index.ts` is its public API, `src/page/` the thin page around it,
-  `scripts/` its suites (`check`, `screenshots`, `test:interactions`).
+A ModernAppTemplate monorepo; the first three entries are the components of `kc project list`.
+
+- `frontend/` — the site's React frontend, whose home page is the house; and `frontend/viewer/`,
+  the viewer, plain TypeScript and three.js: `src/index.ts` is its public API, `src/page/` its dev
+  page, `scripts/` its suites (`viewer:check`, `viewer:screenshots`, `viewer:interactions`).
+- `backend/` — the site's Flask backend, on Postgres and S3.
+- the root (`root`) — the suite runner CI calls (`tools/`), the dev stack (`scripts/dev.py`) and
+  the `Jenkinsfile`.
 - `model/` — `house.yaml`, the house, and `underlays/`, the drawings the viewer can lay under it.
-- `docs/` — the spec, the house format and the workflow docs below.
+- `docs/` — the spec, the house format, the site and the workflow docs below.
 - `assets/` — the scanned drawings the model is traced from.
 
 The slices live in the spec repo, `../3DHouseSpecs`: a separate git repo, and a working tree that
 several sessions share. Commit there early, stage files by name, and never `git add -A`.
 
-## Running the viewer's tools
+## Running the tools
 
 They run in the `modern-app` sidecar. From the repo root, `kc project setup|build|lint|test` run
-the curated gates; anything else goes through `kc cexec modern-app …` from `viewer/`, for example
-`kc cexec modern-app pnpm screenshots --only overview` or `kc cexec modern-app pnpm test:interactions`.
-`pnpm dev` serves the live viewer on the environment's `viewer` port.
+the curated gates; anything else goes through `kc cexec modern-app …` from `frontend/`, for example
+`kc cexec modern-app pnpm viewer:screenshots --only overview` or
+`kc cexec modern-app pnpm viewer:interactions`. `pnpm dev` in `frontend/` serves the live viewer at
+`/viewer/` on the environment's `viewer` port.
 
 ## The deploy repo
 
@@ -36,6 +42,7 @@ phase or the wrap-up finds it needs goes to the close-out report, for the operat
 
 - [`docs/plan.md`](docs/plan.md) — the spec: the phases, the viewer's design, the Decisions.
 - [`docs/house-format.md`](docs/house-format.md) — the format of `model/house.yaml`.
+- [`docs/site.md`](docs/site.md) — the site as built: the house on it, the login, the deployment.
 - [`docs/change-discipline.md`](docs/change-discipline.md) — the rules every change obeys; read it
   before changing the code or the model.
 - [`docs/slice-test-plan.md`](docs/slice-test-plan.md) — how a slice is proven.

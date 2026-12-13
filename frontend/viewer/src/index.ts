@@ -1,5 +1,6 @@
 /**
- * Public API of the viewer, for the page in src/page and for the phase 2 site.
+ * Public API of the viewer, for the dev page in src/page and for the site's home page
+ * (frontend/src/components/house/house-view.tsx).
  */
 export { createViewer } from './viewer/viewer';
 export type { Viewer, ViewerOptions, ViewerEvents, ViewerState, RoomInfo, ElementInfo, PlanData, CameraInfo } from './viewer/viewer';

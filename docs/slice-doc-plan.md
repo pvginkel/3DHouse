@@ -19,8 +19,9 @@ the build departed from with no ruling behind it is named in the close-out repor
 
 [`house-format.md`](house-format.md) is the format of `model/house.yaml`, the contract between the
 model and the viewer. The phase that added or changed a field documented it in the same commit;
-this phase checks the doc against what shipped in the parser and the types (`viewer/src/house/`)
-and brings it in line where they differ, every field, default and meaning.
+this phase checks the doc against what shipped in the parser and the types
+(`frontend/viewer/src/house/`) and brings it in line where they differ, every field, default and
+meaning.
 
 As slices build something new, its design as built lands in a topic doc of its own here, one
 subject each, and a topic doc never points a reader back at `plan.md` for how something works. This
@@ -32,11 +33,11 @@ exists) updates them.
 
 ### 2. The viewer's own documentation
 
-The usage headers of `viewer/scripts/*.ts` (what each suite does, its flags, and for the
-screenshots the list of views), the doc comments on the public API in `viewer/src/index.ts` and on
-what it exports (`ViewerOptions` with its defaults, the named views on `setView`), and the header
-comment of `model/house.yaml`, which states the file's origin and conventions. A slice that changed
-a flag, a view, an option, a default or a convention keeps them true.
+The usage headers of `frontend/viewer/scripts/*.ts` (what each suite does, its flags, and for the
+screenshots the list of views), the doc comments on the public API in `frontend/viewer/src/index.ts`
+and on what it exports (`ViewerOptions` with its defaults, the named views on `setView`), and the
+header comment of `model/house.yaml`, which states the file's origin and conventions. A slice that
+changed a flag, a view, an option, a default or a convention keeps them true.
 
 ### 3. `CLAUDE.md`
 
