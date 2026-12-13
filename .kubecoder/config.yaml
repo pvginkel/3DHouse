@@ -1,0 +1,9 @@
+capabilities:
+  github: rw
+tools:
+  - use: modern-app
+ports:
+  - name: viewer
+    port: 5173
+    type: http
+    sslOffload: true
