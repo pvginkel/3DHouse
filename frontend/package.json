@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --host --port 5173",
     "build-fast": "pnpm generate:api:build && pnpm generate:routes && vite build && pnpm verify:build",
-    "build": "pnpm build-fast && pnpm check",
+    "build": "pnpm viewer:check ../model/house.yaml && pnpm build-fast && pnpm check",
     "check": "pnpm check:lint && pnpm check:type-check && pnpm check:knip",
     "check:lint": "eslint .",
     "check:type-check": "tsc -b",
