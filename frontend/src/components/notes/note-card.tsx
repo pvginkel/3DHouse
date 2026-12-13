@@ -1,8 +1,8 @@
 /**
  * A note in the panel. Its header opens it, which flies the house to it, and
- * closes it again; opened, it shows its text, its saved view and what can be
- * done with it. A note whose anchor went away says so, with the two ways out:
- * place it again, or delete it.
+ * closes it again; opened, it shows its text, its photos one at a time, its
+ * saved view and what can be done with it. A note whose anchor went away says
+ * so, with the two ways out: place it again, or delete it.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -13,6 +13,7 @@ import { count, noteBody, toApiView, type Layer, type Note } from '@/lib/notes'
 import { cn } from '@/lib/utils'
 import type { SavedView } from '../../../viewer/src/index'
 import { NoteForm } from './note-form'
+import { NotePhotos } from './note-photos'
 
 interface NoteCardProps {
   note: Note
@@ -108,6 +109,7 @@ export function NoteCard({ note, layers, open, lost, onToggle, onPlaceAgain, cur
           {note.text}
         </p>
       )}
+      <NotePhotos note={note} open={open} onOpen={onToggle} />
       {open && !editing && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="notes.note.view">
