@@ -119,7 +119,7 @@ export function parseHouse(text: string): ParseResult {
   const roofIds = new Set(roofs.map((r) => r.id));
 
   const openingTypes: WallOpeningType[] = ['window', 'door', 'sliding-door', 'garage-door', 'opening'];
-  const openingShapes: OpeningShape[] = ['rectangle', 'triangle', 'round'];
+  const openingShapes: OpeningShape[] = ['rectangle', 'triangle', 'sloped', 'round'];
   const openings: Opening[] = [];
   for (const o of list('openings')) {
     tryElement(warnings, 'opening', o, () => {
@@ -155,8 +155,14 @@ export function parseHouse(text: string): ParseResult {
       const shape = optStr(o, 'shape') ?? 'rectangle';
       if (!openingShapes.includes(shape as OpeningShape)) throw new Error(`unknown shape '${shape}'`);
       const tall = optStr(o, 'tall');
-      if (shape === 'triangle' && tall !== 'from' && tall !== 'to') throw new Error(`triangle needs tall: from | to, got '${tall}'`);
+      const hasTall = shape === 'triangle' || shape === 'sloped';
+      if (hasTall && tall !== 'from' && tall !== 'to') throw new Error(`${shape} needs tall: from | to, got '${tall}'`);
       const height = positive(num(o, 'height'), 'height');
+      let low: number | undefined;
+      if (shape === 'sloped') {
+        low = positive(num(o, 'low'), 'low');
+        if (low >= height) throw new Error(`sloped: low ${low} is not below height ${height}`);
+      }
       let radius: number | undefined;
       if (shape === 'round') {
         radius = positive(num(o, 'radius'), 'radius');
@@ -176,7 +182,8 @@ export function parseHouse(text: string): ParseResult {
         sill: optNum(o, 'sill') ?? 0,
         height,
         shape: shape as OpeningShape,
-        tall: shape === 'triangle' ? (tall as 'from' | 'to') : undefined,
+        tall: hasTall ? (tall as 'from' | 'to') : undefined,
+        low,
         radius,
         panels: split ? split.length : panels,
         split,

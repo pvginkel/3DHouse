@@ -715,7 +715,9 @@ openings:
 
   # ================================================================ verdieping
   # Gable windows: each wing has a tall pane and a triangle beside the core, read off
-  # the elevations (positions measured, ±5). Bottoms sit at the floor, tops at ≈ +495.
+  # the elevations (positions measured, ±5). Bottoms sit at the floor. As built (the
+  # operator): the tall panes stop level with the triangle's top corner, except in
+  # slaapkamer 3, where the pane's top continues the triangle's slope, as drawn.
   - id: slaapkamer1-raam-zuid
     name: Raam slaapkamer 1 zuidgevel
     wall: v-gevel-keuken-zuid
@@ -723,7 +725,7 @@ openings:
     offset: 228.5         # x 243.5..295, Gevel entreezijde (measured)
     width: 51.5
     sill: 0
-    height: 214
+    height: 176           # level with the triangle's top (operator)
   - id: slaapkamer1-driehoek-zuid
     name: Driehoekraam slaapkamer 1
     wall: v-gevel-keuken-zuid
@@ -750,7 +752,7 @@ openings:
     offset: 4             # y 1245..1296 (plan: 6.7 / ±42 / 6.7)
     width: 51
     sill: 0
-    height: 214
+    height: 176           # level with the triangle's top (operator)
   - id: slaapkamer2-driehoek-west
     name: Driehoekraam slaapkamer 2
     wall: v-gevel-wonen-west
@@ -777,7 +779,7 @@ openings:
     offset: 1             # x 1142..1196 (plan, measured)
     width: 54
     sill: 0
-    height: 214
+    height: 176           # level with the triangle's top (operator)
   - id: werkplateau-driehoek-noord
     name: Driehoekraam werkplateau
     wall: v-gevel-zitkuil-noord
@@ -802,10 +804,13 @@ openings:
     name: Smal raam slaapkamer 3
     wall: v-gevel-slaapkamer3-oost
     type: window
+    shape: sloped
+    tall: to
     offset: 238           # y 253..300 (measured)
     width: 47
     sill: 0
-    height: 214
+    height: 223           # the triangle's 45° top continues across it (operator, drawn)
+    low: 176
   - id: slaapkamer3-verhuisramen
     name: Verhuisramen slaapkamer 3
     wall: v-gevel-slaapkamer3-oost

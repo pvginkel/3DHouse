@@ -65,9 +65,9 @@ export interface WallInfo {
 export interface OpeningInfo {
   type: string;
   panels: number;
-  /** rectangle, triangle or round; roof windows are rectangles. */
+  /** rectangle, triangle, sloped or round; roof windows are rectangles. */
   shape: string;
-  /** Triangles: the end with the vertical side. */
+  /** Triangle and sloped: the end with the full `height`, where it is dimensioned. */
   tall?: 'from' | 'to';
   /** Wall openings: position in the host wall's frame and absolute heights. */
   wall?: { s0: number; s1: number; z0: number; z1: number; floorZ: number };

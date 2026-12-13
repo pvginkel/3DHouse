@@ -99,13 +99,16 @@ wall form a T. The viewer joins both cleanly.
                       # door). Default false for door and garage-door, whose leaves are
                       # drawn opaque; window and sliding-door are always glazed.
   hinge: left         # optional, doors: left | right, seen from the `left` side of the wall
-  shape: rectangle    # optional: rectangle (default) | triangle | round. A triangle has
+  shape: rectangle    # optional: rectangle (default) | triangle | sloped | round. A triangle has
                       # its vertical side, `height` tall from the sill, at the end named
                       # by `tall`, and its apex `width` away at half that height. With
                       # width = height / 2 the apex is a right angle and both slopes are
-                      # 45° (the gable windows).
-  tall: to            # with shape: triangle: from | to, the end of the opening nearer
-                      # the wall's `from` or `to` point
+                      # 45° (the gable windows). A sloped opening is a rectangle whose
+                      # top runs straight from `height` at the `tall` end down to `low`
+                      # at the other end (a pane continuing a triangle's slope).
+  tall: to            # with shape: triangle | sloped: from | to, the end of the opening
+                      # nearer the wall's `from` or `to` point
+  low: 456            # with shape: sloped: the height of the lower end, above the sill
   radius: 10          # with shape: round: the corner radius, at most half the shorter
                       # side. Default half the shorter side: a square opening is a
                       # circle, any other a stadium (a porthole)
