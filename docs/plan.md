@@ -72,6 +72,29 @@ and roofs. No furniture and no installations.
 The phase 1 viewer is plain TypeScript and three.js with a thin page around it, so phase 2 can
 take it over unchanged.
 
+### Where phase 1 stopped (2026-12-13)
+
+The whole house as drawn is in `model/house.yaml`, and the as-built pass has started: the gable
+windows and the panes beside them are corrected, and the walls and floor no longer fight with or
+stick out of the roofs. The operator moved to phase 2 with many small corrections still to make,
+to be made through notes (see "Model corrections through notes" below).
+
+Still open, not yet answered by the operator:
+
+- **North.** The drawing's up is not north. If nr 46 is the house nearest the Oranjestraat on the
+  site plan, up is south, otherwise east.
+- **Inside a room**, the levels above stay visible as ghost; `roomHidesAbove: true` gives a strict
+  cut instead.
+- **`badkamer-raam`**: glass or a closed panel. `slaapkamer2-raam-oost` mirrors it.
+- **`slaapkamer3-verhuisramen`** is 215 tall; the drawing has its top level with the sloped pane
+  beside it (≈ 224).
+- Guesses marked `GUESS` in `house.yaml` (sills, heights, ceilings, the zitkuil step).
+- Render nits: faint dotted lines where the walls meet the flat roof at +834, and window and door
+  frames that lie flush with their wall faces.
+
+Tools: `pnpm screenshots` (with `--only`, `--camera x,y,z --target x,y,z`), `pnpm check`,
+`pnpm test:interactions` in `viewer/`, all run in the `modern-app` sidecar.
+
 ## Viewer
 
 The viewer has to be technical but usable. Its purpose is to talk with a repair person about an
@@ -173,13 +196,29 @@ live on a model that is good enough, and the model can keep improving after laun
 - Expiry and revocation are checked on the server. An expired or revoked link returns "not found".
 - Photos are served only through the token, never from a public bucket URL.
 
+### Model corrections through notes
+
+The operator's remaining as-built corrections go in as notes on the live site: pinned at the spot,
+in plain language, with measurements and photos where useful ("this 6-panel window is 3 panels",
+"this wall is 291 from the corner"). A Claude session in this repo's environment reads those notes
+from the production database, read-only, and edits `house.yaml` as in phase 1. This needs:
+
+- **Read-only access to the production database** for this environment: a read-only Postgres role
+  and its password as a KubeCoder catalog secret, the way IoTSupport and Pilot do it
+  (`iotsupport-prd-db-readonly-password`, `pilot-prd-db-readonly-password`), and whatever lets the
+  environment reach the database.
+- A way to tell correction notes apart and to mark one done once the model has it, so the session
+  knows what is left. Whether that is a layer, a note kind or a status is phase 2's design.
+- The photos the notes carry readable to that session too (S3, read-only).
+
 ### Delivery
 
-Phase 2 runs as three slices through the dev pipeline:
+Phase 2 runs as slices through the dev pipeline, in about this order:
 
 1. Set up the template, move the viewer in, and deploy.
 2. Layers, notes and photos.
-3. Share links.
+3. Read-only production access for this environment, and the correction-note workflow.
+4. Share links.
 
 ## Decisions
 
