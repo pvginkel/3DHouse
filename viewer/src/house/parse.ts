@@ -1,5 +1,6 @@
 import { parse as parseYaml } from 'yaml';
 import type {
+  OpeningShape,
   House,
   Level,
   Opening,
@@ -118,6 +119,7 @@ export function parseHouse(text: string): ParseResult {
   const roofIds = new Set(roofs.map((r) => r.id));
 
   const openingTypes: WallOpeningType[] = ['window', 'door', 'sliding-door', 'garage-door', 'opening'];
+  const openingShapes: OpeningShape[] = ['rectangle', 'triangle', 'round'];
   const openings: Opening[] = [];
   for (const o of list('openings')) {
     tryElement(warnings, 'opening', o, () => {
@@ -150,6 +152,20 @@ export function parseHouse(text: string): ParseResult {
         const sum = split.reduce((a, b) => a + b, 0);
         if (Math.abs(sum - width) > 1) warnings.push(`opening ${o.id}: split sums to ${sum}, width is ${width}; scaled to fit`);
       }
+      const shape = optStr(o, 'shape') ?? 'rectangle';
+      if (!openingShapes.includes(shape as OpeningShape)) throw new Error(`unknown shape '${shape}'`);
+      const tall = optStr(o, 'tall');
+      if (shape === 'triangle' && tall !== 'from' && tall !== 'to') throw new Error(`triangle needs tall: from | to, got '${tall}'`);
+      const height = positive(num(o, 'height'), 'height');
+      let radius: number | undefined;
+      if (shape === 'round') {
+        radius = positive(num(o, 'radius'), 'radius');
+        const max = Math.min(width, height) / 2;
+        if (radius > max) {
+          warnings.push(`opening ${o.id}: radius ${radius} exceeds half the shorter side; clamped to ${max}`);
+          radius = max;
+        }
+      }
       openings.push({
         id: str(o, 'id'),
         name: optStr(o, 'name'),
@@ -158,7 +174,10 @@ export function parseHouse(text: string): ParseResult {
         offset: num(o, 'offset'),
         width,
         sill: optNum(o, 'sill') ?? 0,
-        height: positive(num(o, 'height'), 'height'),
+        height,
+        shape: shape as OpeningShape,
+        tall: shape === 'triangle' ? (tall as 'from' | 'to') : undefined,
+        radius,
         panels: split ? split.length : panels,
         split,
         transom: optNum(o, 'transom'),

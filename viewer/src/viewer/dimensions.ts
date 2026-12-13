@@ -2,7 +2,8 @@
  * Hover dimensions: the element under the pointer is highlighted and gets dimension
  * lines in 3D with readable labels (≈, in cm):
  *   wall      length and height
- *   opening   width, height, sill, and its panel count in the title
+ *   opening   width, height (a triangle's along its vertical side), sill; its shape
+ *             (when not a rectangle) and panel count in the title
  *   room      width × depth and ceiling height (hovering its floor)
  * Lines are drawn on top of everything so they never hide inside a wall.
  */
@@ -114,7 +115,8 @@ export class Dimensions {
 
   private opening(e: BuiltElement, normal?: V): void {
     const o = e.opening!;
-    const title = `${escapeHtml(e.name ?? e.id)} · ${o.panels} ${o.panels === 1 ? 'panel' : 'panels'}`;
+    const shape = o.shape === 'rectangle' ? '' : ` · ${o.shape}`;
+    const title = `${escapeHtml(e.name ?? e.id)}${shape} · ${o.panels} ${o.panels === 1 ? 'panel' : 'panels'}`;
     const segs: number[] = [];
     if (o.wall && e.host) {
       const host = this.ctx.model().elements.get(e.host)?.built.wall;
@@ -126,7 +128,9 @@ export class Dimensions {
       const dir = v3(host.dir[0], host.dir[1], 0);
       const up = v3(0, 0, 1);
       const mw = dim(segs, P(s0, t, z1), P(s1, t, z1), up, 14);
-      const mh = dim(segs, P(s1, t, z0), P(s1, t, z1), dir, 14);
+      // A triangle's height is measured along its vertical side.
+      const hFrom = o.tall === 'from';
+      const mh = hFrom ? dim(segs, P(s0, t, z0), P(s0, t, z1), dir.clone().negate(), 14) : dim(segs, P(s1, t, z0), P(s1, t, z1), dir, 14);
       this.label('w', cm(s1 - s0), mw);
       this.label('h', cm(z1 - z0), mh);
       if (z0 - floorZ > 1) {

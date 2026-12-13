@@ -6,7 +6,7 @@
  * the frame depth, so mullions and transoms are part of one clean solid.
  */
 import type { WallOpening } from '../house/types';
-import { difference, type PolyWithHoles } from '../geom/clip';
+import { area, difference, intersection, offset, rings, type PolyWithHoles, type Ring } from '../geom/clip';
 import { PlanarBuilder, type OwnerGeometry } from '../geom/planar';
 import { extrude, face, rect, type LocalFrame } from './extrude';
 import type { WallFrame } from './wallFrame';
@@ -26,11 +26,47 @@ export interface OpeningSpec {
   depth: number;
   profile: number;
   mullion: number;
+  /** A non-rectangular outline in (u, v), CCW; the frame and panes follow it. */
+  outline?: Ring;
+}
+
+/**
+ * The outline of a wall opening in its own (u, v) frame, CCW: a rectangle, a right
+ * triangle with its vertical side at the `tall` end, or a rectangle with rounded corners.
+ */
+export function openingOutline(o: Pick<WallOpening, 'width' | 'height' | 'shape' | 'tall' | 'radius'>): Ring {
+  const { width: W, height: H } = o;
+  if (o.shape === 'triangle') {
+    return o.tall === 'from'
+      ? [[0, 0], [W, 0], [0, H]]
+      : [[0, 0], [W, 0], [W, H]];
+  }
+  if (o.shape === 'round') {
+    const r = Math.min(o.radius ?? 0, W / 2, H / 2);
+    if (r <= 0) return rect(0, 0, W, H);
+    const out: Ring = [];
+    const seg = 8;
+    const corners: [number, number, number][] = [
+      [W - r, r, -Math.PI / 2],
+      [W - r, H - r, 0],
+      [r, H - r, Math.PI / 2],
+      [r, r, Math.PI],
+    ];
+    for (const [cu, cv, a0] of corners) {
+      for (let i = 0; i <= seg; i++) {
+        const a = a0 + (i / seg) * (Math.PI / 2);
+        out.push([cu + r * Math.cos(a), cv + r * Math.sin(a)]);
+      }
+    }
+    return out;
+  }
+  return rect(0, 0, W, H);
 }
 
 export type OpeningParts = Map<'frame' | 'leaf' | 'glass', OwnerGeometry>;
 
 export function buildOpeningParts(f: LocalFrame, spec: OpeningSpec): OpeningParts {
+  if (spec.outline) return buildShapedParts(f, spec, spec.outline);
   const { width: W, height: H, profile: F, mullion: M, depth: D } = spec;
   const b = new PlanarBuilder();
 
@@ -78,6 +114,38 @@ export function buildOpeningParts(f: LocalFrame, spec: OpeningSpec): OpeningPart
   return b.build() as OpeningParts;
 }
 
+/**
+ * A shaped opening: the frame is the outline minus its panes, where the panes are the
+ * outline inset by the profile and split by vertical mullions clipped to it.
+ */
+function buildShapedParts(f: LocalFrame, spec: OpeningSpec, outline: Ring): OpeningParts {
+  const { width: W, height: H, profile: F, mullion: M, depth: D } = spec;
+  const b = new PlanarBuilder();
+  const inner = rings(offset([outline], -F));
+
+  const edges = [0];
+  for (const c of spec.columns) edges.push(edges[edges.length - 1] + c);
+  const scale = W / edges[edges.length - 1];
+  const panes: PolyWithHoles[] = [];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    // The inset outline closes the outer ends; only the inner edges get a mullion.
+    const u0 = i === 0 ? -1 : edges[i] * scale + M / 2;
+    const u1 = i === edges.length - 2 ? W + 1 : edges[i + 1] * scale - M / 2;
+    if (u1 - u0 <= 1) continue;
+    for (const p of intersection(inner, [rect(u0, -1, u1, H + 1)])) {
+      if (area([p]) > 4) panes.push(p);
+    }
+  }
+
+  const frame = difference([outline], rings(panes));
+  extrude(b, 'frame', f, frame, -D / 2, D / 2);
+  for (const p of panes) {
+    if (spec.glazed) face(b, 'glass', f, [p], 0);
+    else extrude(b, 'leaf', f, [p], -2, 2);
+  }
+  return b.build() as OpeningParts;
+}
+
 /** The local frame of a wall opening, and its spec from the house data. */
 export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | null {
   if (o.type === 'opening') return null;
@@ -103,6 +171,7 @@ export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | 
     depth: Math.max(3, Math.min(8, th - 4)),
     profile: door ? 7 : 6,
     mullion: o.type === 'sliding-door' ? 9 : 6,
+    outline: o.shape === 'rectangle' ? undefined : openingOutline(o),
   });
 }
 

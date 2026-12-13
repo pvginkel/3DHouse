@@ -44,6 +44,8 @@ export interface Wall {
 
 export type WallOpeningType = 'window' | 'door' | 'sliding-door' | 'garage-door' | 'opening';
 
+export type OpeningShape = 'rectangle' | 'triangle' | 'round';
+
 export interface WallOpening {
   id: string;
   name?: string;
@@ -53,6 +55,11 @@ export interface WallOpening {
   width: number;
   sill: number;
   height: number;
+  shape: OpeningShape;
+  /** Triangle: the end with the vertical side, `height` tall. */
+  tall?: 'from' | 'to';
+  /** Round: the corner radius. */
+  radius?: number;
   panels: number;
   split?: number[];
   transom?: number;

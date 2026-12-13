@@ -65,6 +65,10 @@ export interface WallInfo {
 export interface OpeningInfo {
   type: string;
   panels: number;
+  /** rectangle, triangle or round; roof windows are rectangles. */
+  shape: string;
+  /** Triangles: the end with the vertical side. */
+  tall?: 'from' | 'to';
   /** Wall openings: position in the host wall's frame and absolute heights. */
   wall?: { s0: number; s1: number; z0: number; z1: number; floorZ: number };
   /** Roof windows: centre, in-plane axes and size. */
@@ -218,6 +222,8 @@ export function buildHouse(house: House): BuiltHouse {
       opening: {
         type: o.type,
         panels: o.panels,
+        shape: o.shape,
+        tall: o.tall,
         wall: { s0: o.offset, s1: o.offset + o.width, z0, z1: z0 + o.height, floorZ: f.level.elevation },
       },
     });
@@ -289,6 +295,7 @@ export function buildHouse(house: House): BuiltHouse {
         opening: {
           type: w.opening.type,
           panels: w.opening.panels,
+          shape: 'rectangle',
           roof: { centre: [at[0], at[1], f.zAt(at[0], at[1])], h: f.h, s: f.s, n: f.n, width: w.opening.width, length: w.opening.length },
         },
       });

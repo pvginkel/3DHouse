@@ -26,6 +26,7 @@ import {
 } from '../geom/clip';
 import { boxCutter, PlanarBuilder, type OwnerGeometry } from '../geom/planar';
 import { wallFrame, type WallFrame } from './wallFrame';
+import { openingOutline } from './openings';
 
 export interface LevelWalls {
   frames: WallFrame[];
@@ -250,6 +251,10 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
 
 /** The opening's box, cut from the wall faces, and its four reveals. */
 function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
+  if (o.shape !== 'rectangle') {
+    addShapedCut(builder, f, o);
+    return;
+  }
   const s0 = o.offset;
   const s1 = o.offset + o.width;
   const z0 = f.level.elevation + o.sill;
@@ -287,6 +292,63 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
   if (z0 > f.baseZ + 0.5) {
     builder.add(id, oriented([f.at3(s0, f.tMin, z0), f.at3(s1, f.tMin, z0), f.at3(s1, f.tMax, z0), f.at3(s0, f.tMax, z0)], [0, 0, 1]), [], { noCut: true });
   }
+}
+
+/**
+ * A triangle or round opening: its convex outline, as a prism through the wall, cut
+ * from the wall faces, and a reveal along each edge. Like a rectangle, an outline that
+ * reaches the wall's base or top runs past it, so no sliver of wall is left.
+ */
+function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
+  const z0 = f.level.elevation + o.sill;
+  const atBase = z0 <= f.baseZ + 0.5;
+  // Each vertex in (s, z), with the z the cutter uses and the z its reveal stops at. At
+  // the base, the bottom edge's ends get a vertex 1 below it, so the outline's slopes
+  // keep their angle; a vertex at the wall top is lifted past it.
+  const ring = openingOutline(o);
+  const low = Math.min(z0, f.baseZ) - 1;
+  const pts: { s: number; z: number; reveal: number; moved: boolean }[] = [];
+  ring.forEach(([u, v], i) => {
+    const s = o.offset + u;
+    const z = z0 + v;
+    const top = f.topAt(s);
+    const orig = z >= top - 0.5 ? { s, z: Math.max(z, top) + 1, reveal: Math.min(z, top), moved: true } : { s, z, reveal: z, moved: false };
+    const onBottom = atBase && v < 1e-6;
+    const lowered = { s, z: low, reveal: Math.max(z, f.baseZ), moved: true };
+    if (onBottom && ring[(i + 1) % ring.length][1] < 1e-6) pts.push(orig, lowered);
+    else if (onBottom && ring[(i + ring.length - 1) % ring.length][1] < 1e-6) pts.push(lowered, orig);
+    else pts.push(orig);
+  });
+
+  const tc = (f.tMin + f.tMax) / 2;
+  const half = (f.tMax - f.tMin) / 2 + 1;
+  const nrm: Vec3 = [f.nrm[0], f.nrm[1], 0];
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const c = f.at3(o.offset, tc, z0);
+  const planes = [
+    { n: nrm, d: dot(nrm, c) + half },
+    { n: [-nrm[0], -nrm[1], 0] as Vec3, d: -dot(nrm, c) + half },
+  ];
+  const id = f.wall.id;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const ds = b.s - a.s;
+    const dz = b.z - a.z;
+    const len = Math.hypot(ds, dz);
+    if (len < 1e-6) continue;
+    // CCW in (s, z): the outward normal is on the right of a→b.
+    const n: Vec3 = [(f.dir[0] * dz) / len, (f.dir[1] * dz) / len, -ds / len];
+    planes.push({ n, d: dot(n, f.at3(a.s, tc, a.z)) });
+
+    if (a.moved && b.moved) continue;
+    const ra = a.reveal;
+    const rb = b.reveal;
+    if (Math.hypot(ds, rb - ra) < 0.5) continue;
+    const inward: Vec3 = [-n[0], -n[1], -n[2]];
+    builder.add(id, oriented([f.at3(a.s, f.tMin, ra), f.at3(b.s, f.tMin, rb), f.at3(b.s, f.tMax, rb), f.at3(a.s, f.tMax, ra)], inward), [], { noCut: true });
+  }
+  builder.addCutter({ planes });
 }
 
 /**
