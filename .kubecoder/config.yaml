@@ -41,9 +41,11 @@ services:
   - s3storage
 
 # Proves backend/Dockerfile and frontend/Dockerfile with the `kaniko` client
-# (`kaniko --no-push`, run from the Dockerfile's directory) before a push hands
-# them to Jenkins, which builds them with helmCharts.kaniko2(...). Neither is
-# wired into a build: verb.
+# before a push hands them to Jenkins, which builds them with
+# helmCharts.kaniko2(...): the backend's from backend/ (`kaniko --context
+# backend --no-push`), the frontend's from the repository's root, since it takes
+# in model/ (`kaniko --context . --dockerfile frontend/Dockerfile --no-push`).
+# Neither is wired into a build: verb.
 imageBuilder: true
 
 # The one published port: the frontend's dev server on 5173, which also serves
