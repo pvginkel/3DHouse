@@ -79,7 +79,7 @@ export interface BuiltHouse {
   elements: BuiltElement[];
   rooms: BuiltRoom[];
   bbox: Box;
-  /** Plan outline of the lowest level (walls and floors), where the ground stays open. */
+  /** Plan outline of the floors below peil, where the ground stays open. */
   groundFootprint: Ring[];
   warnings: string[];
 }
@@ -302,10 +302,14 @@ export function buildHouse(house: House): BuiltHouse {
   }
 
   const bbox = bboxOf(elements.flatMap((e) => e.parts.map((p) => p.geometry)));
-  const lowest = house.levels[0]?.id;
+  // The ground stays open only where a floor lies below peil (the zitkuil); elsewhere
+  // it runs under the house and covers gaps between floors.
+  const groundZ = house.levels[0]?.elevation ?? 0;
   const groundRings: Ring[] = [];
-  for (const [id, fp] of footprints) if (frames.get(id)!.level.id === lowest) groundRings.push(...flatRings(fp));
-  for (const s of house.slabs) if (s.level === lowest) groundRings.push(ccw(s.outline));
+  for (const s of house.slabs) {
+    const sl = house.levels[levelIndex.get(s.level)!];
+    if (sl.elevation + s.top < groundZ - 1) groundRings.push(ccw(s.outline));
+  }
   return {
     name: house.name,
     levels: house.levels.map((l) => ({ id: l.id, name: l.name, elevation: l.elevation, height: l.height })),

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import type { House, Vec2, Vec3 } from '../house/types';
 import { buildHouse, type BuiltElement, type BuiltHouse, type BuiltRoom } from '../build/house';
 import { configureWorldAxes, toWorld } from '../geom/coords';
-import { difference, distanceToRings, offset, pointInRings, rings as flatRings } from '../geom/clip';
+import { difference, distanceToRings, pointInRings } from '../geom/clip';
 import { Materials, palette, type ElementState } from './materials';
 import { HouseModel } from './model';
 import { Navigator, type NavMode, type Pose, type Projection } from './navigator';
@@ -558,8 +558,8 @@ export function createViewer(container: HTMLElement, house: House, options: View
 }
 
 /**
- * A calm ground disc at peil that fades into the background, with the house footprint
- * left open so sunken floors show.
+ * A calm ground disc just below peil that fades into the background, left open over
+ * sunken floors so they show.
  */
 function makeGround(built: BuiltHouse): THREE.Mesh {
   const b = built.bbox;
@@ -571,7 +571,7 @@ function makeGround(built: BuiltHouse): THREE.Mesh {
     const a = (i / 96) * Math.PI * 2;
     disc.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
   }
-  const region = difference([disc], flatRings(offset(built.groundFootprint, 1)));
+  const region = built.groundFootprint.length ? difference([disc], built.groundFootprint) : [{ outer: disc, holes: [] }];
   const shapes = region.map((p) => {
     const s = new THREE.Shape(p.outer.map(([x, y]) => new THREE.Vector2(x, y)));
     s.holes = p.holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
