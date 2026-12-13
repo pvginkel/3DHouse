@@ -38,7 +38,9 @@ numbers as the drawings and contains:
   and type (window, door, sliding door);
 - **slabs**: floors, ceilings and the roof terrace;
 - **roofs**: planes defined by eave, ridge and slope;
-- **stairs**: simple stepped shapes.
+- **stairs**: simple stepped shapes;
+- **rooms**: name, outline, level and ceiling height. Rooms drive stepping into a room, the room
+  labels, the split between solid and ghost (see Viewer), and the floor-plan inset.
 
 A generator turns this file into three.js geometry. A change such as "the 6-panel kitchen window is
 now 3 panels, and there's an extra room to the right of it" becomes an edit of a few lines, and
@@ -54,11 +56,9 @@ The file stays in git and is changed through Claude. The site gets no model edit
    chains). Then the first floor, then the attic floor and roof terrace. The roofs come from
    section AA and the four elevations. Each floor-plan drawing is also available as a switchable,
    to-scale underlay on its level, so it is easy to check that the walls line up.
-3. **Navigation.**
-   - Orbit and a walk mode.
-   - Cut-away by level: hide the roofs and the floors above, dollhouse-style. This is needed to
-     show where a leak runs.
-   - Touch controls, because share-link recipients will open the viewer on their phones.
+3. **Viewer.** Build the viewer described under Viewer below. Start with a quick version of the
+   ghost view on a rough ground floor, because how it looks decides everything after it. The
+   operator judges it in the browser before the rest is built.
 4. **Review loop.** Claude renders screenshots headlessly from fixed viewpoints (each elevation, and
    each level from above) to compare against the drawings. The operator also looks around in the
    live viewer. The operator describes the as-built changes and measurements in plain language, and
@@ -71,6 +71,60 @@ and roofs. No furniture and no installations.
 
 The phase 1 viewer is plain TypeScript and three.js with a thin page around it, so phase 2 can
 take it over unchanged.
+
+## Viewer
+
+The viewer has to be technical but usable. Its purpose is to talk with a repair person about an
+issue or a change. Users are not expected to be good at 3D navigation, so there is one navigation
+model, and it does most of the work itself. Everything in this section is a viewer setting in code
+and can be changed later.
+
+### Seeing the rest of the house: the ghost view
+
+- The room the camera is in is drawn solid.
+- Everything else is drawn as a ghost: faint surfaces plus thin black edge lines.
+  - Every ghost surface uses the same colour and the same low opacity. Overlapping ghost surfaces
+    therefore get darker with each wall between the camera and what lies behind it, and the result
+    does not depend on drawing order. That avoids the sorting flicker of ordinary transparency.
+  - The edge lines keep the structure readable where the surfaces have faded, and they give the
+    model the look of the architect's drawings.
+  - A slider sets the ghost strength, from almost solid to edges only.
+  - Doors and windows have their own colour, so they remain visible through walls.
+- Example: standing in the hall and looking up, the bathroom above shows through the ceiling.
+
+### Navigation
+
+- **Rotate, pan and zoom.**
+  - Drag rotates around the focus point.
+  - Right-drag, or a two-finger drag on touch, pans.
+  - Scroll, or pinch on touch, zooms towards the point under the cursor.
+- **Walls fall away.** Walls between the camera and the focus point automatically switch to ghost.
+  Panning or zooming into a room therefore removes the walls in front of the camera. This works
+  from outside the house as well, dollhouse-style.
+- **Step into a room.** Double-click or double-tap a room, or pick its name from a list. The camera
+  flies to the room at eye height. Inside, drag looks around. Click or tap a spot on the floor to
+  walk there, Street View-style, or use the arrow keys or WASD.
+- **Home.** A button returns to the overview of the whole house.
+- **Cut-away by level.** Show the house up to a chosen level and hide the roofs and the floors
+  above it.
+- **Floor-plan inset.** A small floor plan in a corner shows the camera position and view
+  direction, so both sides of a phone call can see "I'm in the hall, looking at the toilet wall".
+
+### Measuring
+
+- **Hover dimensions.** Hovering over an element highlights it and draws its dimension lines on it
+  without any click:
+  - a wall shows its length and height;
+  - a window or door shows its width, height and sill height, and its number of panels;
+  - a room shows its width, depth and ceiling height.
+
+  Touch screens have no hover, so a tap does the same.
+- **Ruler.** Click two points to get a distance line in centimetres. The points snap to corners,
+  edges and surfaces.
+- Dimensions are as accurate as the drawings plus the operator's corrections, so they are shown as
+  approximate (≈).
+- In phase 2, a ruler measurement can be saved into a layer like a note, so a share link can carry
+  "this wall is ≈ 291 cm".
 
 ## Phase 2 — the site
 
@@ -135,3 +189,5 @@ Phase 2 runs as three slices through the dev pipeline:
    photos or comments.
 3. **Scope.** Only the operator's house, nr 46, is modelled. The other two houses in the drawing
    set are left out completely.
+4. **Orientation.** Nr 46 is built as drawn, not mirrored. Nr 48 is the mirror image and nr 50 is
+   built as drawn, but neither is modelled.
