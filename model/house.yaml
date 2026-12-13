@@ -18,7 +18,9 @@
 #   meet. A wall end that stops in open space (a pier) is intended.
 # - Walls around the zitkuil start at base -40 with height 320: `height` counts from
 #   `base`, so their top is at 280 like every other ground-floor wall.
-# - Wall heights are the level height for now; eaves and gables come with the roofs.
+# - The four wings each have one 45° roof falling to the wing's end (eave +265 at the
+#   end wall's outer face). End walls stop at the eave; the side walls are gables
+#   whose `top` follows the roof, split per level.
 # - Values marked "measured" are scaled off the drawing, not read from a dimension
 #   chain. The rest are chain values.
 # - "291.2" in the drawings: the ribbon windows are labelled 291.2 but their own
@@ -43,10 +45,20 @@ levels:
     name: Verdieping
     elevation: 280        # badkamer, overloop and werkplateau floors, section AA
     height: 260           # to the dakterras / zolder floor at 540
+    underlay:
+      image: underlays/verdieping.png   # 2 px/cm, from 5.889 x 5.962 px/cm
+      points:
+        - { px: [349.1, 3365.6], at: [0, 0] }
+        - { px: [3231.1, 3365.6], at: [1441, 0] }
   - id: zolder
     name: Zolderverdieping en dakterras
     elevation: 540        # section AA: dakterras +540, slaapkamer 4 floor
     height: 294           # to the top of the roof at ±834 (slaapkamer 4 is ±280 high)
+    underlay:
+      image: underlays/zolder.png       # Dakterras.png, 2 px/cm, from 5.888 x 6.001 px/cm
+      points:
+        - { px: [355.0, 3336.8], at: [0, 0] }
+        - { px: [3237.0, 3336.8], at: [1441, 0] }
 
 walls:
   # ---------------------------------------------------------------- exterior
@@ -57,6 +69,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    height: 265           # wing end: the roof starts at the eave, +265 (section AA)
   - id: bg-gevel-garage-pad
     level: bg
     from: [734, 0]
@@ -64,6 +77,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    top: [[0, 265], [15, 280], [567, 280]]   # meets the garage roof at the wing end
   - id: bg-gevel-voordeur
     level: bg
     from: [727, 572]      # frame wall across the entree, 567..577 (measured)
@@ -88,7 +102,7 @@ walls:
     side: right
     kind: exterior
     base: -40
-    height: 320
+    top: [[0, 320], [587, 320], [602, 305]]
   - id: bg-gevel-zitkuil
     level: bg
     from: [1441, 400]
@@ -97,7 +111,7 @@ walls:
     side: right
     kind: exterior
     base: -40
-    height: 320
+    height: 305           # wing end: top at the eave, +265
   - id: bg-gevel-zitkuil-terras
     level: bg
     from: [1441, 834]
@@ -106,7 +120,7 @@ walls:
     side: right
     kind: exterior
     base: -40
-    height: 320
+    top: [[0, 305], [15, 320], [300, 320]]
   - id: bg-gevel-wonen-terras
     level: bg
     from: [1141, 834]
@@ -114,6 +128,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    top: [[0, 280], [692, 280], [707, 265]]
   - id: bg-gevel-wonen
     level: bg
     from: [1141, 1541]
@@ -121,6 +136,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    height: 265
   - id: bg-gevel-wonen-terras-eten
     level: bg
     from: [707, 1541]
@@ -128,6 +144,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    top: [[0, 265], [15, 280], [300, 280]]
   - id: bg-gevel-eten-terras
     level: bg
     from: [707, 1241]
@@ -135,6 +152,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    top: [[0, 280], [692, 280], [707, 265]]
   - id: bg-gevel-keuken
     level: bg
     from: [0, 1241]
@@ -142,6 +160,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    height: 265
   - id: bg-gevel-keuken-plaats
     level: bg
     from: [0, 807]
@@ -149,6 +168,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    top: [[0, 265], [15, 280], [300, 280]]
   - id: bg-gevel-bijkeuken-plaats
     level: bg
     from: [300, 807]
@@ -156,6 +176,7 @@ walls:
     thickness: 27
     side: right
     kind: exterior
+    top: [[0, 280], [792, 280], [807, 265]]
 
   # ---------------------------------------------------------------- interior
   - id: bg-keuken-eten
@@ -251,6 +272,258 @@ walls:
     thickness: 73         # tekening": its final shape was left to a later drawing
     base: -40
     height: 320
+
+  # ================================================================ verdieping
+  # Gable walls are the wing side walls above the first floor: their `top` follows the
+  # roof (45°, +265 at the wing end's outer face) and stops at the zolder floor (+540).
+  - id: v-gevel-slaapkamer3-west
+    level: verdieping
+    from: [300, 15]       # garage wing west side, then the badkamer; starts where
+    to: [300, 949]        # the garage roof is at floor level
+    thickness: 27
+    side: left
+    kind: exterior
+    top: [[0, 0], [260, 260], [934, 260]]
+  - id: v-gevel-keuken-zuid
+    level: verdieping
+    from: [15, 807]
+    to: [300, 807]
+    thickness: 27
+    side: right
+    kind: exterior
+    top: [[0, 0], [260, 260], [285, 260]]
+  - id: v-gevel-keuken-noord
+    level: verdieping
+    from: [15, 1241]
+    to: [734, 1241]
+    thickness: 27
+    side: left
+    kind: exterior
+    top: [[0, 0], [260, 260], [719, 260]]
+  - id: v-gevel-wonen-west
+    level: verdieping
+    from: [707, 1241]
+    to: [707, 1526]
+    thickness: 27
+    side: left
+    kind: exterior
+    top: [[0, 260], [25, 260], [285, 0]]
+  - id: v-gevel-wonen-oost
+    level: verdieping
+    from: [1141, 834]
+    to: [1141, 1526]
+    thickness: 27
+    side: right
+    kind: exterior
+    top: [[0, 260], [432, 260], [692, 0]]
+  - id: v-gevel-zitkuil-noord
+    level: verdieping
+    from: [1141, 834]
+    to: [1426, 834]
+    thickness: 27
+    side: left
+    kind: exterior
+    top: [[0, 260], [25, 260], [285, 0]]
+  - id: v-gevel-zitkuil-zuid
+    level: verdieping
+    from: [734, 400]
+    to: [1426, 400]
+    thickness: 27
+    side: right
+    kind: exterior
+    top: [[0, 260], [432, 260], [692, 0]]
+  - id: v-gevel-slaapkamer3-oost
+    level: verdieping
+    from: [734, 15]
+    to: [734, 400]
+    thickness: 27
+    side: right
+    kind: exterior
+    top: [[0, 0], [260, 260], [385, 260]]
+  - id: v-overloop-noord
+    level: verdieping
+    from: [327, 943]      # over the bg eten-hal wall; 937..949 (measured)
+    to: [961, 943]
+    thickness: 12
+  - id: v-overloop-zuid
+    level: verdieping
+    from: [327, 694.5]    # over the bg garage wall, 689..700 (measured)
+    to: [841, 694.5]
+    thickness: 11
+  - id: v-badkamer-overloop
+    level: verdieping
+    from: [611.5, 700]    # over the bg toilet-hal wall
+    to: [611.5, 937]
+    thickness: 11
+  - id: v-badkamer-leidingen
+    level: verdieping
+    from: [510.5, 700]    # the shaft continues from the ground floor
+    to: [510.5, 742]
+    thickness: 11
+  - id: v-badkamer-leidingen-noord
+    level: verdieping
+    from: [505, 747.5]
+    to: [606, 747.5]
+    thickness: 11
+  - id: v-slaapkamer1-slaapkamer2
+    level: verdieping
+    from: [723, 949]      # 712..734 from the top chain (±495 / 22 / 380)
+    to: [723, 1214]
+    thickness: 22
+  - id: v-slaapkamer3-werkplateau
+    level: verdieping
+    from: [720.5, 427]
+    to: [720.5, 689]
+    thickness: 27
+  - id: v-trap-zuid
+    level: verdieping
+    from: [841, 694.5]    # stair well, over the bg stair wall (230 / 22)
+    to: [961, 694.5]
+    thickness: 22
+  - id: v-trap-oost
+    level: verdieping
+    from: [951, 705.5]    # 941..961 (measured)
+    to: [951, 937]
+    thickness: 20
+  - id: v-slaapkamer2-werkplateau
+    level: verdieping
+    from: [961, 820.5]    # on the line of the zitkuil wing's north wall, 807..834
+    to: [1114, 820.5]
+    thickness: 27
+  - id: v-schoorsteen
+    level: verdieping
+    from: [872, 600]      # chimney breast of the open haard, 841..903 x 600..683.5
+    to: [872, 683.5]      # (measured)
+    thickness: 62
+  - id: v-borstwering-vide
+    level: verdieping
+    from: [1196, 427]     # "houten borstwering" along the werkplateau edge; the bg
+    to: [1196, 807]       # plan dashes this line at x 1194
+    thickness: 6
+    kind: parapet
+    height: 120           # section AA: "leuning ... ca. 120 cm"
+
+  # ================================================================ zolder
+  - id: z-gevel-slaapkamer4-west
+    level: zolder
+    from: [300, 275]      # starts where the garage roof reaches the zolder floor
+    to: [300, 948]
+    thickness: 27
+    side: left
+    kind: exterior
+    top: [[0, 0], [294, 294], [673, 294]]   # under the garage roof, then the flat roof at 834
+  - id: z-gevel-slaapkamer4-oost
+    level: zolder
+    from: [734, 275]
+    to: [734, 948]
+    thickness: 27
+    side: right
+    kind: exterior
+    top: [[0, 0], [294, 294], [673, 294]]
+  - id: z-gevel-slaapkamer4-noord
+    level: zolder
+    from: [300, 955]      # window wall onto the dakterras, 948..962 (measured)
+    to: [734, 955]
+    thickness: 14
+    kind: exterior
+    height: 294
+  - id: z-gevel-portaal-noord
+    level: zolder
+    from: [734, 955]
+    to: [839, 955]
+    thickness: 14
+    kind: exterior
+    height: 247           # portaal and c.v. have their own roof at about +787
+  - id: z-gevel-trap-noord
+    level: zolder
+    from: [839, 955]      # stair tower, 941.5..968.5 (chain: 127 to the 148 terrace strip)
+    to: [966, 955]
+    thickness: 27
+    kind: exterior
+    height: 294
+  - id: z-gevel-trap-oost
+    level: zolder
+    from: [952.5, 707]    # 939..966 (chain 90 / 27 / 148 / 27)
+    to: [952.5, 941.5]
+    thickness: 27
+    kind: exterior
+    height: 294
+  - id: z-gevel-cv-zuid
+    level: zolder
+    from: [734, 700]      # timber wall with insulation, 693..707 (measured)
+    to: [839, 700]
+    thickness: 14
+    kind: exterior
+    height: 247
+  - id: z-gevel-trap-zuid
+    level: zolder
+    from: [839, 700]
+    to: [966, 700]
+    thickness: 14
+    kind: exterior
+    height: 294
+  - id: z-cv-trap
+    level: zolder
+    from: [844.5, 707]    # 839..850 (chain 105 / 10 / 90)
+    to: [844.5, 842]
+    thickness: 11
+    height: 294
+  - id: z-cv-portaal
+    level: zolder
+    from: [734, 837]      # fire-resisting frame wall, 832..842 (measured)
+    to: [839, 837]
+    thickness: 10
+    height: 247
+  - id: z-slaapkamer4-scherm
+    level: zolder
+    from: [623, 695]      # "wand hoog 180 cm", porisosteen
+    to: [707, 695]
+    thickness: 10
+    height: 180
+  - id: z-leidingen
+    level: zolder
+    from: [593, 693]      # pipe shaft box: 46 x 46 inside, walls of 7
+    to: [593, 753]
+    thickness: 60
+    height: 294
+  - id: z-schoorsteen
+    level: zolder
+    from: [870.5, 634]    # brickwork round the fireplace flue, "metselwerk 60+"
+    to: [870.5, 693]      # on the dakterras, 839..902 (measured)
+    thickness: 63
+    height: 60
+  - id: z-dakterras-west
+    level: zolder
+    from: [300, 962]
+    to: [300, 1241]
+    thickness: 27
+    side: left
+    kind: parapet
+    height: 111           # parapet top ±651 (section AA)
+  - id: z-dakterras-noord
+    level: zolder
+    from: [300, 1241]
+    to: [1141, 1241]
+    thickness: 27
+    side: left
+    kind: parapet
+    height: 111
+  - id: z-dakterras-oost
+    level: zolder
+    from: [1141, 1241]
+    to: [1141, 400]
+    thickness: 27
+    side: left
+    kind: parapet
+    height: 111
+  - id: z-dakterras-zuid
+    level: zolder
+    from: [1141, 400]
+    to: [734, 400]
+    thickness: 27
+    side: left
+    kind: parapet
+    height: 111
 
 openings:
   # ---------------------------------------------------------------- exterior
@@ -433,6 +706,240 @@ openings:
     height: 207
     panels: 2
 
+  # ================================================================ verdieping
+  # Gable windows: each wing has a tall pane and a triangle beside the core, read off
+  # the elevations (positions measured, ±5). Bottoms sit at the floor, tops at ≈ +495.
+  - id: slaapkamer1-raam-zuid
+    name: Raam slaapkamer 1 zuidgevel
+    wall: v-gevel-keuken-zuid
+    type: window
+    offset: 228.5         # x 243.5..295, Gevel entreezijde (measured)
+    width: 51.5
+    sill: 0
+    height: 214
+  - id: slaapkamer1-driehoek-zuid
+    name: Driehoekraam slaapkamer 1
+    wall: v-gevel-keuken-zuid
+    type: window
+    shape: triangle
+    tall: to
+    offset: 139.5         # x 154.5..243.5 (measured)
+    width: 89
+    sill: 0
+    height: 214
+  - id: badkamer-raam
+    name: Badkamerraam
+    wall: v-gevel-slaapkamer3-west
+    type: window
+    offset: 685           # y 700..805, two lights (plan, measured)
+    width: 105
+    sill: 0               # GUESS: Gevel keukenzijde draws a plain panel from the
+    height: 260           # lintel up to the zolder here; glass or closed panel unclear
+    panels: 2
+  - id: slaapkamer2-raam-west
+    name: Raam slaapkamer 2 westgevel
+    wall: v-gevel-wonen-west
+    type: window
+    offset: 4             # y 1245..1296 (plan: 6.7 / ±42 / 6.7)
+    width: 51
+    sill: 0
+    height: 214
+  - id: slaapkamer2-driehoek-west
+    name: Driehoekraam slaapkamer 2
+    wall: v-gevel-wonen-west
+    type: window
+    shape: triangle
+    tall: from
+    offset: 55            # y 1296..1380, Gevel keukenzijde (measured)
+    width: 84
+    sill: 0
+    height: 214
+  - id: slaapkamer2-raam-oost
+    name: Raam slaapkamer 2 oostgevel
+    wall: v-gevel-wonen-oost
+    type: window
+    offset: 2             # y 836..939, two lights (plan, measured)
+    width: 103
+    sill: 0               # GUESS: plain full-height panel in Gevel woonzijde, as the
+    height: 260           # badkamer window it mirrors
+    panels: 2
+  - id: werkplateau-raam-noord
+    name: Raam werkplateau noordgevel
+    wall: v-gevel-zitkuil-noord
+    type: window
+    offset: 1             # x 1142..1196 (plan, measured)
+    width: 54
+    sill: 0
+    height: 214
+  - id: werkplateau-driehoek-noord
+    name: Driehoekraam werkplateau
+    wall: v-gevel-zitkuil-noord
+    type: window
+    shape: triangle
+    tall: from
+    offset: 55            # GUESS: mirrors the other gables; Gevel eten not measured
+    width: 87
+    sill: 0
+    height: 214
+  - id: slaapkamer3-driehoek-oost
+    name: Driehoekraam slaapkamer 3
+    wall: v-gevel-slaapkamer3-oost
+    type: window
+    shape: triangle
+    tall: to
+    offset: 145           # y 160..253, Gevel woonzijde (measured)
+    width: 93
+    sill: 0
+    height: 214
+  - id: slaapkamer3-raam-oost
+    name: Smal raam slaapkamer 3
+    wall: v-gevel-slaapkamer3-oost
+    type: window
+    offset: 238           # y 253..300 (measured)
+    width: 47
+    sill: 0
+    height: 214
+  - id: slaapkamer3-verhuisramen
+    name: Verhuisramen slaapkamer 3
+    wall: v-gevel-slaapkamer3-oost
+    type: window
+    offset: 285           # y 300..396 (measured)
+    width: 96
+    sill: 0
+    height: 215
+    panels: 2
+    note: '"Openslaande verhuisramen": casements wide enough to move furniture in.'
+  - id: slaapkamer1-deur
+    name: Deur slaapkamer 1
+    wall: v-overloop-noord
+    type: door
+    offset: 293           # x 620..700 (measured)
+    width: 80
+    sill: 0
+    height: 207
+  - id: slaapkamer2-deur
+    name: Deur slaapkamer 2
+    wall: v-overloop-noord
+    type: door
+    offset: 410           # x 737..821 (measured)
+    width: 84
+    sill: 0
+    height: 207
+  - id: slaapkamer3-deur
+    name: Deur slaapkamer 3
+    wall: v-overloop-zuid
+    type: door
+    offset: 293
+    width: 80
+    sill: 0
+    height: 207
+  - id: werkplateau-deur
+    name: Deur werkplateau
+    wall: v-overloop-zuid
+    type: door
+    offset: 410
+    width: 84
+    sill: 0
+    height: 207
+  - id: badkamer-deur
+    name: Badkamerdeur
+    wall: v-badkamer-overloop
+    type: door
+    offset: 92            # y 792..881 (measured)
+    width: 89
+    sill: 0
+    height: 207
+  - id: slaapkamer2-doorgang
+    name: Doorgang slaapkamer 2-werkplateau
+    wall: v-slaapkamer2-werkplateau
+    type: opening
+    offset: 0             # x 961..1050, drawn with a beam above (measured)
+    width: 89
+    sill: 0
+    height: 207           # GUESS
+
+  # ================================================================ zolder
+  - id: slaapkamer4-raam-west-1
+    name: Raam slaapkamer 4 west (laag)
+    wall: z-gevel-slaapkamer4-west
+    type: window
+    offset: 425           # y 700..805: 6.7 / 42.45 / 6.7 / 42.45 / 6.7
+    width: 105
+    sill: 45              # Gevel keukenzijde (measured)
+    height: 176           # head at +761, section AA
+    panels: 2
+  - id: slaapkamer4-raam-west-2
+    name: Raam slaapkamer 4 west (hoog)
+    wall: z-gevel-slaapkamer4-west
+    type: window
+    offset: 557           # y 832..937, past a 27 pier
+    width: 105
+    sill: 111             # on the dakterras parapet, +651
+    height: 110
+    panels: 2
+  - id: slaapkamer4-raam-noord-1
+    name: Raam slaapkamer 4 noord
+    wall: z-gevel-slaapkamer4-noord
+    type: window
+    offset: 17.4          # 42.25 / 6.7 / 41.9 / 6.7 / 41.9 (top chain of Dakterras)
+    width: 139.45
+    sill: 0               # section AA: lights down to the floor
+    height: 221
+    panels: 3
+  - id: slaapkamer4-deur
+    name: Deuren slaapkamer 4 naar dakterras
+    wall: z-gevel-slaapkamer4-noord
+    type: door
+    offset: 163.55
+    width: 137.7
+    sill: 0
+    height: 221
+    panels: 2
+  - id: slaapkamer4-raam-noord-2
+    name: Raam slaapkamer 4 noord (smal)
+    wall: z-gevel-slaapkamer4-noord
+    type: window
+    offset: 301.25        # 6.7 / 41.9 / 6.7; the 77.25 after it is a closed panel
+    width: 55.3
+    sill: 0
+    height: 221
+  - id: portaal-deur-dakterras
+    name: Deur portaal naar dakterras
+    wall: z-gevel-portaal-noord
+    type: door
+    offset: 6.5           # 91.6 between posts
+    width: 91.6
+    sill: 0
+    height: 205
+  - id: slaapkamer4-deur-portaal
+    name: Deur slaapkamer 4-portaal
+    wall: z-gevel-slaapkamer4-oost
+    type: door
+    offset: 574           # y 849..931 (measured)
+    width: 82
+    sill: 0
+    height: 207
+  - id: cv-deur
+    name: Deur c.v.
+    wall: z-cv-portaal
+    type: door
+    offset: 2             # x 736..816 (measured), fire-resisting frame and door
+    width: 80
+    sill: 0
+    height: 207
+
+  # ================================================================ roof windows
+  # Velux GGL no 2, 78 x 140, two side by side in each wing roof. Centres 178 up the
+  # plan from the wing end's outer face (+443), read off the four elevations (measured).
+  - { id: velux-slaapkamer1-a, type: roof-window, roof: dak-keuken, at: [178, 1054], width: 78, length: 140 }
+  - { id: velux-slaapkamer1-b, type: roof-window, roof: dak-keuken, at: [178, 1134], width: 78, length: 140 }
+  - { id: velux-slaapkamer2-a, type: roof-window, roof: dak-wonen, at: [952, 1363], width: 78, length: 140 }
+  - { id: velux-slaapkamer2-b, type: roof-window, roof: dak-wonen, at: [1030, 1363], width: 78, length: 140 }
+  - { id: velux-vide-a, type: roof-window, roof: dak-zitkuil, at: [1263, 506], width: 78, length: 140 }
+  - { id: velux-vide-b, type: roof-window, roof: dak-zitkuil, at: [1263, 586], width: 78, length: 140 }
+  - { id: velux-slaapkamer3-a, type: roof-window, roof: dak-garage, at: [407, 178], width: 78, length: 140 }
+  - { id: velux-slaapkamer3-b, type: roof-window, roof: dak-garage, at: [487, 178], width: 78, length: 140 }
+
 slabs:
   - id: bg-vloer
     level: bg
@@ -461,9 +968,138 @@ slabs:
     top: -20
     thickness: 20
 
-roofs: []
+  - id: bg-plafond-hal
+    level: bg
+    kind: ceiling         # "plafond schroten ok 220" hung under the floor above
+    # the stair part of the hal (x 841..939) is left open: the stair rises through it
+    outline: [[617, 753], [734, 753], [734, 701.5], [839, 701.5], [839, 705.5],
+              [841, 705.5], [841, 881], [707, 881], [707, 935.5], [617, 935.5]]
+    top: 222
+    thickness: 2
+  - id: bg-plafond-garderobe
+    level: bg
+    kind: ceiling
+    outline: [[734, 881], [841, 881], [841, 935.5], [734, 935.5]]
+    top: 222
+    thickness: 2
+  - id: bg-plafond-entree
+    level: bg
+    kind: ceiling
+    outline: [[727, 577], [846, 577], [846, 683.5], [839, 683.5], [839, 694.5],
+              [727, 694.5]]
+    top: 222
+    thickness: 2
+  - id: bg-plafond-toilet
+    level: bg
+    kind: ceiling
+    outline: [[516, 753], [606, 753], [606, 935.5], [516, 935.5]]
+    top: 222
+    thickness: 2
+  - id: bg-plafond-meterkast
+    level: bg
+    kind: ceiling
+    outline: [[617, 702], [707, 702], [707, 742], [617, 742]]
+    top: 222
+    thickness: 2
 
-stairs: []
+  # ---------------------------------------------------------------- verdieping
+  - id: v-vloer
+    level: verdieping
+    kind: floor
+    # The whole footprint, porch included, except the vide over the zitkuil.
+    outline: [[300, 0], [734, 0], [734, 400], [1196, 400], [1196, 834], [1141, 834],
+              [1141, 1541], [707, 1541], [707, 1241], [0, 1241], [0, 807], [300, 807]]
+    holes:
+      - [[841, 705.5], [941, 705.5], [941, 937], [841, 937]]   # stair well
+    top: 0
+    thickness: 22         # underside at +258, the ground-floor ceilings
+  - id: v-plafond-badkamer
+    level: verdieping
+    kind: ceiling         # section AA: badkamer 220 high
+    outline: [[327, 700], [505, 700], [505, 753], [606, 753], [606, 937], [327, 937]]
+    top: 222
+    thickness: 2
+  - id: v-plafond-overloop
+    level: verdieping
+    kind: ceiling         # "plafond schroten ok 220"
+    outline: [[617, 700], [841, 700], [841, 937], [617, 937]]
+    top: 222
+    thickness: 2
+
+  # ---------------------------------------------------------------- zolder
+  - id: z-vloer
+    level: zolder
+    kind: floor
+    # slaapkamer 4, c.v., portaal and stair tower; slaapkamer 4 reaches under the
+    # garage roof to where that roof meets the floor (y 275).
+    outline: [[300, 275], [734, 275], [734, 693], [966, 693], [966, 968.5], [839, 968.5],
+              [839, 962], [300, 962]]
+    holes:
+      - [[850, 707], [939, 707], [939, 941.5], [850, 941.5]]   # stair well
+    top: 0
+    thickness: 22         # underside +518: slaapkamer 3 and the badkamer below
+  - id: z-dakterras
+    level: zolder
+    kind: terrace
+    outline: [[300, 962], [839, 962], [839, 968.5], [966, 968.5], [966, 693], [734, 693],
+              [734, 400], [1141, 400], [1141, 1241], [300, 1241]]
+    top: 0
+    thickness: 58.5       # section AA: werkplateau ceiling "ca. 201.5" under it, at +481.5
+  - id: z-dak-slaapkamer4
+    level: zolder
+    kind: roof            # flat roof, gravel; top ±834, slaapkamer 4 "±280" high
+    outline: [[293, 569], [741, 569], [741, 969], [293, 969]]
+    top: 294
+    thickness: 14
+  - id: z-dak-portaal
+    level: zolder
+    kind: roof            # section AA: c.v. roof at about +787, "nobranda" ceiling +760
+    outline: [[734, 693], [839, 693], [839, 962], [734, 962]]
+    top: 247
+    thickness: 27
+  - id: z-dak-trap
+    level: zolder
+    kind: roof            # stair tower, top ±834
+    outline: [[839, 693], [966, 693], [966, 968.5], [839, 968.5]]
+    top: 294
+    thickness: 14
+
+roofs:
+  # Each wing has one 45° slope falling to its end: +265 at the outer face of the end
+  # wall (section AA "±265", the eave line in all four elevations), 22 of gutter beyond
+  # it (+243) and 7 past the side walls. Three stop at the core, at +565 against the
+  # dakterras parapet; the garage roof runs on to +834 over slaapkamer 4.
+  - id: dak-keuken
+    outline: [[-22, 800, 243], [300, 800, 565], [300, 1248, 565], [-22, 1248, 243]]
+    thickness: 25
+  - id: dak-wonen
+    outline: [[700, 1563, 243], [1148, 1563, 243], [1148, 1241, 565], [700, 1241, 565]]
+    thickness: 25
+  - id: dak-zitkuil
+    outline: [[1463, 393, 243], [1463, 841, 243], [1141, 841, 565], [1141, 393, 565]]
+    thickness: 25
+  - id: dak-garage
+    outline: [[293, -22, 243], [741, -22, 243], [741, 569, 834], [293, 569, 834]]
+    thickness: 25
+
+stairs:
+  # One stair well, two stacked flights of the same shape (plans of all three floors):
+  # in from the west, winders round the south-east corner, up the east side, winders
+  # round the north-east corner, out to the west. Step counts counted off the plans.
+  - id: trap-hal
+    name: Trap hal-overloop
+    path: [[841, 751], [893, 751], [893, 888], [841, 888]]
+    width: 92
+    bottom: 0
+    top: 280
+    steps: 15
+  - id: trap-overloop
+    name: Trap overloop-portaal
+    path: [[841, 751], [893, 751], [893, 888], [841, 888]]
+    width: 92
+    bottom: 280
+    top: 540
+    steps: 14
 
 rooms:
   # Ceilings: 258 is the underside of the fert floor in section AA (measured);
@@ -568,3 +1204,124 @@ rooms:
     floor: 0
     ceiling: 250
     outdoor: true
+
+  # ---------------------------------------------------------------- verdieping
+  # Rooms under the dakterras have the werkplateau's 201.5 (section AA); the sloping
+  # parts under the wing roofs are lower.
+  - id: slaapkamer-1
+    name: Slaapkamer 1
+    level: verdieping
+    outline: [[27, 834], [300, 834], [300, 949], [712, 949], [712, 1214], [27, 1214]]
+    floor: 0
+    ceiling: 201.5        # GUESS: as the werkplateau
+  - id: slaapkamer-2
+    name: Slaapkamer 2
+    level: verdieping
+    outline: [[734, 949], [961, 949], [961, 834], [1114, 834], [1114, 1514], [734, 1514]]
+    floor: 0
+    ceiling: 201.5        # GUESS: as the werkplateau
+  - id: slaapkamer-3
+    name: Slaapkamer 3
+    level: verdieping
+    outline: [[327, 27], [707, 27], [707, 689], [327, 689]]
+    floor: 0
+    ceiling: 238          # under the zolder floor of slaapkamer 4
+  - id: badkamer
+    name: Badkamer
+    level: verdieping
+    outline: [[327, 700], [505, 700], [505, 753], [606, 753], [606, 937], [327, 937]]
+    floor: 0
+    ceiling: 220
+  - id: leidingen-verdieping
+    name: Leidingen
+    level: verdieping
+    outline: [[516, 700], [606, 700], [606, 742], [516, 742]]
+    floor: 0
+    ceiling: 260
+  - id: overloop
+    name: Overloop
+    level: verdieping
+    outline: [[617, 700], [841, 700], [841, 705.5], [941, 705.5], [941, 937], [617, 937]]
+    floor: 0
+    ceiling: 220
+  - id: werkplateau
+    name: Werkplateau
+    level: verdieping
+    outline: [[734, 427], [1193, 427], [1193, 807], [961, 807], [961, 683.5], [903, 683.5],
+              [903, 600], [841, 600], [841, 689], [734, 689]]
+    floor: 0
+    ceiling: 201.5        # section AA: "ca. 201.5"
+  - id: vide-wonen
+    name: Vide wonen
+    level: verdieping
+    outline: [[1199, 427], [1414, 427], [1414, 807], [1199, 807]]
+    floor: 0              # no floor: the zitkuil runs up to the roof here
+    ceiling: 285          # the roof where it meets the dakterras
+
+  # ---------------------------------------------------------------- zolder
+  - id: slaapkamer-4
+    name: Slaapkamer 4
+    level: zolder
+    outline: [[327, 275], [707, 275], [707, 690], [563, 690], [563, 753], [623, 753],
+              [623, 700], [707, 700], [707, 948], [327, 948]]
+    floor: 0
+    ceiling: 280          # section AA "±280"; under the garage roof it slopes down
+  - id: cv
+    name: C.v.
+    level: zolder
+    outline: [[734, 707], [839, 707], [839, 832], [734, 832]]
+    floor: 0
+    ceiling: 220          # "plafond nobranda", +760 in section AA
+  - id: portaal
+    name: Portaal
+    level: zolder
+    outline: [[734, 842], [850, 842], [850, 707], [939, 707], [939, 941.5], [839, 941.5],
+              [839, 948], [734, 948]]
+    floor: 0
+    ceiling: 220
+  - id: dakterras
+    name: Dakterras
+    level: zolder
+    outline: [[327, 962], [839, 962], [839, 968.5], [966, 968.5], [966, 693], [902, 693],
+              [902, 634], [839, 634], [839, 693], [734, 693], [734, 427], [1114, 427],
+              [1114, 1214], [327, 1214]]
+    floor: 0
+    ceiling: 250
+    outdoor: true
+
+elevationUnderlays:
+  # Each drawing stretched to 2 px/cm both ways and placed on the outer wall face of
+  # its side. Calibrated on window and door edges with chain values and on the
+  # lintel (+205) and roof heights (+651, +834).
+  - id: gevel-entreezijde
+    name: Gevel entreezijde
+    image: underlays/gevel-entreezijde.png
+    from: [0, 0]
+    to: [1441, 0]
+    points:
+      - { px: [122.5, 1906.4], at: [0, 0] }
+      - { px: [3004.5, 238.4], at: [1441, 834] }
+  - id: gevel-woonzijde
+    name: Gevel woonzijde
+    image: underlays/gevel-woonzijde.png
+    from: [1441, 0]
+    to: [1441, 1541]
+    points:
+      - { px: [87.9, 1912.5], at: [0, 0] }
+      - { px: [3169.9, 244.5], at: [1541, 834] }
+  - id: gevel-eten
+    name: Gevel eten
+    image: underlays/gevel-eten.png
+    from: [1441, 1541]
+    to: [0, 1541]
+    points:
+      - { px: [116.2, 1900.8], at: [0, 0] }
+      - { px: [2998.2, 232.8], at: [1441, 834] }
+  - id: gevel-keukenzijde
+    name: Gevel keukenzijde
+    image: underlays/gevel-keukenzijde.png
+    from: [0, 1541]
+    to: [0, 0]
+    points:
+      - { px: [114.0, 1904.5], at: [0, 0] }
+      - { px: [3196.0, 236.5], at: [1541, 834] }

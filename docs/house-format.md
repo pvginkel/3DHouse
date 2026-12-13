@@ -96,6 +96,11 @@ wall form a T. The viewer joins both cleanly.
   split: [43, 43, 205]   # optional: panel widths when they are not equal; sums to `width`
   transom: 30         # optional: a fixed top light of this height (bovenlicht)
   hinge: left         # optional, doors: left | right, seen from the `left` side of the wall
+  shape: rectangle    # optional: rectangle (default) | triangle. A triangle is a right
+                      # triangle standing on the sill: its base is `width` long, and its
+                      # vertical side, `height` tall, is at the end named by `tall`.
+  tall: to            # with shape: triangle: from | to, the end of the opening nearer
+                      # the wall's `from` or `to` point
   note: free text
 ```
 
