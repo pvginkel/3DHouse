@@ -48,14 +48,26 @@ projects:
     description: >-
       React SPA with a generated OpenAPI client; Playwright E2E suite that boots
       the backend per worker.
+    # The API client (from the committed OpenAPI cache) and the route tree are
+    # generated and gitignored, and only `pnpm build` makes them: setup makes
+    # them for a fresh clone, and test and lint again, a couple of seconds, so
+    # a route or cache changed since is never read stale.
     setup:
       - cexec modern-app pnpm install --frozen-lockfile --config.confirmModulesPurge=false
       - cexec modern-app pnpm playwright install chromium
+      - cexec modern-app pnpm generate:api:build
+      - cexec modern-app pnpm generate:routes
     # `pnpm build` also runs `pnpm check`; the lint verb below repeats it so the
     # gate stands on its own.
     build: cexec modern-app pnpm build
-    test: cexec modern-app pnpm playwright test
-    lint: cexec modern-app pnpm check
+    test:
+      - cexec modern-app pnpm generate:api:build
+      - cexec modern-app pnpm generate:routes
+      - cexec modern-app pnpm playwright test
+    lint:
+      - cexec modern-app pnpm generate:api:build
+      - cexec modern-app pnpm generate:routes
+      - cexec modern-app pnpm check
 
   viewer:
     description: The 3D house viewer (Vite + TypeScript + three.js), run in the modern-app sidecar.
