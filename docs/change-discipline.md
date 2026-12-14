@@ -109,7 +109,9 @@ hand" is no substitute: the point of a test is that it runs again next time. Wha
 
 - **Input.** A change to what the viewer does in response to the mouse, the keyboard or touch ships
   with a test in `frontend/viewer/scripts/interactions.ts`, which drives the dev page with real
-  input events and uses the test hook only to set a scene up.
+  input events and uses the test hook only to set a scene up. What a page asks of the viewer's
+  public API that no input drives (a note's anchor resolved or lost, a flight to a saved view) is
+  tested there too, through the test hook.
 - **What is drawn.** A change to what the viewer draws shows in a named view of
   `frontend/viewer/scripts/screenshots.ts`'s default set; a feature with a look of its own and no
   view to show it adds one.

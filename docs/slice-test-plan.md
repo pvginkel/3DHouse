@@ -57,8 +57,9 @@ full log's path is on its last line.
   and `.env.test` for the environment's Postgres and S3 where they are missing, creates and migrates
   the dev database, installs the frontend's packages and Playwright's Chromium, and generates the
   API client and the route tree.
-- `build` is the frontend's `pnpm build`: Vite's production build, then `pnpm check` (ESLint, the
-  type check and knip), as the frontend image's build runs it.
+- `build` is the frontend's `pnpm build`: `pnpm viewer:check` on `model/house.yaml`, which stops it
+  on any warning, then Vite's production build, then `pnpm check` (ESLint, the type check and knip),
+  as CI's frontend suite and the frontend image's build run it.
 - `lint` is the root's Ruff; the backend's Ruff, mypy and vulture; the frontend's `pnpm check`.
 - `test` is the backend's pytest, against the environment's Postgres and S3; then the frontend's
   `pnpm viewer:check`, which parses and generates `model/house.yaml` without a browser and exits
@@ -66,9 +67,9 @@ full log's path is on its last line.
   exits non-zero on any page or console error, and the Playwright suite, the site's pages on a
   backend of its own. A few minutes in all.
 - `pnpm viewer:interactions` drives the viewer's dev page with real mouse, keyboard and touch input
-  and checks what the dimensions and the ruler show against `model/house.yaml` as written. The
-  manifest does not declare it, so the per-phase gate never ran it: this is its first run on the
-  slice. About half a minute; it ends with `all passed`.
+  and checks what the dimensions and the ruler show, and where notes are pinned, against
+  `model/house.yaml` as written. The manifest does not declare it, so the per-phase gate never ran
+  it: this is its first run on the slice. About a minute; it ends with `all passed`.
 
 Each viewer suite starts its own Vite server on a free port, so none of them needs the dev server,
 and none touches it. Nor do they need a backend: they set `SKIP_BACKEND_PROBE=true`, which leaves

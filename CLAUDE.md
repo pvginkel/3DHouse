@@ -43,6 +43,8 @@ phase or the wrap-up finds it needs goes to the close-out report, for the operat
 - [`docs/plan.md`](docs/plan.md) — the spec: the phases, the viewer's design, the Decisions.
 - [`docs/house-format.md`](docs/house-format.md) — the format of `model/house.yaml`.
 - [`docs/site.md`](docs/site.md) — the site as built: the house on it, the login, the deployment.
+- [`docs/notes.md`](docs/notes.md) — the owner's layers, notes and photos as built: anchors, the
+  panel, the API.
 - [`docs/change-discipline.md`](docs/change-discipline.md) — the rules every change obeys; read it
   before changing the code or the model.
 - [`docs/slice-test-plan.md`](docs/slice-test-plan.md) — how a slice is proven.

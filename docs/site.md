@@ -8,13 +8,15 @@ the owner's login, deployed at `https://3dhouse.ginbov.nl`.
 3DHouse is generated from ModernAppTemplate, its answers in the three `.copier-answers.yml`: a Flask
 backend (`backend/`) on Postgres, with S3 storage and OIDC login, and a React frontend (`frontend/`)
 with an API client generated from the backend's OpenAPI schema. The viewer lives inside the
-frontend, in `frontend/viewer/`, and the house stays at the repository's root, in `model/`.
+frontend, in `frontend/viewer/`, and the house stays at the repository's root, in `model/`. The
+backend keeps the owner's layers, notes and photos ([`notes.md`](notes.md)).
 
 ## The house on the site
 
-The home page, `/`, is the house: the template's header over `HouseView`
-(`frontend/src/components/house/house-view.tsx`), which mounts the viewer, its toolbar and its plan
-inset. The house comes from `frontend/src/lib/house.ts`, which imports `model/house.yaml` and the
+The home page, `/`, is the house and the notes panel beside it, under a header with the signed-in
+user's menu. `HouseView` (`frontend/src/components/house/house-view.tsx`) mounts the viewer, its
+toolbar and its plan inset, and hands the viewer to the notes panel ([`notes.md`](notes.md)). The
+house comes from `frontend/src/lib/house.ts`, which imports `model/house.yaml` and the
 drawings under `model/underlays/` into the frontend's build. So the site shows the house of the
 commit it was built from, and a change to `house.yaml` reaches it with the next deploy; the backend
 serves no part of the house. A warning the parser or the generator raises shows in the toolbar's
@@ -27,6 +29,7 @@ its context. The backend's image builds from `backend/`.
 In test mode `HouseView` reports through the template's test events: the `ui_state` `house.viewer`
 is ready once the viewer has drawn the house, and `house.view` each time the view settles after a
 move, carrying the room, the level, the ruler and the camera, so that a spec acts on a still house.
+The notes panel's own events are [`notes.md`](notes.md) § In test mode.
 
 ## The dev page
 
@@ -54,7 +57,9 @@ the same pod, then a commit pinning both into the deploy repository, `pvginkel/3
 CD's Application `3dhouse-prd` syncs that commit on its own: its PreSync hook applies the deploy
 repository's Terraform, which holds the database, the photo bucket and the Keycloak client with its
 role, then the chart rolls the pod, whose init container migrates the database before the backend
-starts. The viewer's suites are not in the build: they run in this environment's gates.
+starts. The frontend's build opens with `pnpm viewer:check` on `model/house.yaml`, so a house the
+check warns on fails the frontend's suite and its image; the viewer's other suites are not in the
+build: they run in this environment's gates.
 
 How a commit lands on the deploy repository is [`CLAUDE.md`](../CLAUDE.md) § The deploy repo; how a
 push is followed and the deployed site checked is [`slice-test-plan.md`](slice-test-plan.md) § 4 and

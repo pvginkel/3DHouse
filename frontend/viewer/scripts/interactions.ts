@@ -6,9 +6,12 @@
  *   pnpm viewer:interactions                    every test, against model/house.yaml
  *   pnpm viewer:interactions --only keys,ruler  some of them
  *
- * The API is only used to set a scene up (a pose, a framed element) and to find
- * where on screen to point; every action under test is an input event. Values shown
- * by the dimensions and the ruler are checked against model/house.yaml as written.
+ * The API is only used to set a scene up (a pose, a framed element, the page's notes)
+ * and to find where on screen to point; every action under test is an input event,
+ * but what a page asks of the viewer's API that no input drives: a note's anchor
+ * resolved or lost on an edited house, a flight to a saved view, a spot or a saved
+ * measurement. Values shown by the dimensions and the ruler, and the anchors notes
+ * are pinned to, are checked against model/house.yaml as written.
  * It starts its own Vite server, so it runs whether or not the dev server is up.
  */
 import { readFileSync } from 'node:fs';

@@ -20,7 +20,11 @@ commit. The meaning of an existing field never changes silently.
 - **Ids:** lowercase, readable and stable, named after rooms and facades in Dutch
   as the drawings name them (`keuken-raam`, `bg-gevel-west`, `trap-hal`). The
   operator refers to elements by room and by what they are, so ids should make
-  that kind of instruction easy to find.
+  that kind of instruction easy to find. A note on the site is pinned to a face of
+  an element by its id and a spot in the face's own frame ([`notes.md`](notes.md)):
+  a renamed id loses the element's notes, and a changed frame, such as a wall's
+  `from` and `to` swapped or a roof outline started at another point, moves them
+  off their spots.
 - **Comments:** a YAML comment is welcome wherever a value is a guess or comes from
   something other than a dimension chain.
 
