@@ -1102,6 +1102,28 @@ const tests: Record<string, () => Promise<void>> = {
     }
   },
 
+  async 'ruler-ends-placing'() {
+    const c = await open({ ui: true });
+    const { page } = c;
+    try {
+      // Placing a note, the toolbar's Ruler ends placing: the site's notes panel takes its placing bar down on that.
+      await page.evaluate(() => {
+        const w = window as Any;
+        w.__states = [];
+        window.__viewer!.viewer.on('statechange', (s) => w.__states.push(s));
+        window.__viewer!.viewer.setPlacing(true);
+      });
+      await until(page, 'placing on', () => (window as Any).__states.at(-1)?.placing === true, null);
+      await page.click('.tb-btn.ruler');
+      await until(page, 'a statechange with the ruler on', () => (window as Any).__states.at(-1)?.ruler === true, null);
+      const s = await page.evaluate(() => (window as Any).__states.at(-1));
+      check(s.placing === false, 'the ruler turned on, and the statechange says placing still');
+      check(c.errors.length === 0, c.errors.join('\n'));
+    } finally {
+      await c.close();
+    }
+  },
+
   async 'measure-pin'() {
     const c = await open({ ui: true, view: `plan-${L0}` });
     const { page } = c;
