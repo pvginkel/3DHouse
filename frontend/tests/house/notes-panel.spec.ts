@@ -560,8 +560,6 @@ async function measure(page: Page, ends: [number, number][]): Promise<Measured> 
   freshEvents(page)
   for (const [fx, fy] of ends) {
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy)
-    // Not so soon after that the two make a double click.
-    await page.waitForTimeout(400)
   }
   return uiState<Measured>(page, 'notes.measure')
 }
