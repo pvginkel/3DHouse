@@ -21,7 +21,7 @@ layers_bp = Blueprint("layers", __name__, url_prefix="/layers")
 def list_layers(
     layer_service: LayerService = Provide[ServiceContainer.layer_service],
 ) -> Any:
-    """Every layer in its order, with how many notes each holds."""
+    """Every layer in its order, with how many notes and photos each holds."""
     layers = [LayerResponse.of(view) for view in layer_service.list_layers()]
     return LayerListResponse(layers=layers).model_dump(mode="json")
 

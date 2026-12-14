@@ -76,6 +76,6 @@ def delete_note(
     note_id: int,
     note_service: NoteService = Provide[ServiceContainer.note_service],
 ) -> Any:
-    """Delete a note with its measurement."""
+    """Delete a note with its measurement and photos."""
     note_service.delete_note(note_id)
     return "", 204

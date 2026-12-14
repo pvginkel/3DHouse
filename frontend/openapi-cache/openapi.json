@@ -1693,7 +1693,7 @@
             "description": "Bad Request"
           }
         },
-        "summary": "Every layer in its order, with how many notes each holds.",
+        "summary": "Every layer in its order, with how many notes and photos each holds.",
         "tags": []
       },
       "post": {
@@ -2011,7 +2011,7 @@
             "BearerAuth": []
           }
         ],
-        "summary": "Delete a note with its measurement.",
+        "summary": "Delete a note with its measurement and photos.",
         "tags": [],
         "x-required-role": "admin"
       },
