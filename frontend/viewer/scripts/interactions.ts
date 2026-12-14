@@ -1271,6 +1271,91 @@ const tests: Record<string, () => Promise<void>> = {
     }
   },
 
+  async 'measure-window'() {
+    const c = await open({ ui: true });
+    const { page } = c;
+    try {
+      await page.evaluate(() => {
+        const w = window as Any;
+        w.__measures = [];
+        window.__viewer!.viewer.on('measure', (m) => w.__measures.push(m));
+      });
+      // The window with the most panels, measured with the ruler from outside, from above and
+      // from the way its wall runs: each end on a line of the frame through the window's depth,
+      // where the glass meets it, at the bottom of a pane's first side; pinned to the window there.
+      const host = yWall(yOpening(WINDOW).wall);
+      const f = wallOf(host);
+      const ends = await page.evaluate(
+        ([id, n, d]) => {
+          const e = (window.__viewer!.viewer as Any).__internals().built.elements.find((x: Any) => x.id === id);
+          const at = (q: number[], i: number): V3 => [q[i], q[i + 1], q[i + 2]];
+          const depth = (p: V3) => p[0] * n[0] + p[1] * n[1];
+          const g: number[] = e.parts.find((p: Any) => p.role === 'glass').geometry.positions;
+          const glass: V3[] = [];
+          for (let i = 0; i < g.length; i += 3) glass.push(at(g, i));
+          const z = depth(glass[0]);
+          const q: number[] = e.parts.find((p: Any) => p.role === 'frame').geometry.edges;
+          const pts: V3[] = [];
+          for (let i = 0; i < q.length; i += 6) {
+            const [a, b] = [at(q, i), at(q, i + 3)];
+            const t = (z - depth(a)) / (depth(b) - depth(a));
+            if (!(t > 0 && t < 1)) continue;
+            const p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+            if (glass.some((v) => Math.hypot(v[0] - p[0], v[1] - p[1], v[2] - p[2]) < 0.01)) pts.push(p);
+          }
+          const bottom = Math.min(...pts.map((p) => p[2]));
+          const along = (p: V3) => p[0] * d[0] + p[1] * d[1];
+          const row = pts.filter((p) => Math.abs(p[2] - bottom) < 0.01).sort((a, b) => along(a) - along(b));
+          // Along the wall the bottom corners go a pane's first side, its last, the next pane's first.
+          return row.length >= 4 ? [row[0], row[2]] : null;
+        },
+        [WINDOW, f.nrm, f.dir] as [string, number[], number[]],
+      );
+      check(ends, `${WINDOW} has no two panes whose glass meets a line of its frame through its depth`);
+      const out = windowSpot().normal;
+      const mid: V3 = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2, (ends[0][2] + ends[1][2]) / 2];
+      await lookAt(page, { anchor: { element: WINDOW, side: 'outside', x: 0, y: 0 }, point: mid, normal: [out[0] + f.dir[0] * 0.8, out[1] + f.dir[1] * 0.8, 0] }, 0.5, 150);
+      await page.click('.tb-btn.ruler');
+      await until(page, 'ruler on', () => window.__viewer!.viewer.state().ruler, null);
+      const f1 = (p: number[]) => p.map((v) => v.toFixed(1)).join(',');
+      for (const end of ends) {
+        // Where on screen the ruler snaps to that point of the line.
+        const s = await page.evaluate((p) => {
+          const v = window.__viewer!.viewer as Any;
+          const o = v.toScreen(p);
+          if (!o) return null;
+          let best: { at: [number, number]; d: number } | null = null;
+          for (let dy = -8; dy <= 8; dy++)
+            for (let dx = -8; dx <= 8; dx++) {
+              const at: [number, number] = [Math.round(o[0]) + dx, Math.round(o[1]) + dy];
+              const sn = v.__internals().ruler.snap(at[0], at[1]);
+              if (sn?.kind !== 'edge') continue;
+              const d = Math.hypot(sn.point.x - p[0], sn.point.y - p[1], sn.point.z - p[2]);
+              if (!best || d < best.d) best = { at, d };
+            }
+          return best && best.d < 0.25 ? best.at : null;
+        }, end);
+        check(s, `the ruler snaps nowhere to ${WINDOW}'s frame line at ${f1(end)}`);
+        await page.mouse.click(...(await toPage(page, s)));
+      }
+      await until(page, 'a measure event', () => (window as Any).__measures.at(-1)?.pins, null);
+      const m = await page.evaluate(() => {
+        const v = window.__viewer!.viewer;
+        const got = v.measurement()!;
+        return { got, at: got.pins.map((p) => (p.anchor ? v.anchorPoint(p.anchor) : null)) };
+      });
+      for (const [i, end] of [m.got.a, m.got.b].entries()) {
+        const pinned = m.got.pins[i] as Any;
+        check(Math.hypot(...[0, 1, 2].map((k) => end[k] - ends[i][k])) < 0.25, `end ${i + 1} snapped to ${f1(end)}, not ${WINDOW}'s frame line at ${f1(ends[i])}`);
+        check(pinned.anchor?.element === WINDOW, `end ${i + 1}, on ${WINDOW}'s frame line at ${f1(end)}, pinned to ${pinned.anchor ? pinned.anchor.element : `nothing (${pinned.reason})`}`);
+        check(m.at[i] && Math.hypot(...[0, 1, 2].map((k) => m.at[i]![k] - end[k])) < 0.5, `end ${i + 1} is pinned at ${m.at[i]}, not at ${f1(end)}`);
+      }
+      check(c.errors.length === 0, c.errors.join('\n'));
+    } finally {
+      await c.close();
+    }
+  },
+
   async 'measure-saved'() {
     const c = await open({});
     const { page } = c;

@@ -151,7 +151,6 @@ export class Anchors {
   private onFaceNear(e: BuiltElement, f: FaceFrame, side: AnchorSide, p: Vec3): Anchor | null {
     const found: { q: Vec3; d: number }[] = [];
     for (const part of e.parts) {
-      if (part.role === 'glass') continue;
       const q = part.geometry.positions;
       for (let i = 0; i < q.length; i += 9) {
         const a: Vec3 = [q[i], q[i + 1], q[i + 2]];
