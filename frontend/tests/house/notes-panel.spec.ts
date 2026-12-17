@@ -1,9 +1,11 @@
 /**
  * The notes panel beside the house: the owner's layers, notes placed by a click
  * or a tap on the house, opened from their tags and flown to from the panel,
- * their saved views, their photos, the ruler's measurements saved as notes, and
- * the alert of a note whose anchor went away; on a desktop and on an emulated
- * phone, where the panel is a drawer at the bottom. Input is real, the mouse and the touchscreen on the canvas. The
+ * their saved views, their photos, the ruler's measurements saved as notes, the
+ * alert of a note whose anchor went away, and the Links tab, where the share
+ * links are made of the layers shown, copied once, listed, edited and deleted,
+ * and followed to their pages; on a desktop and on an emulated phone, where the
+ * panel is a drawer at the bottom and the tab bar the open drawer's last row. Input is real, the mouse and the touchscreen on the canvas. The
  * spec reads what the house shows from the `house.notes`, `notes.place` and
  * `house.view` test events, and what is stored from the owner's own API. The
  * rooms it stands in are picked by rule from model/house.yaml as written. Every
@@ -17,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { crc32, deflateSync } from 'node:zlib'
 import { devices, type Locator, type Page } from '@playwright/test'
 import YAML from 'yaml'
-import type { UiStateTestEvent } from '@/lib/test/test-events'
+import type { FormTestEvent, UiStateTestEvent } from '@/lib/test/test-events'
 import type { Layer, Note } from '@/lib/notes'
 import { test, expect } from '../support/fixtures'
 import { makeUnique, waitForListLoading, waitForUiState, waitTestEvent } from '../support/helpers'
@@ -869,6 +871,361 @@ test.describe('Notes drawer on a phone', () => {
     await expect(position).toHaveText('1 of 1')
     await expect(shown).toHaveAttribute('data-photo-id', String(added[1]))
     expect((await storedNote(page, note.id))!.photos.map((p) => p.id)).toEqual([added[1]])
+  })
+})
+
+/** A link as the owner's API lists it. */
+interface ShareLink {
+  id: number
+  name: string
+  expiry_date: string
+  expired: boolean
+  layer_ids: number[]
+}
+
+/** Days a year and two years ahead, so a link made with either works. */
+const FUTURE = `${new Date().getFullYear() + 1}-12-31`
+const LATER = `${new Date().getFullYear() + 2}-06-30`
+
+async function storedLinks(page: Page): Promise<ShareLink[]> {
+  return ((await (await page.request.get('/api/share-links')).json()) as { share_links: ShareLink[] }).share_links
+}
+
+/** Each test of the Links tab starts with no links, too. */
+async function clearLinks(page: Page): Promise<void> {
+  for (const link of await storedLinks(page)) {
+    expect((await page.request.delete(`/api/share-links/${link.id}`)).status()).toBe(204)
+  }
+}
+
+/** A link to `layers`, through the owner's API: its id, name and token. */
+async function makeLink(page: Page, layers: Layer[]): Promise<{ id: number; name: string; token: string }> {
+  const name = makeUnique('Link')
+  const response = await page.request.post('/api/share-links', { data: { name, expiry_date: FUTURE, layer_ids: layers.map((l) => l.id) } })
+  expect(response.status()).toBe(201)
+  const made = (await response.json()) as { share_link: ShareLink; token: string }
+  return { id: made.share_link.id, name, token: made.token }
+}
+
+/** Opens the panel's Links tab and waits for its list. */
+async function openLinksTab(page: Page, touch = false): Promise<void> {
+  freshEvents(page)
+  const tab = panel(page).getByRole('tab', { name: 'Links' })
+  await (touch ? tab.tap() : tab.click())
+  await uiState<{ tab: string }>(page, 'notes.tab', (t) => t.tab === 'links')
+  await waitForListLoading(page, 'notes.links', 'ready')
+}
+
+const linkRow = (page: Page, name: string) => panel(page).getByTestId('notes.link').filter({ hasText: name })
+
+/** The layers a link's page shows, by name, once the page has its share. */
+async function linkedLayers(page: Page, address: string): Promise<Locator> {
+  await page.goto(address)
+  await waitForListLoading(page, 'share', 'ready')
+  return panel(page).getByTestId('notes.layer.name')
+}
+
+/** The link's page says it does not work. */
+async function expectNotWorking(page: Page, address: string): Promise<void> {
+  await page.goto(address)
+  await waitForListLoading(page, 'share', 'error')
+  await expect(page.getByTestId('share.not-found')).toContainText('This link does not work')
+}
+
+/** The submits of a form so far. */
+function submits(page: Page, formId: string): number {
+  return getTestEventBuffer(page)
+    .snapshot(0)
+    .events.filter((e) => e.kind === 'form' && (e as FormTestEvent).formId === formId && (e as FormTestEvent).phase === 'submit').length
+}
+
+test.describe('Links tab', () => {
+  test.beforeEach(async ({ page, auth }) => {
+    await auth.createSession({ name: 'The Owner', roles: ['admin'] })
+    await clearLayers(page)
+    await clearLinks(page)
+  })
+
+  test('makes a link of the layers shown, whose address opens those layers alone and shows once', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const first = await makeLayer(page, '#d64545')
+    const second = await makeLayer(page, '#2f80ed')
+    const third = await makeLayer(page, '#27ae60')
+    await openHome(page)
+
+    // The panel's last row is its tab bar, under its content, the Notes tab open.
+    const tabs = panel(page).getByRole('tablist', { name: 'Notes and links' })
+    const panelBox = (await panel(page).boundingBox())!
+    const bar = (await panel(page).getByTestId('notes.tabs').boundingBox())!
+    expect(bar.y + bar.height).toBe(panelBox.y + panelBox.height)
+    expect(bar.y).toBeGreaterThan((await panel(page).getByTestId('notes.list').boundingBox())!.y)
+    await expect(tabs.getByRole('tab')).toHaveText(['Notes', 'Links'])
+    await expect(tabs.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true')
+
+    // The second layer hidden, a new link covers the first and the third.
+    await panel(page).getByRole('checkbox', { name: `Show ${second.name}` }).uncheck()
+    await openLinksTab(page)
+    await expect(panel(page).getByTestId('notes.heading')).toHaveText('Links 0')
+    await expect(panel(page).getByTestId('notes.layers')).toBeHidden()
+    await panel(page).getByRole('button', { name: 'New link' }).click()
+    const form = panel(page).getByTestId('notes.links.new')
+    await expect(form.getByTestId('notes.link.layer')).toHaveText([first.name, third.name])
+
+    // The name and the expiry date are both required, the date starts empty, and a date already past is refused.
+    const name = makeUnique('Loodgieter')
+    const date = form.getByLabel('Expiry date')
+    await expect(date).toHaveValue('')
+    await form.getByLabel('Name').fill(name)
+    await form.getByRole('button', { name: 'Make link' }).click()
+    expect(await date.evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true)
+    await date.fill('2000-01-01')
+    await form.getByRole('button', { name: 'Make link' }).click()
+    expect(await date.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true)
+    await date.fill(FUTURE)
+    await form.getByRole('button', { name: 'Make link' }).click()
+    await waitTestEvent(page, 'form', (e: { formId?: string; phase?: string }) => e.formId === 'notes.links.new' && e.phase === 'success')
+    expect(submits(page, 'notes.links.new'), 'only the last try was sent').toBe(1)
+
+    // Its address shows, the site's origin and /s/<token>, and copies.
+    const [stored] = await storedLinks(page)
+    expect(stored).toEqual({ id: stored.id, name, expiry_date: FUTURE, expired: false, layer_ids: [first.id, third.id] })
+    const made = panel(page).getByTestId('notes.links.made')
+    const shown = made.getByTestId('notes.links.made.address')
+    const address = await shown.inputValue()
+    expect(address).toMatch(new RegExp(`^${new URL(page.url()).origin}/s/[A-Za-z0-9_-]{22,}$`))
+    const token = address.split('/s/')[1]
+    freshEvents(page)
+    await made.getByRole('button', { name: 'Copy' }).click()
+    expect(await uiState<{ copied: boolean }>(page, 'notes.links.copy')).toEqual({ copied: true })
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address)
+
+    // Listed with its name, expiry date and layers.
+    const row = linkRow(page, name)
+    await expect(row.getByTestId('notes.link.expiry').locator('time')).toHaveAttribute('datetime', FUTURE)
+    await expect(row.getByTestId('notes.link.expired')).toHaveCount(0)
+    await expect(row.getByTestId('notes.link.layer')).toHaveText([first.name, third.name])
+    await expect(panel(page).getByTestId('notes.heading')).toHaveText('Links 1')
+
+    // Left for the Notes tab, the address is gone, and does not come back, nor after a reload.
+    await panel(page).getByRole('tab', { name: 'Notes' }).click()
+    await openLinksTab(page)
+    await expect(row).toBeVisible()
+    await expect(panel(page).getByTestId('notes.links.made')).toHaveCount(0)
+    expect(await page.content()).not.toContain(token)
+    freshEvents(page)
+    await page.reload()
+    await waitForListLoading(page, 'notes.list', 'ready')
+    await openLinksTab(page)
+    await expect(row).toBeVisible()
+    expect(await page.content()).not.toContain(token)
+
+    // The address opens the link's page, of the layers that were shown alone.
+    await expect(await linkedLayers(page, address)).toHaveText([first.name, third.name])
+  })
+
+  test('makes no link with no layer shown', async ({ page }) => {
+    await openHome(page)
+    await openLinksTab(page)
+    await expect(panel(page).getByRole('button', { name: 'New link' })).toBeDisabled()
+    await expect(panel(page).getByTestId('notes.links')).toContainText('No layers yet: make one in the Notes tab to share it.')
+
+    const layer = await makeLayer(page, '#9b51e0')
+    freshEvents(page)
+    await page.reload()
+    await waitForListLoading(page, 'notes.layers', 'ready')
+    await panel(page).getByRole('checkbox', { name: `Show ${layer.name}` }).uncheck()
+    await openLinksTab(page)
+    await expect(panel(page).getByRole('button', { name: 'New link' })).toBeDisabled()
+    await expect(panel(page).getByTestId('notes.links.none-shown')).toBeVisible()
+
+    // Shown again, it can be shared.
+    await panel(page).getByRole('tab', { name: 'Notes' }).click()
+    await panel(page).getByRole('checkbox', { name: `Show ${layer.name}` }).check()
+    await openLinksTab(page)
+    await expect(panel(page).getByRole('button', { name: 'New link' })).toBeEnabled()
+    await expect(panel(page).getByTestId('notes.links.none-shown')).toHaveCount(0)
+    expect(await storedLinks(page)).toEqual([])
+  })
+
+  test("edits a link's name and layers, never to none, its address unchanged and showing the change", async ({ page }) => {
+    const first = await makeLayer(page, '#d64545')
+    const second = await makeLayer(page, '#2f80ed')
+    const link = await makeLink(page, [first])
+    const address = `/s/${link.token}`
+    await openHome(page)
+    await openLinksTab(page)
+
+    // Renamed.
+    const renamed = makeUnique('Dakdekker')
+    await linkRow(page, link.name).getByRole('button', { name: `Edit ${link.name}` }).click()
+    let form = panel(page).getByTestId('notes.links.edit')
+    await expect(form.getByLabel('Name')).toHaveValue(link.name)
+    await expect(form.getByLabel('Expiry date')).toHaveValue(FUTURE)
+    await form.getByLabel('Name').fill(renamed)
+    await form.getByRole('button', { name: 'Save' }).click()
+    await waitTestEvent(page, 'form', (e: { formId?: string; phase?: string }) => e.formId === 'notes.links.edit' && e.phase === 'success')
+    await expect(linkRow(page, renamed).getByTestId('notes.link.name')).toHaveText(renamed)
+    expect(await storedLinks(page)).toEqual([{ id: link.id, name: renamed, expiry_date: FUTURE, expired: false, layer_ids: [first.id] }])
+
+    // Its layers changed by their checkboxes, never to none.
+    freshEvents(page)
+    await linkRow(page, renamed).getByRole('button', { name: `Edit ${renamed}` }).click()
+    form = panel(page).getByTestId('notes.links.edit')
+    const layers = form.getByTestId('notes.links.edit.layers')
+    await layers.getByRole('checkbox', { name: first.name }).uncheck()
+    await expect(form.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(layers).toContainText('Pick at least one layer.')
+    await layers.getByRole('checkbox', { name: second.name }).check()
+    await form.getByRole('button', { name: 'Save' }).click()
+    await waitTestEvent(page, 'form', (e: { formId?: string; phase?: string }) => e.formId === 'notes.links.edit' && e.phase === 'success')
+    await expect(linkRow(page, renamed).getByTestId('notes.link.layer')).toHaveText([second.name])
+    expect((await storedLinks(page))[0].layer_ids).toEqual([second.id])
+
+    // Through its unchanged address, the page shows the layer it now covers.
+    await expect(await linkedLayers(page, address)).toHaveText([second.name])
+  })
+
+  test('marks an expired link in the list, which works again once its expiry date is moved to today or later', async ({ page }) => {
+    const layer = await makeLayer(page, '#f2994a')
+    const link = await makeLink(page, [layer])
+    const address = `/s/${link.token}`
+    expect((await page.request.put(`/api/testing/share-links/${link.id}/expiry-date`, { data: { expiry_date: '2000-01-01' } })).status()).toBe(204)
+    await expectNotWorking(page, address)
+
+    await openHome(page)
+    await openLinksTab(page)
+    const row = linkRow(page, link.name)
+    await expect(row.getByTestId('notes.link.expired')).toHaveText('Expired')
+    await expect(row.getByTestId('notes.link.expiry').locator('time')).toHaveAttribute('datetime', '2000-01-01')
+
+    // Its edit refuses a date already past, and takes a later one.
+    await row.getByRole('button', { name: `Edit ${link.name}` }).click()
+    const form = panel(page).getByTestId('notes.links.edit')
+    const date = form.getByLabel('Expiry date')
+    await expect(date).toHaveValue('2000-01-01')
+    await form.getByRole('button', { name: 'Save' }).click()
+    expect(await date.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true)
+    await date.fill(LATER)
+    await form.getByRole('button', { name: 'Save' }).click()
+    await waitTestEvent(page, 'form', (e: { formId?: string; phase?: string }) => e.formId === 'notes.links.edit' && e.phase === 'success')
+    expect(submits(page, 'notes.links.edit'), 'only the later date was sent').toBe(1)
+    await expect(row.getByTestId('notes.link.expiry').locator('time')).toHaveAttribute('datetime', LATER)
+    await expect(row.getByTestId('notes.link.expired')).toHaveCount(0)
+
+    await expect(await linkedLayers(page, address)).toHaveText([layer.name])
+  })
+
+  test('deletes a link after a confirmation, after which its address says the link does not work', async ({ page }) => {
+    const layer = await makeLayer(page, '#00a3a3')
+    const link = await makeLink(page, [layer])
+    const address = `/s/${link.token}`
+    await openHome(page)
+    await openLinksTab(page)
+
+    // Cancelled, the link stays.
+    const row = linkRow(page, link.name)
+    await row.getByRole('button', { name: `Delete ${link.name}` }).click()
+    const confirm = page.getByTestId('notes.link.delete-confirm')
+    await expect(confirm).toContainText(`Delete the link “${link.name}”?`)
+    await confirm.getByRole('button', { name: 'Cancel' }).click()
+    await expect(confirm).toBeHidden()
+    await expect(row).toBeVisible()
+
+    await row.getByRole('button', { name: `Delete ${link.name}` }).click()
+    await confirm.getByRole('button', { name: 'Delete' }).click()
+    await expect(row).toHaveCount(0)
+    await expect(panel(page).getByTestId('notes.heading')).toHaveText('Links 0')
+    expect(await storedLinks(page)).toEqual([])
+    await expectNotWorking(page, address)
+  })
+})
+
+test.describe('Links tab on a phone', () => {
+  const phone = devices['Pixel 7']
+  test.use({ viewport: phone.viewport, userAgent: phone.userAgent, deviceScaleFactor: phone.deviceScaleFactor, isMobile: true, hasTouch: true })
+
+  test.beforeEach(async ({ page, auth }) => {
+    await auth.createSession({ name: 'The Owner', roles: ['admin'] })
+    await clearLayers(page)
+    await clearLinks(page)
+  })
+
+  test("the tab bar is the open drawer's last row, and the closed drawer one row naming the open tab", async ({ page }) => {
+    const layer = await makeLayer(page, '#2f80ed')
+    const link = await makeLink(page, [layer])
+    await openHome(page)
+    const tabs = panel(page).getByTestId('notes.tabs')
+    const heading = panel(page).getByTestId('notes.heading')
+
+    // Closed, the drawer is its one row, naming the Notes tab, without the tab bar.
+    const closed = (await panel(page).boundingBox())!
+    await expect(panel(page)).toHaveAttribute('data-drawer', 'closed')
+    await expect(heading).toHaveText('Notes 0')
+    await expect(tabs).toBeHidden()
+
+    // Open, the tab bar is its last row.
+    await panel(page).getByRole('button', { name: 'Show the notes' }).tap()
+    await expect(panel(page)).toHaveAttribute('data-drawer', 'open')
+    await expect(tabs).toBeVisible()
+    const open = (await panel(page).boundingBox())!
+    const bar = (await tabs.boundingBox())!
+    expect(bar.y + bar.height).toBe(open.y + open.height)
+    expect(bar.y).toBeGreaterThan((await panel(page).getByTestId('notes.layers').boundingBox())!.y)
+
+    // The Links tab, its link listed; a link made here shows its address until Done.
+    await openLinksTab(page, true)
+    await expect(heading).toHaveText('Links 1')
+    await expect(linkRow(page, link.name)).toBeVisible()
+    await panel(page).getByRole('button', { name: 'New link' }).tap()
+    const form = panel(page).getByTestId('notes.links.new')
+    const name = makeUnique('Schilder')
+    await form.getByLabel('Name').fill(name)
+    await form.getByLabel('Expiry date').fill(FUTURE)
+    await form.getByRole('button', { name: 'Make link' }).tap()
+    const made = panel(page).getByTestId('notes.links.made')
+    await expect(made.getByTestId('notes.links.made.address')).toHaveValue(/\/s\/[A-Za-z0-9_-]{22,}$/)
+    await made.getByRole('button', { name: 'Done' }).tap()
+    await expect(made).toHaveCount(0)
+    await expect(heading).toHaveText('Links 2')
+
+    // Closed at the Links tab, the drawer is the one row it was, naming the Links tab.
+    await panel(page).getByRole('button', { name: 'Hide the links' }).tap()
+    await expect(panel(page)).toHaveAttribute('data-drawer', 'closed')
+    await expect(tabs).toBeHidden()
+    expect(await panel(page).boundingBox()).toEqual(closed)
+    await expect(heading).toHaveText('Links 2')
+
+    // Opened again at the Links tab; the Notes tab chosen, closed again naming it.
+    await panel(page).getByRole('button', { name: 'Show the links' }).tap()
+    await expect(linkRow(page, name)).toBeVisible()
+    freshEvents(page)
+    await tabs.getByRole('tab', { name: 'Notes' }).tap()
+    await uiState<{ tab: string }>(page, 'notes.tab', (t) => t.tab === 'notes')
+    await expect(panel(page).getByTestId('notes.layers')).toBeVisible()
+    await panel(page).getByRole('button', { name: 'Hide the notes' }).tap()
+    await expect(panel(page)).toHaveAttribute('data-drawer', 'closed')
+    await expect(heading).toHaveText('Notes 0')
+  })
+
+  test('opens the drawer at the Notes tab when a note’s tag is tapped with the Links tab open', async ({ page }) => {
+    const layer = await makeLayer(page, '#27ae60')
+    await openHome(page)
+    await enterRoom(page, room.id, true)
+    const title = makeUnique('Raamdorpel')
+    const { note } = await placeNote(page, layer, title, { touch: true })
+    await card(page, title).getByRole('button', { name: title }).tap()
+    await expect(card(page, title)).toHaveAttribute('data-open', 'false')
+
+    await openLinksTab(page, true)
+    await panel(page).getByRole('button', { name: 'Hide the links' }).tap()
+    await expect(panel(page)).toHaveAttribute('data-drawer', 'closed')
+    freshEvents(page)
+    await page.touchscreen.tap(...(await centre(canvas(page))))
+    await expect(panel(page)).toHaveAttribute('data-drawer', 'open')
+    await expect(panel(page).getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true')
+    await expect(card(page, title)).toHaveAttribute('data-open', 'true')
+    await expect(card(page, title)).toBeInViewport()
+    await onHouse(page, (n) => n.open === String(note.id))
   })
 })
 

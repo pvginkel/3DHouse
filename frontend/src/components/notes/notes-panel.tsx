@@ -4,12 +4,14 @@
  * It hands the viewer the shown notes as tags in their layers' colours, and
  * through the viewer's public API places a note where the owner taps, saves
  * the ruler's measurement as a note pinned at both ends, opens a note whose
- * tag is clicked, and flies the house to a note opened here.
+ * tag is clicked, and flies the house to a note opened here. Its last row is
+ * the bar of its two tabs, Notes and Links, the share links: on a phone the
+ * open drawer's last row, while the closed drawer's one row names the open tab.
  */
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, MapPin, Ruler } from 'lucide-react'
-import { Button } from '@/components/primitives'
+import { Button, SegmentedTabs, type SegmentedTabItem } from '@/components/primitives'
 import { useGetLayers, useGetNotes, usePostNotes, usePutNotesByNoteId } from '@/lib/api/generated/hooks'
 import { approx, distance, flyToNote, measuredLength, noteBody, toApiView, type Note } from '@/lib/notes'
 import { useListLoadingInstrumentation } from '@/lib/test/query-instrumentation'
@@ -19,12 +21,20 @@ import type { Measurement, PlaceResult, Viewer, ViewerState } from '../../../vie
 import { LayerList } from './layer-list'
 import { NoteCard } from './note-card'
 import { NoteForm, type NoteValues } from './note-form'
+import { LinkCount, ShareLinks } from './share-links'
 import { DRAFT, useNotesOnHouse, type Draft } from './use-notes-on-house'
 
 /** What a tap on the house places: a new note, or a note placed again. */
 interface Placing {
   noteId: number | null
 }
+
+type Tab = 'notes' | 'links'
+
+const TABS: SegmentedTabItem[] = [
+  { id: 'notes', label: 'Notes', testId: 'notes.tab.notes' },
+  { id: 'links', label: 'Links', testId: 'notes.tab.links' },
+]
 
 /** Why the ruler's measurement cannot be saved: which end pins to nothing, and why; null when both pin. */
 function refusal(m: Measurement): string | null {
@@ -43,6 +53,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
   const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set())
   const [openId, setOpenId] = useState<number | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [tab, setTab] = useState<Tab>('notes')
   const [placing, setPlacing] = useState<Placing | null>(null)
   const [placeMessage, setPlaceMessage] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -67,6 +78,12 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
     getReadyMetadata: () => ({ count: notes.length }),
   })
 
+  // In test mode each tab opened is a `notes.tab` ui_state.
+  useEffect(() => {
+    beginUiState('notes.tab')
+    endUiState('notes.tab', { tab })
+  }, [tab])
+
   const openTag = draft ? DRAFT : openId === null ? null : String(openId)
   const { shown, lost, lengths } = useNotesOnHouse({ viewer, layers, notes, hidden, draft, openTag })
   /** A new note goes in the first layer shown. */
@@ -79,6 +96,12 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
       else next.add(layerId)
       return next
     })
+
+  /** Opens the drawer at the Notes tab, where a note or its form opens. */
+  const openNotes = () => {
+    setTab('notes')
+    setDrawerOpen(true)
+  }
 
   const startPlacing = (noteId: number | null) => {
     beginUiState('notes.place')
@@ -122,7 +145,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
     }
     viewer!.setRuler(false)
     setDraft({ anchor: near.anchor, farEnd: far.anchor, layerId: newNoteLayer.id })
-    setDrawerOpen(true)
+    openNotes()
   }
 
   // In test mode each measurement the ruler shows is a `notes.measure` ui_state:
@@ -146,7 +169,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
     const note = notes.find((n) => n.id === remeasure)
     stopMeasuring()
     viewer!.setRuler(false)
-    setDrawerOpen(true)
+    openNotes()
     if (!note) return
     setOpenId(note.id)
     putNote.mutate({ path: { note_id: note.id }, body: { ...noteBody(note), anchor: near.anchor, measurement: { far_end: far.anchor } } })
@@ -161,7 +184,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
     }
     endUiState('notes.place', { anchor: result.anchor, point: result.point, note: placing.noteId })
     stopPlacing()
-    setDrawerOpen(true)
+    openNotes()
     if (placing.noteId === null) {
       setDraft({ anchor: result.anchor, farEnd: null, layerId: newNoteLayer.id })
       return
@@ -176,7 +199,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
   const onTag = useEffectEvent((id: string) => {
     if (id === DRAFT) return
     setOpenId(Number(id))
-    setDrawerOpen(true)
+    openNotes()
   })
 
   const onState = useEffectEvent((state: ViewerState) => {
@@ -215,6 +238,9 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
     setOpenId(note.id)
     show(layer_id, true)
   }
+
+  /** The rows under the heading: on a phone shown only in the open drawer. */
+  const body = drawerOpen ? 'flex' : 'hidden md:flex'
 
   return (
     <aside
@@ -256,17 +282,27 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
           </>
         ) : (
           <>
-            <h2 className="flex-1 font-semibold">
-              Notes <span className="font-normal text-muted-foreground">{shown.length}</span>
+            <h2 className="flex-1 font-semibold" data-testid="notes.heading">
+              {tab === 'notes' ? (
+                <>
+                  Notes <span className="font-normal text-muted-foreground">{shown.length}</span>
+                </>
+              ) : (
+                <>
+                  Links <LinkCount />
+                </>
+              )}
             </h2>
-            <Button size="sm" variant="primary" disabled={!viewer || layers.length === 0 || draft !== null} onClick={() => startPlacing(null)}>
-              Place a note
-            </Button>
+            {tab === 'notes' && (
+              <Button size="sm" variant="primary" disabled={!viewer || layers.length === 0 || draft !== null} onClick={() => startPlacing(null)}>
+                Place a note
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
               className="w-8 px-0 md:hidden"
-              aria-label={drawerOpen ? 'Hide the notes' : 'Show the notes'}
+              aria-label={`${drawerOpen ? 'Hide' : 'Show'} the ${tab}`}
               aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen((o) => !o)}
             >
@@ -286,7 +322,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
           </Button>
         </div>
       )}
-      <div className={cn('min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:flex', drawerOpen ? 'flex' : 'hidden')}>
+      <div className={cn('min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4', tab === 'notes' ? body : 'hidden')}>
         <LayerList layers={layers} hidden={hidden} onShow={show} />
         {draft && (
           <section className="space-y-2 rounded-md border border-primary p-3">
@@ -326,6 +362,14 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
         {layers.length > 0 && shown.length === 0 && !draft && (
           <p className="text-sm text-muted-foreground">No notes in the layers shown. Place one on the house.</p>
         )}
+      </div>
+      {tab === 'links' && (
+        <div className={cn('min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4', body)}>
+          <ShareLinks layers={layers} hidden={hidden} />
+        </div>
+      )}
+      <div className={cn('shrink-0 justify-center border-t px-4 py-2', body)} data-testid="notes.tabs">
+        <SegmentedTabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} ariaLabel="Notes and links" scrollable={false} className="w-auto" />
       </div>
     </aside>
   )
