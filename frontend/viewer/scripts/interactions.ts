@@ -593,10 +593,10 @@ const tests: Record<string, () => Promise<void>> = {
     const c = await open({});
     const { page } = c;
     try {
-      // Stand at the foot of a ground-floor stair, looking up it; find a tread on screen.
+      // Stand at the foot of a ground-floor stair, looking up it.
       const target = await page.evaluate((level) => {
         const v = window.__viewer!.viewer as Any;
-        const { built, nav, walker } = v.__internals();
+        const { built, nav } = v.__internals();
         const e = built.elements.find((x: Any) => x.stair && built.levels[x.levelIndex].id === level);
         if (!e) return null;
         const st = e.stair;
@@ -610,20 +610,31 @@ const tests: Record<string, () => Promise<void>> = {
           { position: nav.position.clone().set(eye[0], eye[1], eye[2]), target: nav.position.clone().set(p0[0] + d[0] * 100, p0[1] + d[1] * 100, st.bottom + 60), fov: nav.perspective.fov },
           'look',
         );
+        return { top: st.top, id: e.id };
+      }, L0);
+      check(target, 'no stair on the ground floor');
+      // The room's solids and ghosts are set by the next frame: pick against what the click meets.
+      await idle(page);
+      // Find a tread on screen.
+      const screen = await page.evaluate((id) => {
+        const v = window.__viewer!.viewer as Any;
+        const { built, walker } = v.__internals();
+        const st = built.elements.find((x: Any) => x.id === id).stair;
+        const [p0, p1] = st.path;
+        const l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        const d = [(p1[0] - p0[0]) / l, (p1[1] - p0[1]) / l];
         for (let t = 20; t < l; t += 10) {
           const s = v.toScreen([p0[0] + d[0] * t, p0[1] + d[1] * t, st.bottom + ((st.top - st.bottom) * t) / (l * 2)]);
           if (!s) continue;
           for (const dy of [0, 4, -4, 8, -8]) {
             const hit = walker.pick(s[0], s[1] + dy);
-            if (hit?.stair?.built.id === e.id) return { screen: [s[0], s[1] + dy], top: st.top, id: e.id };
+            if (hit?.stair?.built.id === id) return [s[0], s[1] + dy] as [number, number];
           }
         }
-        return { screen: null, top: st.top, id: e.id };
-      }, L0);
-      check(target, 'no stair on the ground floor');
-      check(target.screen, `stair ${target.id} not clickable from its foot`);
-      await idle(page);
-      const [x, y] = await toPage(page, target.screen as [number, number]);
+        return null;
+      }, target.id);
+      check(screen, `stair ${target.id} not clickable from its foot`);
+      const [x, y] = await toPage(page, screen);
       await page.mouse.click(x, y);
       await until(
         page,
