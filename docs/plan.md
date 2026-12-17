@@ -167,7 +167,8 @@ files in the repo.
 - **Note**: layer, title, text, position (a plane of the model plus x/y on that plane), and an
   optional saved camera view. A note holds several photos, in order.
 - **Photo**: note, storage key, dimensions, thumbnail.
-- **ShareLink**: label, token hash, `expires_at`, `revoked_at`, and the set of layers it covers.
+- **ShareLink**: name, token hash, expiry date (the link's last day: it opens until midnight that
+  night, Amsterdam time), and the set of layers it covers.
 
 Notes and pictures are one entity: a picture is a note with photos attached. A note is anchored to
 a plane of the model, one face of an element of `house.yaml` (a wall, a door or window, a floor or
@@ -188,21 +189,23 @@ then shows an alert that its anchor went away, so that it can be placed again or
      viewpoint when the note is opened. For a leak, this is likely the most useful part.
 - **Notes panel.** The notes of the layers shown, with their text and photos, are listed in a panel
   to the right of the model; nothing pops up over it. On a phone the panel is a drawer at the
-  bottom of the page. Clicking a tag in the model goes to its note in the panel, and clicking a
-  note in the panel goes to it in the model. A note's photos show one at a time, with next and
+  bottom of the page. The panel has two tabs at its bottom: Notes, for the notes, and Links, for
+  the share links. Clicking a tag in the model goes to its note in the panel, and clicking a note
+  in the panel goes to it in the model. A note's photos show one at a time, with next and
   previous.
 - **Photo upload.** Upload straight from a phone. The server applies the rotation from the photo's
   EXIF data and makes resized copies.
 - **Share links.**
-  - Pick layers, set an expiry, add a label, then copy the link.
-  - A list of existing links, each of which can be revoked.
+  - Make a link of the layers shown at that moment, with a name and an expiry date, then copy it.
+  - A list of existing links, each of which can be edited (its name, expiry date and layers) or
+    deleted.
 
 ### Public access
 
 - `/s/<token>` opens a read-only viewer that shows only the layers the link covers.
 - Tokens are random, at least 128 bits, and stored hashed. KerstDiner stores its tokens in plain
   text, which is acceptable for party guests but not for links that go to strangers.
-- Expiry and revocation are checked on the server. An expired or revoked link returns "not found".
+- Expiry is checked on the server. An expired or deleted link returns "not found".
 - Photos are served only through the token, never from a public bucket URL.
 
 ### Model corrections through notes
