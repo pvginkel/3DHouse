@@ -19,11 +19,12 @@ import { fileURLToPath } from 'node:url'
 import { crc32, deflateSync } from 'node:zlib'
 import { devices, type Locator, type Page } from '@playwright/test'
 import YAML from 'yaml'
-import type { FormTestEvent, UiStateTestEvent } from '@/lib/test/test-events'
+import type { FormTestEvent } from '@/lib/test/test-events'
 import type { Layer, Note } from '@/lib/notes'
 import { test, expect } from '../support/fixtures'
 import { makeUnique, waitForListLoading, waitForUiState, waitTestEvent } from '../support/helpers'
 import { getTestEventBuffer } from '../support/helpers/test-events'
+import { canvas, card, centre, freshEvents, near, onHouse, panel, settled, uiState, type Vec3, type View } from '../support/house'
 
 interface HouseFile {
   levels: { id: string; elevation: number }[]
@@ -80,7 +81,6 @@ function bboxArea(r: HouseFile['rooms'][number]): number {
 /** An invented image, one grey pixel, as a PNG. */
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==', 'base64')
 
-type Vec3 = [number, number, number]
 type Anchor = Note['anchor']
 type Rgb = [number, number, number]
 
@@ -158,20 +158,6 @@ function save(name: string, bytes: Buffer): string {
   return path
 }
 
-/** What the viewer shows once it has settled after the view moved. */
-interface View {
-  room: string | null
-  position: Vec3
-  target: Vec3
-}
-
-/** The notes the page handed the house: the tags drawn by colour, the lost ones and the opened one. */
-interface OnHouse {
-  tags: Record<string, string>
-  lost: string[]
-  open: string | null
-}
-
 /** A tap in placing mode: the anchor placed and its point, or why none. */
 interface Placed {
   anchor: Anchor | null
@@ -183,24 +169,6 @@ interface Placed {
 interface Measured {
   pins: Placed[]
   note: number | null
-}
-
-async function uiState<T>(page: Page, scope: string, match: (m: T) => boolean = () => true, timeout = 15_000): Promise<T> {
-  const event = await waitTestEvent<UiStateTestEvent>(
-    page,
-    'ui_state',
-    (e) => e.scope === scope && e.phase === 'ready' && match(e.metadata as unknown as T),
-    timeout,
-  )
-  return event.metadata as unknown as T
-}
-
-const settled = (page: Page, match: (v: View) => boolean) => uiState<View>(page, 'house.view', match)
-const onHouse = (page: Page, match: (n: OnHouse) => boolean) => uiState<OnHouse>(page, 'house.notes', match)
-
-/** Forgets the test events so far, so a wait matches only what the next action brings. */
-function freshEvents(page: Page): void {
-  getTestEventBuffer(page).clear()
 }
 
 async function makeLayer(page: Page, colour: string): Promise<Layer> {
@@ -230,17 +198,6 @@ async function enterRoom(page: Page, id: string, touch = false): Promise<View> {
   await page.getByRole('combobox', { name: 'Go to a room' }).selectOption(id)
   return settled(page, (v) => v.room === id)
 }
-
-/** The page coordinates of an element's centre. */
-async function centre(locator: Locator): Promise<[number, number]> {
-  const box = await locator.boundingBox()
-  expect(box, 'the element is shown').not.toBeNull()
-  return [box!.x + box!.width / 2, box!.y + box!.height / 2]
-}
-
-const canvas = (page: Page) => page.getByTestId('house.viewer').locator('canvas')
-const panel = (page: Page) => page.getByTestId('notes.panel')
-const card = (page: Page, title: string) => panel(page).getByTestId('notes.note').filter({ hasText: title })
 
 /**
  * Taps the middle of the house with the mouse or the touchscreen, in placing
@@ -1231,8 +1188,4 @@ test.describe('Links tab on a phone', () => {
 
 function xyz(p: { x: number; y: number; z: number }): Vec3 {
   return [p.x, p.y, p.z]
-}
-
-function near(a: Vec3, b: Vec3, tolerance: number): boolean {
-  return a.every((c, i) => Math.abs(c - b[i]) <= tolerance)
 }

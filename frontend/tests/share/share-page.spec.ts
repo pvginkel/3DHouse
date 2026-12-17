@@ -18,16 +18,15 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { devices, type Locator, type Page } from '@playwright/test'
+import { devices, type Page } from '@playwright/test'
 import YAML from 'yaml'
-import type { QueryErrorTestEvent, UiStateTestEvent } from '@/lib/test/test-events'
+import type { QueryErrorTestEvent } from '@/lib/test/test-events'
 import type { Layer, Note } from '@/lib/notes'
 import { test, expect } from '../support/fixtures'
 import type { AuthFactory } from '../support/helpers/auth-factory'
 import { makeUnique, waitForListLoading, waitForUiState, waitTestEvent } from '../support/helpers'
-import { getTestEventBuffer } from '../support/helpers/test-events'
+import { canvas, card, centre, freshEvents, near, onHouse, panel, settled, type Vec3 } from '../support/house'
 
-type Vec3 = [number, number, number]
 type Anchor = Note['anchor']
 
 interface HouseFile {
@@ -86,52 +85,6 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQ
 
 /** A day a year or more ahead, so a link made with it works. */
 const FUTURE = `${new Date().getFullYear() + 1}-12-31`
-
-/** What the viewer shows once it has settled after the view moved. */
-interface View {
-  position: Vec3
-  target: Vec3
-}
-
-/** The notes the page handed the house: the tags drawn by colour, the lost ones and the opened one. */
-interface OnHouse {
-  tags: Record<string, string>
-  lost: string[]
-  open: string | null
-}
-
-async function uiState<T>(page: Page, scope: string, match: (m: T) => boolean, timeout = 15_000): Promise<T> {
-  const event = await waitTestEvent<UiStateTestEvent>(
-    page,
-    'ui_state',
-    (e) => e.scope === scope && e.phase === 'ready' && match(e.metadata as unknown as T),
-    timeout,
-  )
-  return event.metadata as unknown as T
-}
-
-const settled = (page: Page, match: (v: View) => boolean) => uiState<View>(page, 'house.view', match)
-const onHouse = (page: Page, match: (n: OnHouse) => boolean) => uiState<OnHouse>(page, 'house.notes', match)
-
-/** Forgets the test events so far, so a wait matches only what the next action brings. */
-function freshEvents(page: Page): void {
-  getTestEventBuffer(page).clear()
-}
-
-/** The page coordinates of an element's centre. */
-async function centre(locator: Locator): Promise<[number, number]> {
-  const box = await locator.boundingBox()
-  expect(box, 'the element is shown').not.toBeNull()
-  return [box!.x + box!.width / 2, box!.y + box!.height / 2]
-}
-
-function near(a: Vec3, b: Vec3, tolerance: number): boolean {
-  return a.every((c, i) => Math.abs(c - b[i]) <= tolerance)
-}
-
-const canvas = (page: Page) => page.getByTestId('house.viewer').locator('canvas')
-const panel = (page: Page) => page.getByTestId('notes.panel')
-const card = (page: Page, title: string) => panel(page).getByTestId('notes.note').filter({ hasText: title })
 
 /** Every control on the owner's page that writes, by its name. */
 const WRITES = /^(Place a note|New layer|Save measurement|Edit|Delete|Save view|Replace view|Clear view|Place again|Measure again|Add photos)\b/
