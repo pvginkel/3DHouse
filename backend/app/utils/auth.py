@@ -114,11 +114,12 @@ def no_role_check(func: Callable[..., Any]) -> Callable[..., Any]:
     role inference, ``@allow_roles`` and the 403 for a caller with none of
     the app's roles.
 
-    This is meant for the auth-flow endpoints only (``/api/auth/login``,
+    This is meant for the auth-flow endpoints (``/api/auth/login``,
     ``/api/auth/callback`` and ``/api/auth/logout``), which must stay
     reachable for a signed-in caller who holds none of the app's roles, so
-    that they can still log out. On any other endpoint it silently removes
-    the role gate.
+    that they can still log out, and for a ``@public`` endpoint whose only
+    gate is a token in its path, a share link's (``/api/share/<token>``). On
+    any other endpoint it silently removes the role gate.
 
     Usage:
         @auth_bp.route("/logout")

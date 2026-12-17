@@ -35,10 +35,14 @@ def register_blueprints(api_bp: Blueprint, app: Flask) -> None:
     from app.api.layers import layers_bp
     from app.api.notes import notes_bp
     from app.api.photos import photos_bp
+    from app.api.share import share_bp
+    from app.api.share_links import share_links_bp
 
     api_bp.register_blueprint(layers_bp)
     api_bp.register_blueprint(notes_bp)
     api_bp.register_blueprint(photos_bp)
+    api_bp.register_blueprint(share_links_bp)
+    api_bp.register_blueprint(share_bp)
 
 
 def register_error_handlers(app: Flask) -> None:
@@ -52,7 +56,9 @@ def register_root_blueprints(app: Flask) -> None:
     Use this for internal endpoints, WebSocket handlers, or other routes
     that should not be nested under the /api URL prefix.
     """
-    pass
+    from app.api.testing_share_links import testing_share_links_bp
+
+    app.register_blueprint(testing_share_links_bp)
 
 
 def register_cli_commands(cli: click.Group) -> None:

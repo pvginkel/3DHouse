@@ -18,7 +18,7 @@ class Layer(db.Model):  # type: ignore[name-defined]
 
     ``colour`` is ``#rrggbb`` in lowercase. ``sort_order`` is the Layer's
     place in the owner's list, lowest first. Deleting a Layer deletes its
-    Notes.
+    Notes, and drops it from the share links that cover it.
     """
 
     __tablename__ = "layers"

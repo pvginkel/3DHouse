@@ -17,6 +17,7 @@ from app.services.note_service import NoteService
 from app.services.oidc_client_service import OidcClientService
 from app.services.photo_service import PhotoService
 from app.services.s3_service import S3Service
+from app.services.share_link_service import ShareLinkService
 from app.services.sse_connection_manager import SSEConnectionManager
 from app.services.task_service import TaskService
 from app.services.testing_service import TestingService
@@ -121,6 +122,11 @@ class ServiceContainer(containers.DeclarativeContainer):
     )
     note_service = providers.Factory(
         NoteService, db_session=db_session, photo_service=photo_service
+    )
+
+    # The owner's share links, and what each one's token opens
+    share_link_service = providers.Factory(
+        ShareLinkService, db_session=db_session, photo_service=photo_service
     )
 
 

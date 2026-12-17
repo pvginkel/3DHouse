@@ -1,9 +1,19 @@
 """Schemas for the photos of the owner's notes."""
 
+from collections.abc import Callable
+
 from pydantic import BaseModel, Field
 from spectree import BaseFile
 
 from app.models.photo import Photo, PhotoCopy
+
+# Where a photo's copy is served, from the photo's id and the copy.
+CopyUrl = Callable[[int, PhotoCopy], str]
+
+
+def copy_url(photo_id: int, copy: PhotoCopy) -> str:
+    """The path the site gets a photo's ``copy`` from, behind the owner's login."""
+    return f"/api/photos/{photo_id}/{copy}"
 
 
 class PhotoUploadForm(BaseModel):
@@ -24,16 +34,11 @@ class PhotoResponse(BaseModel):
     thumbnail_url: str = Field(description="Where its thumbnail is served")
 
     @classmethod
-    def of(cls, photo: Photo) -> "PhotoResponse":
+    def of(cls, photo: Photo, url: CopyUrl = copy_url) -> "PhotoResponse":
         return cls(
             id=photo.id,
             width=photo.width,
             height=photo.height,
-            view_url=copy_url(photo.id, PhotoCopy.VIEW),
-            thumbnail_url=copy_url(photo.id, PhotoCopy.THUMBNAIL),
+            view_url=url(photo.id, PhotoCopy.VIEW),
+            thumbnail_url=url(photo.id, PhotoCopy.THUMBNAIL),
         )
-
-
-def copy_url(photo_id: int, copy: PhotoCopy) -> str:
-    """The path the site gets a photo's ``copy`` from, behind the owner's login."""
-    return f"/api/photos/{photo_id}/{copy}"

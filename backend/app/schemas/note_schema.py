@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, FiniteFloat, StringConstraints
 from app.models.measurement import Measurement
 from app.models.note import Note
 from app.models.side import Side
-from app.schemas.photo_schema import PhotoResponse
+from app.schemas.photo_schema import CopyUrl, PhotoResponse, copy_url
 
 NoteTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
@@ -109,7 +109,7 @@ class NoteResponse(BaseModel):
     )
 
     @classmethod
-    def of(cls, note: Note) -> "NoteResponse":
+    def of(cls, note: Note, url: CopyUrl = copy_url) -> "NoteResponse":
         return cls(
             id=note.id,
             layer_id=note.layer_id,
@@ -123,7 +123,7 @@ class NoteResponse(BaseModel):
             ),
             view=_view_of(note),
             measurement=_measurement_of(note.measurement),
-            photos=[PhotoResponse.of(photo) for photo in note.photos],
+            photos=[PhotoResponse.of(photo, url) for photo in note.photos],
         )
 
 

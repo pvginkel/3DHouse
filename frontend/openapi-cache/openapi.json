@@ -100,6 +100,25 @@
         "title": "ContentImageQuerySchema",
         "type": "object"
       },
+      "ExpiryDateRequest.86a31a1": {
+        "description": "A share link's expiry date, set by the tests: any date, a past one included.",
+        "properties": {
+          "expiry_date": {
+            "description": "The link's last day",
+            "examples": [
+              "2026-01-01"
+            ],
+            "format": "date",
+            "title": "Expiry Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiry_date"
+        ],
+        "title": "ExpiryDateRequest",
+        "type": "object"
+      },
       "ForceErrorQuerySchema.e510e64": {
         "description": "Query parameters for force-error endpoint.",
         "properties": {
@@ -280,6 +299,69 @@
           "photo_count"
         ],
         "title": "LayerResponse",
+        "type": "object"
+      },
+      "NewShareLinkResponse.bacd7f2": {
+        "description": "A share link just made, with its token: the one response that carries it.",
+        "properties": {
+          "share_link": {
+            "$ref": "#/components/schemas/NewShareLinkResponse.bacd7f2.ShareLinkResponse",
+            "description": "The link"
+          },
+          "token": {
+            "description": "The link's token, which its address /s/<token> carries; kept nowhere",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "share_link",
+          "token"
+        ],
+        "title": "NewShareLinkResponse",
+        "type": "object"
+      },
+      "NewShareLinkResponse.bacd7f2.ShareLinkResponse": {
+        "description": "A share link as the owner sees it: never with its token.",
+        "properties": {
+          "expired": {
+            "description": "Whether the link's expiry date has passed",
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expiry_date": {
+            "description": "The link's last day: it opens until midnight at its end, Amsterdam time",
+            "format": "date",
+            "title": "Expiry Date",
+            "type": "string"
+          },
+          "id": {
+            "description": "The link's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "layer_ids": {
+            "description": "The layers it covers, in their order; none once all are deleted",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Layer Ids",
+            "type": "array"
+          },
+          "name": {
+            "description": "What the owner calls the link",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "expiry_date",
+          "expired",
+          "layer_ids"
+        ],
+        "title": "ShareLinkResponse",
         "type": "object"
       },
       "NoteCreateRequest.76fe0ad": {
@@ -1224,6 +1306,431 @@
         ],
         "title": "ReadinessCheckSchema",
         "type": "object"
+      },
+      "ShareLinkListResponse.bacd7f2": {
+        "description": "Every share link, expired ones included.",
+        "properties": {
+          "share_links": {
+            "description": "The links, in the order they were made",
+            "items": {
+              "$ref": "#/components/schemas/ShareLinkListResponse.bacd7f2.ShareLinkResponse"
+            },
+            "title": "Share Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "share_links"
+        ],
+        "title": "ShareLinkListResponse",
+        "type": "object"
+      },
+      "ShareLinkListResponse.bacd7f2.ShareLinkResponse": {
+        "description": "A share link as the owner sees it: never with its token.",
+        "properties": {
+          "expired": {
+            "description": "Whether the link's expiry date has passed",
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expiry_date": {
+            "description": "The link's last day: it opens until midnight at its end, Amsterdam time",
+            "format": "date",
+            "title": "Expiry Date",
+            "type": "string"
+          },
+          "id": {
+            "description": "The link's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "layer_ids": {
+            "description": "The layers it covers, in their order; none once all are deleted",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Layer Ids",
+            "type": "array"
+          },
+          "name": {
+            "description": "What the owner calls the link",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "expiry_date",
+          "expired",
+          "layer_ids"
+        ],
+        "title": "ShareLinkResponse",
+        "type": "object"
+      },
+      "ShareLinkRequest.bacd7f2": {
+        "description": "A share link's name, expiry date and layers, to make it or to change them.",
+        "properties": {
+          "expiry_date": {
+            "description": "The link's last day, today or later: it opens until midnight at its end, Amsterdam time",
+            "examples": [
+              "2026-12-31"
+            ],
+            "format": "date",
+            "title": "Expiry Date",
+            "type": "string"
+          },
+          "layer_ids": {
+            "description": "The layers the link covers, at least one",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Layer Ids",
+            "type": "array"
+          },
+          "name": {
+            "description": "What the owner calls the link; never shown to its holder",
+            "examples": [
+              "Loodgieter, lekkage badkamer"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "expiry_date",
+          "layer_ids"
+        ],
+        "title": "ShareLinkRequest",
+        "type": "object"
+      },
+      "ShareLinkResponse.bacd7f2": {
+        "description": "A share link as the owner sees it: never with its token.",
+        "properties": {
+          "expired": {
+            "description": "Whether the link's expiry date has passed",
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expiry_date": {
+            "description": "The link's last day: it opens until midnight at its end, Amsterdam time",
+            "format": "date",
+            "title": "Expiry Date",
+            "type": "string"
+          },
+          "id": {
+            "description": "The link's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "layer_ids": {
+            "description": "The layers it covers, in their order; none once all are deleted",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Layer Ids",
+            "type": "array"
+          },
+          "name": {
+            "description": "What the owner calls the link",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "expiry_date",
+          "expired",
+          "layer_ids"
+        ],
+        "title": "ShareLinkResponse",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2": {
+        "description": "What a share link opens, read-only: its layers and their notes.\n\nIts photos' copies are served under the link's token; a photo as\nuploaded never is.",
+        "properties": {
+          "layers": {
+            "description": "The link's layers, lowest order first",
+            "items": {
+              "$ref": "#/components/schemas/ShareResponse.bacd7f2.SharedLayerResponse"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "notes": {
+            "description": "The notes of those layers, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/ShareResponse.bacd7f2.NoteResponse"
+            },
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "layers",
+          "notes"
+        ],
+        "title": "ShareResponse",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.AnchorSchema": {
+        "description": "A spot on a face of a house.yaml element: where a note is pinned.\n\nIts shape is checked, never the house: an element the house does not hold\nis stored as it is, and the site shows the note as lost.",
+        "properties": {
+          "element": {
+            "description": "The id of the house.yaml element",
+            "examples": [
+              "keuken-raam"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Element",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/ShareResponse.bacd7f2.Side",
+            "description": "Which face: left or right of a wall's or an opening's from→to, a slab's or a roof's top or underside"
+          },
+          "x": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "Where on the face, cm, in the face's frame",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "side",
+          "x",
+          "y"
+        ],
+        "title": "AnchorSchema",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.MeasurementSchema": {
+        "description": "A saved ruler measurement: its far end; its near end is the note's anchor.",
+        "properties": {
+          "far_end": {
+            "$ref": "#/components/schemas/ShareResponse.bacd7f2.AnchorSchema",
+            "description": "The measurement's far end"
+          }
+        },
+        "required": [
+          "far_end"
+        ],
+        "title": "MeasurementSchema",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.NoteResponse": {
+        "description": "A note, with its anchor, its saved view, its measurement and its photos.",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/ShareResponse.bacd7f2.AnchorSchema",
+            "description": "Where the note is pinned"
+          },
+          "id": {
+            "description": "The note's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "layer_id": {
+            "description": "The layer the note is in",
+            "title": "Layer Id",
+            "type": "integer"
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShareResponse.bacd7f2.MeasurementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The far end of a saved measurement, null for any other note"
+          },
+          "photos": {
+            "description": "Its photos in their next/previous order: upload order",
+            "items": {
+              "$ref": "#/components/schemas/ShareResponse.bacd7f2.PhotoResponse"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
+          "text": {
+            "description": "What the owner wrote; may be empty",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "description": "The note's heading",
+            "title": "Title",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShareResponse.bacd7f2.SavedViewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved view, null for none"
+          }
+        },
+        "required": [
+          "id",
+          "layer_id",
+          "title",
+          "text",
+          "anchor",
+          "view",
+          "measurement",
+          "photos"
+        ],
+        "title": "NoteResponse",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.PhotoResponse": {
+        "description": "A photo of a note: its size upright and where its copies are served.",
+        "properties": {
+          "height": {
+            "description": "Its height upright, in pixels",
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The photo's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "thumbnail_url": {
+            "description": "Where its thumbnail is served",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "view_url": {
+            "description": "Where its copy to view it at is served",
+            "title": "View Url",
+            "type": "string"
+          },
+          "width": {
+            "description": "Its width upright, in pixels",
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "view_url",
+          "thumbnail_url"
+        ],
+        "title": "PhotoResponse",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.PointSchema": {
+        "description": "A point in plan centimetres, z up.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "PointSchema",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.SavedViewSchema": {
+        "description": "The camera as the owner saved it with a note.",
+        "properties": {
+          "eye": {
+            "$ref": "#/components/schemas/ShareResponse.bacd7f2.PointSchema",
+            "description": "Where the camera stood"
+          },
+          "standing": {
+            "description": "Whether it stood inside the house looking around, or orbited it",
+            "title": "Standing",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ShareResponse.bacd7f2.PointSchema",
+            "description": "The point it looked at"
+          }
+        },
+        "required": [
+          "eye",
+          "target",
+          "standing"
+        ],
+        "title": "SavedViewSchema",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.SharedLayerResponse": {
+        "description": "A layer as a share link covers it: what its holder sees of it.",
+        "properties": {
+          "colour": {
+            "description": "The colour its notes are drawn in, #rrggbb in lowercase",
+            "title": "Colour",
+            "type": "string"
+          },
+          "id": {
+            "description": "The layer's id",
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The layer's name",
+            "title": "Name",
+            "type": "string"
+          },
+          "sort_order": {
+            "description": "The layer's place in the list of layers, lowest first",
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colour",
+          "sort_order"
+        ],
+        "title": "SharedLayerResponse",
+        "type": "object"
+      },
+      "ShareResponse.bacd7f2.Side": {
+        "description": "A kind of face an element of ``house.yaml`` has.\n\n``left`` and ``right`` are a wall's or an opening's faces, to either side\nof its ``from``→``to`` direction; ``top`` and ``underside`` a slab's or a\nroof's. Which kind of element takes which Side is the site's to hold: the\nbackend does not know the house.",
+        "enum": [
+          "left",
+          "right",
+          "top",
+          "underside"
+        ],
+        "title": "Side",
+        "type": "string"
       },
       "TaskActionResponse.70db092": {
         "description": "Response when a task is cancelled or removed.",
@@ -2321,6 +2828,388 @@
         "tags": []
       }
     },
+    "/api/share-links": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_share-links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkListResponse.bacd7f2"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Every share link with its expiry date and layers, and never its token.",
+        "tags": []
+      },
+      "post": {
+        "description": "404 when one of its layers is gone; 409 when its expiry date is before today, Amsterdam time.",
+        "operationId": "post__api_share-links",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareLinkRequest.bacd7f2"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewShareLinkResponse.bacd7f2"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Make a share link, answering its token this once.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/share-links/{share_link_id}": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_share-links_{share_link_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "share_link_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Delete a share link: its address opens nothing from then on.",
+        "tags": [],
+        "x-required-role": "admin"
+      },
+      "put": {
+        "description": "404 when the link or one of its layers is gone; 409 when its expiry date is before today, Amsterdam time.",
+        "operationId": "put__api_share-links_{share_link_id}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "share_link_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareLinkRequest.bacd7f2"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkResponse.bacd7f2"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Replace a share link's name, expiry date and layers; its token stays.",
+        "tags": [],
+        "x-required-role": "admin"
+      }
+    },
+    "/api/share/{token}": {
+      "get": {
+        "description": "404 when the token is unknown, expired or deleted.",
+        "operationId": "get__api_share_{token}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareResponse.bacd7f2"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The link's layers and their notes, with saved views, measurements and photos.",
+        "tags": []
+      }
+    },
+    "/api/share/{token}/photos/{photo_id}/thumbnail": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_share_{token}_photos_{photo_id}_thumbnail",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "",
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo's thumbnail: a JPEG, upright"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "A photo's thumbnail, through the link: 404 outside its layers.",
+        "tags": []
+      }
+    },
+    "/api/share/{token}/photos/{photo_id}/view": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_share_{token}_photos_{photo_id}_view",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "",
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo's copy to view it at: a JPEG, upright"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "A photo's copy to view it at, through the link: 404 outside its layers.",
+        "tags": []
+      }
+    },
     "/api/tasks/{task_id}": {
       "delete": {
         "description": "",
@@ -2642,6 +3531,67 @@
         "responses": {},
         "summary": "Return the bundled deterministic PDF asset.",
         "tags": []
+      }
+    },
+    "/api/testing/share-links/{share_link_id}/expiry-date": {
+      "put": {
+        "description": "",
+        "operationId": "put__api_testing_share-links_{share_link_id}_expiry-date",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "share_link_id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpiryDateRequest.86a31a1"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError.6a07bef"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseSchema.c2a0d71"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Set a share link's expiry date to any date, a past one included.",
+        "tags": [],
+        "x-required-role": "admin"
       }
     },
     "/api/ui-setup": {

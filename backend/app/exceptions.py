@@ -79,3 +79,16 @@ class ValidationException(BusinessLogicException):
 
     def __init__(self, message: str) -> None:
         super().__init__(message, error_code="VALIDATION_FAILED")
+
+
+class ShareLinkNotFoundException(RecordNotFoundException):
+    """What the token's API answers to anything a share link does not open.
+
+    One answer for a token that is unknown, expired or deleted, and for a
+    photo outside the link's layers: none of them tells itself apart.
+    """
+
+    def __init__(self) -> None:
+        BusinessLogicException.__init__(
+            self, "Share link was not found", error_code="RECORD_NOT_FOUND"
+        )
