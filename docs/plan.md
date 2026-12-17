@@ -85,7 +85,6 @@ Still open, not yet answered by the operator:
   site plan, up is south, otherwise east.
 - **Inside a room**, the levels above stay visible as ghost; `roomHidesAbove: true` gives a strict
   cut instead.
-- **`badkamer-raam`**: glass or a closed panel. `slaapkamer2-raam-oost` mirrors it.
 - **`slaapkamer3-verhuisramen`** is 215 tall; the drawing has its top level with the sloped pane
   beside it (≈ 224).
 - Guesses marked `GUESS` in `house.yaml` (sills, heights, ceilings, the zitkuil step).

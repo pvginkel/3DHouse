@@ -384,21 +384,21 @@ walls:
     from: [961, 820.5]    # on the line of the zitkuil wing's north wall, 807..834
     to: [1114, 820.5]
     thickness: 27
-  # The kast: as built, per the operator's notes (Edits #17, #18, #19), the wall above is
-  # mirrored to the diagonally opposite corner of the bay east of the stair (v-kast-noord),
-  # and a wall joins the two walls' ends (v-kast-schuin). The bay is cut into two right
-  # trapezoids: the kast, closed by its door to the werkplateau, and slaapkamer 2's part.
-  # The door's edge, x 1050, sets where the joining wall meets the original; the centre lines
-  # are symmetric about x 1037.5, the bay's centre.
+  # The kast: as built, per the operator's notes (Edits #17, #18, #19, #23), a wall across the
+  # bay east of the stair, 53 back from the line of v-overloop-noord (v-kast-noord), and a
+  # slanted wall from its end to the wall above (v-kast-schuin). The bay is cut into two
+  # trapezoids: the kast, closed by its door to the werkplateau, and slaapkamer 2's part,
+  # which runs on behind the kast to the stair. The door's edge, x 1050, sets where the
+  # slanted wall meets the wall above: its kast face reaches it at x 1051.
   - id: v-kast-noord
     level: verdieping
-    from: [961, 943]      # in line with v-overloop-noord, as thick: GUESS
-    to: [1013, 943]
+    from: [961, 890]      # 943 - 53 (Edits #23); as thick as v-overloop-noord: GUESS
+    to: [1013, 890]
     thickness: 12
   - id: v-kast-schuin
     level: verdieping
-    from: [1013, 943]
-    to: [1062, 820.5]     # GUESS: a 10 frame wall
+    from: [1013, 890]
+    to: [1068, 820.5]     # GUESS: a 10 frame wall
     thickness: 10
   - id: v-schoorsteen
     level: verdieping
@@ -597,8 +597,8 @@ openings:
     type: window
     offset: 91.6
     width: 105            # 6.7 + 42.45 + 6.7 + 42.45 + 6.7
-    sill: -40             # down to the zitkuil floor: as built, per the operator's note (Edits #4)
-    height: 245           # to the 205 lintel
+    sill: 0               # down to the ground outside, peil, not to the zitkuil floor 40 below
+    height: 205           # it: as built, per the operator's notes (Edits #4, #24)
     panels: 2
     note: Width after the plan; Gevel entreezijde draws a narrower full-height element.
   - id: garage-deur
@@ -642,9 +642,8 @@ openings:
     offset: 7
     width: 105
     sill: 0
-    height: 205
-    panels: 2
-    note: Pair of solid doors ("dichte deuren").
+    height: 205           # one leaf: as built, per the operator's note (Edits #25)
+    note: One solid door; the drawings give a pair ("dichte deuren").
 
   # ---------------------------------------------------------------- interior
   # Interior door heights measured in section AA (frame tops at about 207).
@@ -717,15 +716,20 @@ openings:
     width: 88             # 90° apex at half height; Gevel woonzijde/keukenzijde/eten
     sill: 0
     height: 176
-  - id: badkamer-raam
-    name: Badkamerraam
+  # Trespa where the drawings give the badkamer a window, the same as under the dakterras
+  # breaks (trespa-* below): as built, per the operator's note (Edits #26). As those, GUESS: the
+  # inner leaf, half the 27, is the one left.
+  - id: trespa-badkamer-west
+    name: Trespa badkamer westgevel
     wall: v-gevel-slaapkamer3-west
-    type: window
-    offset: 683           # y 700..805, two lights (plan, measured)
+    type: cladding
+    face: left
+    depth: 13.5
+    inset: 4              # as the others (Edits #5, #6, #7, #26)
+    offset: 683           # y 700..805 (plan, measured)
     width: 105
-    sill: 0               # GUESS: Gevel keukenzijde draws a plain panel from the
-    height: 260           # lintel up to the zolder here; glass or closed panel unclear
-    panels: 2
+    sill: 0               # Gevel keukenzijde draws a plain panel from the lintel up to the
+    height: 260           # zolder here
   - id: slaapkamer2-raam-west
     name: Raam slaapkamer 2 westgevel
     wall: v-gevel-wonen-west
@@ -1298,7 +1302,8 @@ rooms:
   - id: slaapkamer-2
     name: Slaapkamer 2
     level: verdieping
-    outline: [[734, 949], [1016, 949], [1062, 834], [1114, 834], [1114, 1514], [734, 1514]]
+    outline: [[734, 949], [961, 949], [961, 896], [1014.6, 896], [1063.7, 834], [1114, 834],
+              [1114, 1514], [734, 1514]]
     floor: 0
     ceiling: 201.5        # GUESS: as the werkplateau
   - id: slaapkamer-3
@@ -1337,7 +1342,7 @@ rooms:
   - id: kast-werkplateau
     name: Kast werkplateau          # GUESS: the name
     level: verdieping
-    outline: [[961, 834], [1051, 834], [1010, 937], [961, 937]]   # Edits #17, #18, #19
+    outline: [[961, 834], [1051, 834], [1011.4, 884], [961, 884]]   # Edits #17, #18, #19, #23
     floor: 0
     ceiling: 201.5        # GUESS: as the werkplateau
 
