@@ -85,6 +85,8 @@ export function parseHouse(text: string): ParseResult {
       if (kind !== 'exterior' && kind !== 'interior' && kind !== 'parapet') throw new Error(`bad kind '${kind}'`);
       const top = o.top == null ? undefined : vec2List(o.top, 'top');
       if (top && top.length < 2) throw new Error('top needs at least two points');
+      const shape = optStr(o, 'shape') ?? 'rectangle';
+      if (shape !== 'rectangle' && shape !== 'round') throw new Error(`unknown shape '${shape}'`);
       walls.push({
         id: str(o, 'id'),
         name: optStr(o, 'name'),
@@ -97,6 +99,7 @@ export function parseHouse(text: string): ParseResult {
         height: optNum(o, 'height') ?? level.height,
         top: top ? [...top].sort((a, b) => a[0] - b[0]) : undefined,
         kind,
+        shape,
         note: optStr(o, 'note'),
       });
     });

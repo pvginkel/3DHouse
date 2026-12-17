@@ -465,10 +465,14 @@ walls:
     height: 247
   - id: z-schoorsteen
     level: zolder
-    from: [870.5, 634]    # brickwork round the fireplace flue, "metselwerk 60+"
-    to: [870.5, 693]      # on the dakterras, 839..902 (measured)
-    thickness: 63
-    height: 60
+    # The fireplace flue: a round pipe where the drawings box it in brickwork on the
+    # dakterras (839..902 x 634..693, measured): as built, per the operator's note (Edits #9).
+    from: [855.5, 663.5]  # centred on that brickwork, Ø 30 ("roughly 30cm")
+    to: [885.5, 663.5]
+    thickness: 30
+    shape: round
+    height: 360           # GUESS: to +900, "a bit beyond the top of the house" at +834
+    kind: exterior
   - id: z-dakterras-west
     level: zolder
     from: [300, 962]
@@ -1334,9 +1338,8 @@ rooms:
   - id: dakterras
     name: Dakterras
     level: zolder
-    outline: [[327, 962], [839, 962], [839, 968.5], [966, 968.5], [966, 693], [902, 693],
-              [902, 634], [839, 634], [839, 693], [734, 693], [734, 427], [1114, 427],
-              [1114, 1214], [327, 1214]]
+    outline: [[327, 962], [839, 962], [839, 968.5], [966, 968.5], [966, 693], [734, 693],
+              [734, 427], [1114, 427], [1114, 1214], [327, 1214]]
     floor: 0
     ceiling: 250
     outdoor: true

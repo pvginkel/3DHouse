@@ -79,6 +79,9 @@ A wall is one straight segment.
                       # [distance along the wall from `from`, height] pairs (gables, slopes).
                       # Heights are measured from `base`, like `height`.
   kind: exterior      # exterior | interior | parapet. Default interior. A styling hint.
+  shape: rectangle    # optional: rectangle (default) | round. A round wall is the circle, or
+                      # the stadium, inscribed in its footprint, from→to by `thickness`: a
+                      # pipe or a column when `thickness` is its length. It joins no other wall.
 ```
 
 Walls that share an endpoint meet at a corner. Walls whose endpoint lies on another

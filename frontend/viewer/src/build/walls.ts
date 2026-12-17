@@ -82,6 +82,7 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
   // --- joins ---------------------------------------------------------------
   const ends: End[] = [];
   frames.forEach((f) => {
+    if (f.wall.shape === 'round') return;
     ends.push({ f, end: 0, p: f.a, d: f.dir, leftP: f.at(0, f.tMax), rightP: f.at(0, f.tMin), angle: Math.atan2(f.dir[1], f.dir[0]) });
     const back: Vec2 = [-f.dir[0], -f.dir[1]];
     ends.push({ f, end: 1, p: f.b, d: back, leftP: f.at(f.len, f.tMin), rightP: f.at(f.len, f.tMax), angle: Math.atan2(back[1], back[0]) });
@@ -162,7 +163,12 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
   const footprints = new Map<string, PolyWithHoles[]>();
   frames.forEach((f, i) => {
     const c = corners[i];
-    const ring: Ring = [c.fromLo, c.toLo, c.toHi, c.fromHi];
+    // A round wall is the circle (or stadium) inscribed in its rectangle.
+    const th = f.tMax - f.tMin;
+    const ring: Ring =
+      f.wall.shape === 'round'
+        ? openingOutline({ width: f.len, height: th, shape: 'round', radius: Math.min(f.len, th) / 2 }).map(([u, v]) => f.at(u, f.tMin + v))
+        : [c.fromLo, c.toLo, c.toHi, c.fromHi];
     footprints.set(f.wall.id, union([orientCcw(ring), ...(extra.get(f) ?? []).map(orientCcw)]));
   });
 

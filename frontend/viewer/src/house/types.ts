@@ -23,6 +23,7 @@ export interface Level {
 
 export type WallSide = 'center' | 'left' | 'right';
 export type WallKind = 'exterior' | 'interior' | 'parapet';
+export type WallShape = 'rectangle' | 'round';
 
 export interface Wall {
   id: string;
@@ -39,6 +40,8 @@ export interface Wall {
   /** Top edge as [distance along the wall, height above `base`] pairs. */
   top?: Vec2[];
   kind: WallKind;
+  /** Round: the circle or stadium inscribed in the footprint, joined to no other wall. */
+  shape: WallShape;
   note?: string;
 }
 
