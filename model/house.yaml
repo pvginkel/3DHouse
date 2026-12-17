@@ -180,11 +180,6 @@ walls:
     top: [[0, 280], [790, 280], [807, 263]]
 
   # ---------------------------------------------------------------- interior
-  - id: bg-keuken-eten
-    level: bg
-    from: [305.5, 1214]
-    to: [305.5, 1151]     # short pier between keuken and eten; end measured
-    thickness: 11
   - id: bg-keuken-bijkeuken
     level: bg
     from: [301, 834]
@@ -247,11 +242,6 @@ walls:
     thickness: 20
     base: -40
     height: 320
-  - id: bg-hal-entree
-    level: bg
-    from: [727, 698]      # door frame wall, 694.5..701.5 (measured)
-    to: [839, 698]
-    thickness: 7
   - id: bg-hal-zitkuil
     level: bg
     from: [839, 694.5]    # under the stair: 683.5..705.5 from the chain 230 / 22
@@ -471,18 +461,6 @@ walls:
     to: [839, 837]
     thickness: 10
     height: 247
-  - id: z-slaapkamer4-scherm
-    level: zolder
-    from: [623, 695]      # "wand hoog 180 cm", porisosteen
-    to: [707, 695]
-    thickness: 10
-    height: 180
-  - id: z-leidingen
-    level: zolder
-    from: [593, 693]      # pipe shaft box: 46 x 46 inside, walls of 7
-    to: [593, 753]
-    thickness: 60
-    height: 294
   - id: z-schoorsteen
     level: zolder
     from: [870.5, 634]    # brickwork round the fireplace flue, "metselwerk 60+"
@@ -521,14 +499,6 @@ walls:
     side: left
     kind: parapet
     height: 111
-
-  - id: bg-muurtje-voorpad
-    level: bg
-    from: [839, 313]      # "muurtje hoog 150 waaraan bel, licht en brievenbus" beside the
-    to: [934, 313]        # front path, y 308..318 (ground-floor plan, measured)
-    thickness: 10
-    kind: parapet
-    height: 150
 openings:
   # ---------------------------------------------------------------- exterior
   - id: keuken-raam
@@ -700,15 +670,6 @@ openings:
     width: 88             # measured
     sill: 0
     height: 207
-  - id: entree-deur
-    name: Deuren entree-hal
-    wall: bg-hal-entree
-    type: door
-    offset: 5             # measured
-    width: 105
-    sill: 0
-    height: 207
-    panels: 2
 
   # ================================================================ verdieping
   # Gable windows: each wing has a tall pane and a triangle beside the core, read off
@@ -766,15 +727,6 @@ openings:
     width: 88             # 90° apex at half height
     sill: 0
     height: 176
-  - id: slaapkamer2-raam-oost
-    name: Raam slaapkamer 2 oostgevel
-    wall: v-gevel-wonen-oost
-    type: window
-    offset: 2             # y 836..939, two lights (plan, measured)
-    width: 103
-    sill: 0               # GUESS: plain full-height panel in Gevel woonzijde, as the
-    height: 260           # badkamer window it mirrors
-    panels: 2
   - id: werkplateau-raam-noord
     name: Raam werkplateau noordgevel
     wall: v-gevel-zitkuil-noord
@@ -1319,8 +1271,7 @@ rooms:
   - id: slaapkamer-4
     name: Slaapkamer 4
     level: zolder
-    outline: [[327, 277], [707, 277], [707, 690], [563, 690], [563, 753], [623, 753],
-              [623, 700], [707, 700], [707, 948], [327, 948]]
+    outline: [[327, 277], [707, 277], [707, 948], [327, 948]]
     floor: 0
     ceiling: 280          # section AA "±280"; under the garage roof it slopes down
   - id: cv
