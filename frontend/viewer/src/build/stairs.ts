@@ -3,10 +3,11 @@
  * at a bend the risers fan around the inside corner (winders) over one stair width
  * either side of the bend, and the riser at the bend runs along the mitre.
  *
- * The stair is drawn as one solid down to the floor at its foot (a closed stair with
- * the space under it boxed in), so it does not float: every tread is a column from
- * the floor to its top, and only the parts of the column sides that stand clear of
- * the neighbouring treads become faces.
+ * A closed stair is drawn as one solid down to the floor at its foot (the space under
+ * it boxed in), so it does not float: every tread is a column from the floor to its
+ * top, and only the parts of the column sides that stand clear of the neighbouring
+ * treads become faces. An open stair (open risers) draws each tread as a board with
+ * nothing under it.
  */
 import type { Stair, Vec2, Vec3 } from '../house/types';
 import { ccw, difference, pointInRings, type Ring } from '../geom/clip';
@@ -75,7 +76,28 @@ export function buildStair(st: Stair): BuiltStair {
     treads.push(ccw([...right, ...left.reverse()]));
     tops.push(st.bottom + k * rise);
   }
-  return { geometry: solid(st.id, treads, tops, st.bottom), treads, tops };
+  const geometry = st.open ? boards(st.id, treads, tops, Math.min(BOARD, rise / 2)) : solid(st.id, treads, tops, st.bottom);
+  return { geometry, treads, tops };
+}
+
+/** An open stair's tread thickness: how it looks, not a dimension of a house. */
+const BOARD = 5;
+
+/** Each tread a board `thick` under its top, all its sides faces. */
+function boards(id: string, treads: Ring[], tops: number[], thick: number): OwnerGeometry {
+  const b = new PlanarBuilder();
+  treads.forEach((r, k) => {
+    const z = tops[k];
+    const lo = z - thick;
+    b.add(id, r.map(([x, y]) => [x, y, z] as Vec3));
+    b.add(id, [...r].reverse().map(([x, y]) => [x, y, lo] as Vec3));
+    for (let i = 0; i < r.length; i++) {
+      const p = r[i];
+      const q = r[(i + 1) % r.length];
+      b.add(id, [[p[0], p[1], lo], [q[0], q[1], lo], [q[0], q[1], z], [p[0], p[1], z]]);
+    }
+  });
+  return b.build().get(id) ?? { positions: [], normals: [], edges: [] };
 }
 
 /** Columns from `bottom` to each tread's top, faces only where they stand clear. */

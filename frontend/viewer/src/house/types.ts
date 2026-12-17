@@ -117,6 +117,8 @@ export interface Stair {
   /** Absolute z of the floor at the head. */
   top: number;
   steps: number;
+  /** Open risers: each tread a board with nothing under it. Default false, a closed stair. */
+  open: boolean;
 }
 
 export interface Room {

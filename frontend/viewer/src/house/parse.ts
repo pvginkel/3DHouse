@@ -231,6 +231,7 @@ export function parseHouse(text: string): ParseResult {
         bottom,
         top,
         steps: Math.max(1, Math.round(num(o, 'steps'))),
+        open: o.open === true,
       });
     });
   }

@@ -1097,6 +1097,7 @@ stairs:
     bottom: 0
     top: 280
     steps: 15
+    open: true            # open risers: as built, per the operator's note (Edits #11)
   - id: trap-overloop
     name: Trap overloop-portaal
     path: [[841, 751], [893, 751], [893, 888], [841, 888]]
@@ -1104,6 +1105,7 @@ stairs:
     bottom: 280
     top: 540
     steps: 14
+    open: true            # Edits #11, as the flight below
 
 rooms:
   # Ceilings: 258 is the underside of the fert floor in section AA (measured);

@@ -167,6 +167,8 @@ A pitched roof is a set of planar faces in absolute 3D.
   bottom: 0           # absolute z of the floor at the foot
   top: 265            # absolute z of the floor at the head
   steps: 14           # number of risers
+  open: true          # optional: open risers, each tread a board with nothing under it.
+                      # Default false: a closed stair, boxed in down to the floor at its foot.
 ```
 
 ## `rooms`

@@ -598,11 +598,11 @@ test.describe('Saved measurements', () => {
   test('does not save a measurement with an end on what takes no note, and says which end and why', async ({ page }) => {
     await makeLayer(page, '#eb5757')
     await openHome(page)
-    // Standing where the stair rises, its side fills the left of the view.
+    // Standing where the stair rises, its lowest tread crosses the bottom of the view.
     await enterRoom(page, stairRoom.id)
     await page.getByRole('button', { name: 'Ruler' }).click()
     const m = await measure(page, [
-      [0.12, 0.5],
+      [0.55, 0.91],
       [0.5, 0.5],
     ])
     expect(m.pins[0]).toEqual({ anchor: null, reason: 'stair' })
