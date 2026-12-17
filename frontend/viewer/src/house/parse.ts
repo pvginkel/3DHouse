@@ -118,7 +118,7 @@ export function parseHouse(text: string): ParseResult {
   }
   const roofIds = new Set(roofs.map((r) => r.id));
 
-  const openingTypes: WallOpeningType[] = ['window', 'door', 'sliding-door', 'garage-door', 'opening'];
+  const openingTypes: WallOpeningType[] = ['window', 'door', 'sliding-door', 'garage-door', 'opening', 'cladding'];
   const openingShapes: OpeningShape[] = ['rectangle', 'triangle', 'sloped', 'round'];
   const openings: Opening[] = [];
   for (const o of list('openings')) {
@@ -172,6 +172,14 @@ export function parseHouse(text: string): ParseResult {
           radius = max;
         }
       }
+      let face: 'left' | 'right' | undefined;
+      let depth: number | undefined;
+      if (type === 'cladding') {
+        if (shape !== 'rectangle') throw new Error(`cladding is a rectangle, got shape '${shape}'`);
+        face = optStr(o, 'face') as 'left' | 'right' | undefined;
+        if (face !== 'left' && face !== 'right') throw new Error(`cladding needs face: left | right, got '${face}'`);
+        depth = positive(num(o, 'depth'), 'depth');
+      }
       openings.push({
         id: str(o, 'id'),
         name: optStr(o, 'name'),
@@ -185,6 +193,8 @@ export function parseHouse(text: string): ParseResult {
         tall: hasTall ? (tall as 'from' | 'to') : undefined,
         low,
         radius,
+        face,
+        depth,
         panels: split ? split.length : panels,
         split,
         transom: optNum(o, 'transom'),

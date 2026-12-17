@@ -262,11 +262,13 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
   const s1 = o.offset + o.width;
   const z0 = f.level.elevation + o.sill;
   const z1 = z0 + o.height;
-  const tc = (f.tMin + f.tMax) / 2;
   const topLow = Math.min(f.topAt(s0), f.topAt(s1), f.topAt((s0 + s1) / 2));
   const bottom = z0 <= f.baseZ + 0.5 ? Math.min(z0, f.baseZ) - 1 : z0;
   const top = z1 >= topLow - 0.5 ? Math.max(z1, f.topMax) + 1 : z1;
-  const c = f.at3((s0 + s1) / 2, tc, (bottom + top) / 2);
+  // A cladding cuts only its own depth, from the face it is on (t runs to the left).
+  const [t0, t1] =
+    o.type !== 'cladding' ? [f.tMin - 1, f.tMax + 1] : o.face === 'left' ? [f.tMax - o.depth!, f.tMax + 1] : [f.tMin - 1, f.tMin + o.depth!];
+  const c = f.at3((s0 + s1) / 2, (t0 + t1) / 2, (bottom + top) / 2);
   builder.addCutter(
     boxCutter(
       c,
@@ -275,9 +277,11 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
         [f.nrm[0], f.nrm[1], 0],
         [0, 0, 1],
       ],
-      [(s1 - s0) / 2, (f.tMax - f.tMin) / 2 + 1, (top - bottom) / 2],
+      [(s1 - s0) / 2, (t1 - t0) / 2, (top - bottom) / 2],
     ),
   );
+  // It fills its recess itself, so it has no reveals.
+  if (o.type === 'cladding') return;
 
   const id = f.wall.id;
   const zb = Math.max(z0, f.baseZ);

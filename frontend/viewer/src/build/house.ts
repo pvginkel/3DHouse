@@ -26,7 +26,7 @@ import { buildRoof, roofFrame, type RoofFrame } from './roofs';
 import { buildStair } from './stairs';
 
 export type ElementKind = 'wall' | 'opening' | 'slab' | 'roof' | 'stair' | 'room-floor';
-export type SurfaceRole = 'wall' | 'wall-exterior' | 'slab' | 'roof' | 'stair' | 'frame' | 'leaf' | 'glass';
+export type SurfaceRole = 'wall' | 'wall-exterior' | 'slab' | 'roof' | 'stair' | 'frame' | 'leaf' | 'glass' | 'cladding';
 
 export interface BuiltPart {
   role: SurfaceRole;
@@ -220,7 +220,8 @@ export function buildHouse(house: House): BuiltHouse {
     if (o.offset < -1 || o.offset + o.width > f.len + 1) warnings.push(`opening ${o.id}: runs past the end of wall ${o.wall}`);
     const z0 = f.level.elevation + o.sill;
     const li = levelIndex.get(f.level.id)!;
-    sections[li].openings.push({
+    // A cladding is part of its wall's section, not a hole in it.
+    if (o.type !== 'cladding') sections[li].openings.push({
       rect: ccw([f.at(o.offset, f.tMin - 1), f.at(o.offset + o.width, f.tMin - 1), f.at(o.offset + o.width, f.tMax + 1), f.at(o.offset, f.tMax + 1)]),
       z0,
       z1: z0 + o.height,
@@ -576,7 +577,7 @@ function dropFlushEdges(edges: number[], floors: (FlushFloor & { flush: Ring[] }
 
 function partsOf(parts: Map<string, OwnerGeometry>): BuiltPart[] {
   const out: BuiltPart[] = [];
-  for (const role of ['frame', 'leaf', 'glass'] as const) {
+  for (const role of ['frame', 'leaf', 'glass', 'cladding'] as const) {
     const g = parts.get(role);
     if (g && g.positions.length) out.push({ role, geometry: g });
   }

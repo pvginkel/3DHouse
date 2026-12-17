@@ -26,6 +26,8 @@ export const palette = {
   accent: 0x2b7bb0,
   accentDark: 0x14435f,
   leaf: 0x3f78a0,
+  /** Cladding panels where a wall's outer leaf is left out (Trespa). */
+  cladding: 0x8a9499,
   glass: 0xbfe0ef,
   /** Cut faces of the level cut-away. */
   section: 0x5a5f67,
@@ -35,7 +37,7 @@ export const palette = {
 
 export type ElementState = 'solid' | 'ghost' | 'hidden';
 
-const ROLES: SurfaceRole[] = ['wall', 'wall-exterior', 'slab', 'roof', 'stair', 'frame', 'leaf', 'glass'];
+const ROLES: SurfaceRole[] = ['wall', 'wall-exterior', 'slab', 'roof', 'stair', 'frame', 'leaf', 'glass', 'cladding'];
 
 export class Materials {
   readonly solid: Record<SurfaceRole, THREE.Material>;
@@ -71,6 +73,7 @@ export class Materials {
       frame: palette.accent,
       leaf: palette.leaf,
       glass: palette.glass,
+      cladding: palette.cladding,
     };
     this.solid = {} as Record<SurfaceRole, THREE.Material>;
     this.highlightSolid = {} as Record<SurfaceRole, THREE.Material>;
@@ -105,6 +108,7 @@ export class Materials {
       frame: this.ghostFrame,
       leaf: this.ghostLeaf,
       glass: this.ghostGlass,
+      cladding: this.ghostSurface,
     };
     const ghostHi = ghost(palette.accent);
     ghostHi.opacity = 0.28;

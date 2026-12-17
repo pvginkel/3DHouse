@@ -437,7 +437,9 @@ walls:
     height: 294
   - id: z-gevel-cv-zuid
     level: zolder
-    from: [734, 700]      # timber wall with insulation, 693..707 (measured)
+    # One brick leaf with insulation and Trespa on the dakterras side, the half wall under the
+    # parapet breaks: as built, per the operator's note (Edits #10). 693..707 (measured).
+    from: [734, 700]
     to: [839, 700]
     thickness: 14
     kind: exterior
@@ -824,6 +826,42 @@ openings:
     sill: 0
     height: 207           # GUESS
 
+  # The half wall under each break in the dakterras parapet (dakterras-raam-*): as built, per
+  # the operator's notes (Edits #5, #6, #7), the cavity wall keeps one leaf, with insulation and
+  # Trespa where the other was, from the dakterras floor fully down: to the ground-floor
+  # opening under it (the elevations draw a lintel there), over the porch in the south.
+  # GUESS: the inner leaf, half the 27, is the one left, the Trespa flush with the brick.
+  - id: trespa-werkplateau-zuid
+    name: Trespa werkplateau zuidgevel
+    wall: v-gevel-zitkuil-zuid
+    type: cladding
+    face: right
+    depth: 13.5
+    offset: 0             # x 734..839, under dakterras-raam-zuid
+    width: 105
+    sill: 0
+    height: 260
+  - id: trespa-slaapkamer2-oost
+    name: Trespa slaapkamer 2 oostgevel
+    wall: v-gevel-wonen-oost
+    type: cladding
+    face: right
+    depth: 13.5
+    offset: 0             # y 834..939, under dakterras-raam-oost
+    width: 105
+    sill: 0
+    height: 260
+  - id: trespa-slaapkamer1-noord
+    name: Trespa slaapkamer 1 noordgevel
+    wall: v-gevel-keuken-noord
+    type: cladding
+    face: left
+    depth: 13.5
+    offset: 585           # x 602..707, under dakterras-raam-noord
+    width: 105
+    sill: 0
+    height: 260
+
   # ================================================================ zolder
   - id: slaapkamer4-raam-west-1
     name: Raam slaapkamer 4 west (laag)
@@ -893,41 +931,49 @@ openings:
     width: 80
     sill: 0
     height: 207
+  - id: trespa-cv-zuid
+    name: Trespa c.v. zuidgevel
+    wall: z-gevel-cv-zuid
+    type: cladding
+    face: right           # the dakterras side
+    depth: 4              # GUESS: a 10 leaf in the 14 the drawing gives
+    offset: 0             # the whole wall (Edits #10)
+    width: 105
+    sill: 0
+    height: 247
 
   # ================================================================ roof windows
-  # Portholes in the dakterras parapets: a light of 90 x 60 with rounded corners in a framed
-  # panel, z 580..640, one in each parapet an elevation faces (Gevel entreezijde, woonzijde,
-  # eten; measured, ±5). Gevel keukenzijde draws none in the west parapet.
-  - id: dakterras-patrijspoort-zuid
-    name: Patrijspoort dakterras zuid
+  # A break in each dakterras parapet an elevation faces (Gevel entreezijde, woonzijde, eten),
+  # from the dakterras floor to the parapet top with no lintel, filled as a window: as built,
+  # per the operator's notes (Edits #5, #6, #7). The elevations draw a porthole in a framed
+  # panel at the top of a band without brick hatching, 105 wide (measured, ±5), down to the
+  # ground-floor opening under it: the break and, under it, the half wall (trespa-* above).
+  # Each starts 302 along its parapet and ends at the wing beside it. Gevel keukenzijde draws
+  # none in the west parapet.
+  - id: dakterras-raam-zuid
+    name: Raam in de borstwering dakterras zuid
     wall: z-dakterras-zuid
     type: window
-    shape: round
-    radius: 10
-    offset: 307           # x 834..744 (Gevel entreezijde)
-    width: 90
-    sill: 40
-    height: 60
-  - id: dakterras-patrijspoort-oost
-    name: Patrijspoort dakterras oost
+    offset: 302           # x 839..734 (Gevel entreezijde)
+    width: 105
+    sill: 0
+    height: 111           # the parapet's full height
+  - id: dakterras-raam-oost
+    name: Raam in de borstwering dakterras oost
     wall: z-dakterras-oost
     type: window
-    shape: round
-    radius: 10
-    offset: 310           # y 931..841 (Gevel woonzijde)
-    width: 90
-    sill: 40
-    height: 60
-  - id: dakterras-patrijspoort-noord
-    name: Patrijspoort dakterras noord
+    offset: 302           # y 939..834 (Gevel woonzijde)
+    width: 105
+    sill: 0
+    height: 111
+  - id: dakterras-raam-noord
+    name: Raam in de borstwering dakterras noord
     wall: z-dakterras-noord
     type: window
-    shape: round
-    radius: 10
-    offset: 311.5         # x 611.5..701.5 (Gevel eten)
-    width: 90
-    sill: 40
-    height: 60
+    offset: 302           # x 602..707 (Gevel eten)
+    width: 105
+    sill: 0
+    height: 111
   # Velux: one single pane in each wing roof (as built, per the operator's note, Edits #2),
   # over the span of the two GGL no 2 lights of 78 x 140 side by side that the drawings give.
   # Centres from the zolder plan (measured), about 201 up the plan from the wing end's outer

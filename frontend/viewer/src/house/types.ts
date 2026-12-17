@@ -42,7 +42,7 @@ export interface Wall {
   note?: string;
 }
 
-export type WallOpeningType = 'window' | 'door' | 'sliding-door' | 'garage-door' | 'opening';
+export type WallOpeningType = 'window' | 'door' | 'sliding-door' | 'garage-door' | 'opening' | 'cladding';
 
 export type OpeningShape = 'rectangle' | 'triangle' | 'sloped' | 'round';
 
@@ -62,6 +62,9 @@ export interface WallOpening {
   low?: number;
   /** Round: the corner radius. */
   radius?: number;
+  /** Cladding: the face of the wall it is on, and how deep it reaches in from that face. */
+  face?: 'left' | 'right';
+  depth?: number;
   panels: number;
   split?: number[];
   transom?: number;

@@ -71,7 +71,7 @@ export function openingOutline(o: Pick<WallOpening, 'width' | 'height' | 'shape'
   return rect(0, 0, W, H);
 }
 
-export type OpeningParts = Map<'frame' | 'leaf' | 'glass', OwnerGeometry>;
+export type OpeningParts = Map<'frame' | 'leaf' | 'glass' | 'cladding', OwnerGeometry>;
 
 export function buildOpeningParts(f: LocalFrame, spec: OpeningSpec): OpeningParts {
   if (spec.outline) return buildShapedParts(f, spec, spec.outline);
@@ -166,6 +166,15 @@ export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | 
     // u × v: right-handed, pointing to the right of from→to.
     w: [wf.dir[1], -wf.dir[0], 0],
   };
+  if (o.type === 'cladding') {
+    // Its recess, filled flush with the face it is on, up to the wall's top. w = tc - t.
+    const [w0, w1] = o.face === 'left' ? [tc - wf.tMax, tc - wf.tMax + o.depth!] : [tc - wf.tMin - o.depth!, tc - wf.tMin];
+    const s1 = o.offset + o.width;
+    const topLow = Math.min(wf.topAt(o.offset), wf.topAt(s1), wf.topAt((o.offset + s1) / 2));
+    const b = new PlanarBuilder();
+    extrude(b, 'cladding', f, [{ outer: rect(0, Math.max(0, wf.baseZ - z0), o.width, Math.min(o.height, topLow - z0)), holes: [] }], w0, w1);
+    return b.build() as OpeningParts;
+  }
   const door = o.type === 'door' || o.type === 'garage-door';
   const th = wf.tMax - wf.tMin;
   const columns = o.split ?? Array.from({ length: o.panels }, () => o.width / o.panels);

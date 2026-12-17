@@ -90,8 +90,12 @@ wall form a T. The viewer joins both cleanly.
 - id: keuken-raam
   name: Keukenraam
   wall: bg-gevel-west
-  type: window        # window | door | sliding-door | garage-door | opening
-                      # `opening` is a hole with no frame (a passage)
+  type: window        # window | door | sliding-door | garage-door | opening | cladding
+                      # `opening` is a hole with no frame (a passage). `cladding` is no
+                      # hole: a recess `depth` deep in the wall's `face`, filled flush with
+                      # that face, where a cavity wall's outer leaf is left out and
+                      # insulation and panels (Trespa) take its place. It has no frame or
+                      # glass, is drawn in a colour of its own and stays solid in a section.
   offset: 34          # along the wall, from its `from` end to the near side of the opening
   width: 291
   sill: 90            # bottom of the opening, relative to the level. 0 for doors.
@@ -116,6 +120,8 @@ wall form a T. The viewer joins both cleanly.
   radius: 10          # with shape: round: the corner radius, at most half the shorter
                       # side. Default half the shorter side: a square opening is a
                       # circle, any other a stadium (a porthole)
+  face: right         # with type: cladding: left | right, the face of the wall it is on
+  depth: 13.5         # with type: cladding: how far it reaches into the wall from that face
   note: free text
 ```
 
