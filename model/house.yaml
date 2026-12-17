@@ -399,13 +399,6 @@ walls:
     from: [872, 600]      # chimney breast of the open haard, 841..903 x 600..683.5
     to: [872, 683.5]      # (measured)
     thickness: 62
-  - id: v-borstwering-vide
-    level: verdieping
-    from: [1196, 427]     # "houten borstwering" along the werkplateau edge; the bg
-    to: [1196, 807]       # plan dashes this line at x 1194
-    thickness: 6
-    kind: parapet
-    height: 120           # section AA: "leuning ... ca. 120 cm"
 
   # ================================================================ zolder
   - id: z-gevel-slaapkamer4-west
@@ -1067,10 +1060,11 @@ slabs:
   - id: v-vloer
     level: verdieping
     kind: floor
-    # The whole footprint, porch included, except the vide over the zitkuil and the wing
-    # end walls: the floor stops at their inner face, 12 under the roof. Out to their outer
-    # face it stuck out of the roof, which is at +265 there.
-    outline: [[300, 27], [734, 27], [734, 400], [1196, 400], [1196, 834], [1141, 834],
+    # The whole footprint, porch included, and over the zitkuil out to its wing's end (as
+    # built, per the operator's note, Edits #20), except the wing end walls: the floor stops
+    # at their inner face, 12 under the roof. Out to their outer face it stuck out of the
+    # roof, which is at +265 there.
+    outline: [[300, 27], [734, 27], [734, 400], [1414, 400], [1414, 834], [1141, 834],
               [1141, 1514], [707, 1514], [707, 1241], [27, 1241], [27, 807], [300, 807]]
     holes:
       - [[841, 705.5], [941, 705.5], [941, 937], [841, 937]]   # stair well
@@ -1313,7 +1307,8 @@ rooms:
   - id: werkplateau
     name: Werkplateau
     level: verdieping
-    outline: [[734, 427], [1193, 427], [1193, 807], [961, 807], [961, 683.5], [903, 683.5],
+    # Out over the zitkuil to its wing's end wall: as built, per the operator's note (Edits #20)
+    outline: [[734, 427], [1414, 427], [1414, 807], [961, 807], [961, 683.5], [903, 683.5],
               [903, 600], [841, 600], [841, 689], [734, 689]]
     floor: 0
     ceiling: 201.5        # section AA: "ca. 201.5"
