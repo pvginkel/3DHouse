@@ -41,6 +41,8 @@ export interface OwnerGeometry {
 interface OwnerFaces {
   cut: Ring[];
   fixed: Ring[];
+  /** False when every face added to this plane asked for no outline edges. */
+  edges: boolean;
 }
 
 interface PlaneGroup {
@@ -57,6 +59,8 @@ const PLANE_D_TOL = 0.05;
 export interface AddOptions {
   /** Not cut by cutters (the reveals of an opening lie exactly on its cutter). */
   noCut?: boolean;
+  /** No outline edges: a facet of a curved surface, whose seams are not drawn. */
+  noEdges?: boolean;
 }
 
 export class PlanarBuilder {
@@ -86,9 +90,10 @@ export class PlanarBuilder {
     const toPlane = (r: Vec3[]): Ring => r.map((p) => [dot3(p, g.u), dot3(p, g.v)] as Vec2);
     let faces = g.owners.get(owner);
     if (!faces) {
-      faces = { cut: [], fixed: [] };
+      faces = { cut: [], fixed: [], edges: false };
       g.owners.set(owner, faces);
     }
+    if (!opts.noEdges) faces.edges = true;
     const target = opts.noCut ? faces.fixed : faces.cut;
     target.push(ccw(toPlane(outer)));
     for (const h of holes) if (h.length >= 3) target.push(cw(toPlane(h)));
@@ -158,12 +163,13 @@ export class PlanarBuilder {
         for (const p of polys) triangulateInto(geo, g, p);
       }
 
-      // Edges: the outline of the union over all owners, each piece assigned to the
-      // owner whose face lies inside it.
+      // Edges: the outline of the union over all owners that draw edges here, each piece
+      // assigned to the owner whose face lies inside it.
       const ownerRings = new Map<string, Ring[]>();
-      for (const [owner, polys] of ownerPolys) ownerRings.set(owner, flatRings(polys));
-      const merged = ownerPolys.size === 1 ? [...ownerPolys.values()][0] : union([...ownerRings.values()].flat());
+      for (const [owner, polys] of ownerPolys) if (g.owners.get(owner)!.edges) ownerRings.set(owner, flatRings(polys));
+      if (ownerRings.size === 0) continue;
       const owners = [...ownerRings.keys()];
+      const merged = owners.length === 1 ? ownerPolys.get(owners[0])! : union([...ownerRings.values()].flat());
       const splitVerts: Vec2[] = owners.length > 1 ? [...ownerRings.values()].flat(2) as unknown as Vec2[] : [];
       for (const r of flatRings(merged)) {
         for (let i = 0; i < r.length; i++) {

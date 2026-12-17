@@ -399,7 +399,8 @@ function sideFaces(builder: PlanarBuilder, owner: string, own: WallFrame, nb: Wa
     const exposed = nb ? difference([mine], [trap(nb)]) : [{ outer: mine, holes: [] }];
     const lift = (r: Ring): Vec3[] =>
       r.map(([s, z]) => [P[0] + ((Q[0] - P[0]) * s) / l, P[1] + ((Q[1] - P[1]) * s) / l, z] as Vec3);
-    for (const e of exposed) builder.add(owner, lift(e.outer), e.holes.map(lift));
+    // A round wall's side is facets of one curved surface: no seam lines between them.
+    for (const e of exposed) builder.add(owner, lift(e.outer), e.holes.map(lift), { noEdges: own.wall.shape === 'round' });
   }
 }
 
