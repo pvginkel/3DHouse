@@ -511,23 +511,22 @@ openings:
     height: 93            # measured, Gevel keukenzijde
     panels: 6
   - id: eten-zijlicht
-    name: Zijlicht terrasdeuren eten
+    name: Zijlicht terrasdeur eten
     wall: bg-gevel-eten-terras
     type: window
     offset: 0
-    width: 98.3           # 6.7 + 91.6
-    sill: 0
-    height: 205
-    note: Fixed full-height pane beside the terrace doors; drawn plain in Gevel eten.
-  - id: eten-terrasdeuren
-    name: Terrasdeuren eten
+    width: 199.95         # one pane where the drawings give the side light (98.3) and the inner
+    sill: 0               # leaf of the door pair (101.65): as built, per the operator's note
+    height: 205           # (Edits #15)
+    note: Fixed full-height pane beside the terrace door.
+  - id: eten-terrasdeur
+    name: Terrasdeur eten
     wall: bg-gevel-eten-terras
     type: door
-    offset: 98.3
-    width: 203.3          # 189.9 between frame posts of 6.7
+    offset: 199.95        # the outer leaf of the drawings' pair of 203.3, alone: as built, per
+    width: 101.65         # the operator's note (Edits #15)
     sill: 0
     height: 205
-    panels: 2
   - id: wonen-raam
     name: Raam wonen
     wall: bg-gevel-wonen
@@ -576,12 +575,10 @@ openings:
     type: window
     offset: 91.6
     width: 105            # 6.7 + 42.45 + 6.7 + 42.45 + 6.7
-    sill: 90              # GUESS: the plan shows a tiled sill inside
-    height: 115           # to the 205 lintel
+    sill: -40             # down to the zitkuil floor: as built, per the operator's note (Edits #4)
+    height: 245           # to the 205 lintel
     panels: 2
-    note: >-
-      Gevel entreezijde shows a narrower, full-height element here instead;
-      modelled after the plan.
+    note: Width after the plan; Gevel entreezijde draws a narrower full-height element.
   - id: garage-deur
     name: Garagedeur
     wall: bg-gevel-garage
@@ -637,15 +634,14 @@ openings:
     width: 90.5
     sill: 0
     height: 207
-  - id: hal-schuifdeur
-    name: Schuifdeur eten-hal
+  - id: hal-deur
+    name: Deur eten-hal
     wall: bg-eten-hal
-    type: sliding-door
+    type: door            # a hinged door: as built, per the operator's note (Edits #13)
     offset: 321           # 617..707, between the toilet wall and the pier
     width: 90
     sill: 0
     height: 207
-    note: The leaf slides along the eten side of the wall, towards the wonen.
   - id: garage-deur-bijkeuken
     name: Deur bijkeuken-garage
     wall: bg-bijkeuken-garage
@@ -873,10 +869,10 @@ openings:
     width: 55.3
     sill: 0
     height: 221
-  - id: portaal-deur-dakterras
-    name: Deur portaal naar dakterras
+  - id: portaal-raam-dakterras
+    name: Raam portaal naar dakterras
     wall: z-gevel-portaal-noord
-    type: door
+    type: window          # a plain window: as built, per the operator's note (Edits #8)
     offset: 6.5           # 91.6 between posts
     width: 91.6
     sill: 0
