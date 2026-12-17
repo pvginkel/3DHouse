@@ -1321,19 +1321,12 @@ rooms:
   - id: werkplateau
     name: Werkplateau
     level: verdieping
-    outline: [[734, 427], [1199, 427], [1199, 807], [961, 807], [961, 683.5], [903, 683.5],
+    # One room, out over the zitkuil to its wing's end wall with no wall between: as built,
+    # per the operator's note and answer (Edits #20)
+    outline: [[734, 427], [1414, 427], [1414, 807], [961, 807], [961, 683.5], [903, 683.5],
               [903, 600], [841, 600], [841, 689], [734, 689]]
     floor: 0
     ceiling: 201.5        # section AA: "ca. 201.5"
-  - id: kamer-zitkuil
-    name: Kamer boven de zitkuil   # GUESS: the name
-    level: verdieping
-    # A room of its own over the zitkuil, out to the wing's end wall: as built, per the
-    # operator's note and answer (Edits #20). GUESS: it starts at x 1199, where the drawings
-    # end the werkplateau; no wall or door between the two is known.
-    outline: [[1199, 427], [1414, 427], [1414, 807], [1199, 807]]
-    floor: 0
-    ceiling: 201.5        # GUESS: as the werkplateau; it lies under the zitkuil roof's slope
   - id: kast-werkplateau
     name: Kast werkplateau          # GUESS: the name
     level: verdieping
