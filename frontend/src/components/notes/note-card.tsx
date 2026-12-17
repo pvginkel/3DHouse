@@ -1,29 +1,24 @@
 /**
  * A note in the panel. Its header opens it, which flies the house to it, and
- * closes it again; opened, it shows its text, its photos one at a time, its
- * saved view and what can be done with it. A saved measurement shows its
- * length. A note whose anchor went away says so, with the two ways out: place
- * it again, or measure it again, and delete it.
+ * closes it again; opened, it shows its text, its photos one at a time, and to
+ * the owner its saved view and what can be done with it. A saved measurement
+ * shows its length. A note whose anchor went away says so, with the owner's two
+ * ways out: place it again, or measure it again, and delete it. Without the
+ * owner, as on a share link's page, it only reads.
  */
 
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, ConfirmDialog } from '@/components/primitives'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useDeleteNotesByNoteId, usePutNotesByNoteId } from '@/lib/api/generated/hooks'
-import { count, noteBody, toApiView, type Layer, type Note } from '@/lib/notes'
+import { count, noteBody, toApiView, type Note, type NoteLayer } from '@/lib/notes'
 import { cn } from '@/lib/utils'
 import type { SavedView } from '../../../viewer/src/index'
 import { NoteForm } from './note-form'
 import { NotePhotos } from './note-photos'
 
-interface NoteCardProps {
-  note: Note
-  layers: Layer[]
-  open: boolean
-  lost: boolean
-  /** A saved measurement's length on the house as it now is; null when lost or no measurement. */
-  length: string | null
-  onToggle: () => void
+/** What the owner does with a note. */
+interface NoteOwner {
   /** Places the note again, or measures a saved measurement again. */
   onPlaceAgain: () => void
   /** The viewer's current camera, to save with the note. */
@@ -32,7 +27,19 @@ interface NoteCardProps {
   onSaved: (layerId: number) => void
 }
 
-export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAgain, currentView, onSaved }: NoteCardProps) {
+interface NoteCardProps {
+  note: Note
+  layers: NoteLayer[]
+  open: boolean
+  lost: boolean
+  /** A saved measurement's length on the house as it now is; null when lost or no measurement. */
+  length: string | null
+  onToggle: () => void
+  /** Absent, nothing in the note writes. */
+  owner?: NoteOwner
+}
+
+export function NoteCard({ note, layers, open, lost, length, onToggle, owner }: NoteCardProps) {
   const [editing, setEditing] = useState(false)
   const putNote = usePutNotesByNoteId()
   const deleteNote = useDeleteNotesByNoteId()
@@ -86,20 +93,22 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAg
           title="Its anchor went away"
           testId="notes.note.lost"
           action={
-            <div className="flex flex-col gap-1">
-              <Button size="sm" variant="outline" onClick={onPlaceAgain}>
-                {again}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => void remove()}>
-                Delete
-              </Button>
-            </div>
+            owner && (
+              <div className="flex flex-col gap-1">
+                <Button size="sm" variant="outline" onClick={owner.onPlaceAgain}>
+                  {again}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void remove()}>
+                  Delete
+                </Button>
+              </div>
+            )
           }
         >
           {note.measurement ? 'An end it was pinned to is no longer on the house.' : 'The spot it was pinned to is no longer on the house.'}
         </Alert>
       )}
-      {open && editing && (
+      {owner && open && editing && (
         <NoteForm
           formId="notes.note.edit"
           layers={layers}
@@ -109,7 +118,7 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAg
           onSubmit={async ({ layer_id, title, text }) => {
             await putNote.mutateAsync({ path: { note_id: note.id }, body: { ...noteBody(note), layer_id, title, text } })
             setEditing(false)
-            onSaved(layer_id)
+            owner.onSaved(layer_id)
           }}
           onCancel={() => setEditing(false)}
         />
@@ -119,14 +128,14 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAg
           {note.text}
         </p>
       )}
-      <NotePhotos note={note} open={open} onOpen={onToggle} />
-      {open && !editing && (
+      <NotePhotos note={note} open={open} onOpen={onToggle} editable={owner !== undefined} />
+      {owner && open && !editing && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="notes.note.view">
             {note.view ? (
               <>
                 <span className="text-muted-foreground">Opens at its saved view</span>
-                <Button size="sm" variant="outline" onClick={() => setView(toApiView(currentView()))}>
+                <Button size="sm" variant="outline" onClick={() => setView(toApiView(owner.currentView()))}>
                   Replace view
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setView(null)}>
@@ -136,7 +145,7 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAg
             ) : (
               <>
                 <span className="text-muted-foreground">Opens at its spot</span>
-                <Button size="sm" variant="outline" onClick={() => setView(toApiView(currentView()))}>
+                <Button size="sm" variant="outline" onClick={() => setView(toApiView(owner.currentView()))}>
                   Save view
                 </Button>
               </>
@@ -147,7 +156,7 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAg
               Edit
             </Button>
             {!lost && (
-              <Button size="sm" variant="outline" onClick={onPlaceAgain}>
+              <Button size="sm" variant="outline" onClick={owner.onPlaceAgain}>
                 {again}
               </Button>
             )}
@@ -159,7 +168,7 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, onPlaceAg
           </div>
         </div>
       )}
-      <ConfirmDialog {...confirmProps} contentProps={{ 'data-testid': 'notes.note.delete-confirm' }} />
+      {owner && <ConfirmDialog {...confirmProps} contentProps={{ 'data-testid': 'notes.note.delete-confirm' }} />}
     </li>
   )
 }

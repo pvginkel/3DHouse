@@ -1,10 +1,11 @@
 /**
  * A note's photos, in upload order. A closed note shows them as a strip of
  * thumbnails, each opening the note at that photo. An opened note shows one
- * at a time with previous and next, each to delete, and takes more from a
- * phone's camera or its library, several at once. Each photo goes in a
- * request of its own, answered once its copies are made, so photos together
- * larger than one request may carry all arrive.
+ * at a time with previous and next. Where the photos are editable each is
+ * deleted there, and more are taken from a phone's camera or its library,
+ * several at once. Each photo goes in a request of its own, answered once its
+ * copies are made, so photos together larger than one request may carry all
+ * arrive.
  */
 
 import { useRef, useState, type ChangeEvent } from 'react'
@@ -23,9 +24,11 @@ interface NotePhotosProps {
   open: boolean
   /** Opens the note, closed. */
   onOpen: () => void
+  /** Photos are added and deleted: the owner's, not a share link's. */
+  editable: boolean
 }
 
-export function NotePhotos({ note, open, onOpen }: NotePhotosProps) {
+export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
   const [index, setIndex] = useState(0)
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -141,33 +144,39 @@ export function NotePhotos({ note, open, onOpen }: NotePhotosProps) {
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
-            <Button size="sm" variant="ghost" className="ml-auto w-8 px-0" aria-label="Delete this photo" onClick={() => void remove()}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            {editable && (
+              <Button size="sm" variant="ghost" className="ml-auto w-8 px-0" aria-label="Delete this photo" onClick={() => void remove()}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
           </figcaption>
         </figure>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          icon={<ImagePlus className="h-4 w-4" />}
-          disabled={adding !== null}
-          onClick={() => input.current!.click()}
-        >
-          Add photos
-        </Button>
-        {adding && (
-          <div className="min-w-0 flex-1 space-y-1" role="status" data-testid="notes.note.photos.adding">
-            <p className="text-xs text-muted-foreground">
-              Adding photo {Math.min(adding.done + 1, adding.total)} of {adding.total}
-            </p>
-            <ProgressBar size="sm" value={(adding.done / adding.total) * 100} />
+      {editable && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              icon={<ImagePlus className="h-4 w-4" />}
+              disabled={adding !== null}
+              onClick={() => input.current!.click()}
+            >
+              Add photos
+            </Button>
+            {adding && (
+              <div className="min-w-0 flex-1 space-y-1" role="status" data-testid="notes.note.photos.adding">
+                <p className="text-xs text-muted-foreground">
+                  Adding photo {Math.min(adding.done + 1, adding.total)} of {adding.total}
+                </p>
+                <ProgressBar size="sm" value={(adding.done / adding.total) * 100} />
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={choose} />
-      <ConfirmDialog {...confirmProps} contentProps={{ 'data-testid': 'notes.photo.delete-confirm' }} />
+          <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={choose} />
+          <ConfirmDialog {...confirmProps} contentProps={{ 'data-testid': 'notes.photo.delete-confirm' }} />
+        </>
+      )}
     </div>
   )
 }

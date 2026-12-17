@@ -8,7 +8,7 @@ import { Button, Form, FormField, FormLabel, Input } from '@/components/primitiv
 import { useFormInstrumentation } from '@/hooks/use-form-instrumentation'
 import { inputBaseClasses } from '@/styles/input'
 import { cn } from '@/lib/utils'
-import type { Layer } from '@/lib/notes'
+import type { NoteLayer } from '@/lib/notes'
 
 export interface NoteValues {
   layer_id: number
@@ -20,7 +20,7 @@ export interface NoteValues {
 
 interface NoteFormProps {
   formId: string
-  layers: Layer[]
+  layers: NoteLayer[]
   initial: Omit<NoteValues, 'withView'>
   /** Offers to save the current view with the note. */
   offerView: boolean

@@ -442,6 +442,55 @@ backend's login to Keycloak's realm `homelab`, which shows its login form for th
 Keycloak's error page, an unknown client or a redirect address the client does not allow, has
 `#kc-error-message` and no form, and is a finding.
 
+**A share link's address asks for no login.** A visitor who is not signed in and opens `/s/` with a
+token no link has sees the page saying the link does not work, and is never sent to the login. From
+`frontend/`:
+
+```bash
+kc cexec modern-app node -e '
+const { chromium } = require("playwright");
+const { randomBytes } = require("crypto");
+(async () => {
+  const token = randomBytes(32).toString("base64url");
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const logins = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/auth/login") || request.url().startsWith("https://auth.ginbov.nl/")) logins.push(request.url());
+  });
+  const self = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/auth/self");
+  const share = page.waitForResponse((response) => new URL(response.url()).pathname === `/api/share/${token}`);
+  await page.goto(`https://3dhouse.ginbov.nl/s/${token}`);
+  const statuses = { self: (await self).status(), share: (await share).status() };
+  await page.getByText("This link does not work").waitFor({ timeout: 30000 });
+  await page.waitForLoadState("networkidle");
+  const stayed = new URL(page.url()).pathname === `/s/${token}`;
+  console.log(JSON.stringify({ ...statuses, stayed, logins: logins.length }));
+  await browser.close();
+  process.exit(statuses.self === 401 && statuses.share === 404 && stayed && logins.length === 0 ? 0 : 1);
+})();'
+```
+
+It prints `{"self":401,"share":404,"stayed":true,"logins":0}` and exits 0: the page asked who is
+signed in and got a 401, asked the token's API and got a 404, said the link does not work, and
+stayed on its address with no request for the login once the network had gone quiet.
+
+**The token's API answers 404 to a made-up token, and the owner's API still asks for the login:**
+
+```bash
+TOKEN=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')
+curl -s -o /dev/null -w '%{http_code}\n' "https://3dhouse.ginbov.nl/api/share/$TOKEN"
+curl -s -o /dev/null -w '%{http_code}\n' https://3dhouse.ginbov.nl/api/layers
+curl -s -o /dev/null -w '%{http_code}\n' https://3dhouse.ginbov.nl/api/share-links
+```
+
+The first prints `404`, the other two `401`.
+
+No run makes a link on the live site: only the owner makes one, and no environment signs in as the
+owner. A live link opened by a browser not signed in, showing the house with its layers alone and no
+control that writes, and its address showing the page that says the link does not work once the link
+is deleted, is the operator's check, after the run.
+
 ## 6. Check off `verification.json`
 
 Mark each acceptance criterion with the evidence that settled it: the command run and what it

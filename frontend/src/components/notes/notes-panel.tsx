@@ -11,30 +11,19 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, MapPin, Ruler } from 'lucide-react'
 import { Button } from '@/components/primitives'
 import { useGetLayers, useGetNotes, usePostNotes, usePutNotesByNoteId } from '@/lib/api/generated/hooks'
-import { approx, fromApiView, noteBody, toApiView, type Note } from '@/lib/notes'
+import { approx, distance, flyToNote, measuredLength, noteBody, toApiView, type Note } from '@/lib/notes'
 import { useListLoadingInstrumentation } from '@/lib/test/query-instrumentation'
 import { beginUiState, endUiState } from '@/lib/test/ui-state'
 import { cn } from '@/lib/utils'
-import type { Anchor, Measurement, NoteTag, PlaceResult, Vec3, Viewer, ViewerState } from '../../../viewer/src/index'
+import type { Measurement, PlaceResult, Viewer, ViewerState } from '../../../viewer/src/index'
 import { LayerList } from './layer-list'
 import { NoteCard } from './note-card'
 import { NoteForm, type NoteValues } from './note-form'
-
-/** The tag of the note being placed, until it is saved. */
-const DRAFT = 'draft'
-/** The draft's tag once its layer is deleted under it. */
-const NO_LAYER_COLOUR = '#888888'
+import { DRAFT, useNotesOnHouse, type Draft } from './use-notes-on-house'
 
 /** What a tap on the house places: a new note, or a note placed again. */
 interface Placing {
   noteId: number | null
-}
-
-/** A note not saved yet: a tap's anchor, or a measurement's near end and its far end. */
-interface Draft {
-  anchor: Anchor
-  farEnd: Anchor | null
-  layerId: number
 }
 
 /** Why the ruler's measurement cannot be saved: which end pins to nothing, and why; null when both pin. */
@@ -42,15 +31,6 @@ function refusal(m: Measurement): string | null {
   const i = m.pins.findIndex((p) => p.anchor === null)
   const pin = m.pins[i]
   return pin && pin.anchor === null ? `Not saved. The ${i === 0 ? 'first' : 'second'} end: ${pin.message}.` : null
-}
-
-const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-/** A saved measurement's length on the house as it now is; null when either end is lost. */
-function measuredLength(viewer: Viewer, near: Anchor, far: Anchor): string | null {
-  const a = viewer.anchorPoint(near)
-  const b = viewer.anchorPoint(far)
-  return a && b ? approx(distance(a, b)) : null
 }
 
 export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
@@ -66,7 +46,6 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
   const [placing, setPlacing] = useState<Placing | null>(null)
   const [placeMessage, setPlaceMessage] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [lost, setLost] = useState<string[]>([])
   /** The measurement the ruler shows, and why it was not saved. */
   const [measured, setMeasured] = useState<Measurement | null>(null)
   const [measureMessage, setMeasureMessage] = useState<string | null>(null)
@@ -88,19 +67,8 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
     getReadyMetadata: () => ({ count: notes.length }),
   })
 
-  const colours = useMemo(() => new Map(layers.map((l) => [l.id, l.colour])), [layers])
-  const shown = useMemo(() => notes.filter((n) => colours.has(n.layer_id) && !hidden.has(n.layer_id)), [notes, colours, hidden])
-  const tags = useMemo(() => {
-    const tag = (id: string, anchor: Anchor, farEnd: Anchor | null, colour: string): NoteTag => (farEnd ? { id, anchor, farEnd, colour } : { id, anchor, colour })
-    const list = shown.map((n) => tag(String(n.id), n.anchor, n.measurement?.far_end ?? null, colours.get(n.layer_id)!))
-    if (draft) list.push(tag(DRAFT, draft.anchor, draft.farEnd, colours.get(draft.layerId) ?? NO_LAYER_COLOUR))
-    return list
-  }, [shown, colours, draft])
-  const lengths = useMemo(
-    () => new Map(viewer ? notes.flatMap((n) => (n.measurement ? [[n.id, measuredLength(viewer, n.anchor, n.measurement.far_end)] as const] : [])) : []),
-    [viewer, notes],
-  )
   const openTag = draft ? DRAFT : openId === null ? null : String(openId)
+  const { shown, lost, lengths } = useNotesOnHouse({ viewer, layers, notes, hidden, draft, openTag })
   /** A new note goes in the first layer shown. */
   const newNoteLayer = layers.find((l) => !hidden.has(l.id)) ?? layers[0]
 
@@ -224,27 +192,11 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
       viewer.on('measure', (m) => onMeasure(m)),
       viewer.on('noteclick', (id) => onTag(id)),
       viewer.on('statechange', (state) => onState(state)),
-      viewer.on('noteslost', (ids) => setLost((prev) => (prev.join() === ids.join() ? prev : ids))),
     ]
     return () => {
       for (const off of offs) off()
     }
   }, [viewer])
-
-  // In test mode each hand-over is a `house.notes` ui_state: the tags drawn by
-  // colour, the lost notes and the opened one.
-  useEffect(() => {
-    if (!viewer) return
-    beginUiState('house.notes')
-    viewer.setNotes(tags)
-    viewer.setOpenNote(openTag)
-    const lostIds = viewer.lostNotes()
-    endUiState('house.notes', {
-      tags: Object.fromEntries(tags.filter((t) => !lostIds.includes(t.id)).map((t) => [t.id, t.colour])),
-      lost: lostIds,
-      open: openTag,
-    })
-  }, [viewer, tags, openTag])
 
   const toggle = (note: Note) => {
     if (openId === note.id) {
@@ -252,9 +204,7 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
       return
     }
     setOpenId(note.id)
-    if (note.view) viewer?.flyToView(fromApiView(note.view))
-    else if (note.measurement) viewer?.flyToMeasurement(note.anchor, note.measurement.far_end)
-    else viewer?.flyToAnchor(note.anchor)
+    if (viewer) flyToNote(viewer, note)
   }
 
   const create = async ({ layer_id, title, text, withView }: NoteValues) => {
@@ -365,9 +315,11 @@ export function NotesPanel({ viewer }: { viewer: Viewer | null }) {
               lost={lost.includes(String(note.id))}
               onToggle={() => toggle(note)}
               length={lengths.get(note.id) ?? null}
-              onPlaceAgain={() => (note.measurement ? startMeasuring(note.id) : startPlacing(note.id))}
-              currentView={() => viewer!.currentView()}
-              onSaved={(layerId) => show(layerId, true)}
+              owner={{
+                onPlaceAgain: () => (note.measurement ? startMeasuring(note.id) : startPlacing(note.id)),
+                currentView: () => viewer!.currentView(),
+                onSaved: (layerId) => show(layerId, true),
+              }}
             />
           ))}
         </ul>

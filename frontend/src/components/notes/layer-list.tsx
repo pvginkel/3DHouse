@@ -4,16 +4,43 @@
  * many notes and photos go with it. A new layer goes last.
  */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, ConfirmDialog } from '@/components/primitives'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useDeleteLayersByLayerId, usePostLayers, usePutLayersByLayerId } from '@/lib/api/generated/hooks'
-import { count, type Layer } from '@/lib/notes'
+import { count, type Layer, type NoteLayer } from '@/lib/notes'
 import { LayerForm } from './layer-form'
 
 /** The colours a new layer is offered, the first one no layer has yet. */
 const PALETTE = ['#d64545', '#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#00a3a3', '#e056a0', '#8d6e63']
+
+interface LayerRowProps {
+  layer: NoteLayer
+  shown: boolean
+  onShow: (layerId: number, shown: boolean) => void
+  /** What the row holds after the layer's name. */
+  children?: ReactNode
+}
+
+/** A layer's row: shown or hidden by its checkbox, its colour and its name. A share link's page lists its layers in these too. */
+export function LayerRow({ layer, shown, onShow, children }: LayerRowProps) {
+  return (
+    <li className="flex items-center gap-2 text-sm" data-testid="notes.layer" data-layer-id={layer.id}>
+      <input
+        type="checkbox"
+        checked={shown}
+        onChange={(e) => onShow(layer.id, e.target.checked)}
+        aria-label={`Show ${layer.name}`}
+      />
+      <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: layer.colour }} data-testid="notes.layer.colour" />
+      <span className="min-w-0 flex-1 truncate" data-testid="notes.layer.name">
+        {layer.name}
+      </span>
+      {children}
+    </li>
+  )
+}
 
 interface LayerListProps {
   layers: Layer[]
@@ -70,17 +97,7 @@ export function LayerList({ layers, hidden, onShow }: LayerListProps) {
               />
             </li>
           ) : (
-            <li key={layer.id} className="flex items-center gap-2 text-sm" data-testid="notes.layer" data-layer-id={layer.id}>
-              <input
-                type="checkbox"
-                checked={!hidden.has(layer.id)}
-                onChange={(e) => onShow(layer.id, e.target.checked)}
-                aria-label={`Show ${layer.name}`}
-              />
-              <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: layer.colour }} data-testid="notes.layer.colour" />
-              <span className="min-w-0 flex-1 truncate" data-testid="notes.layer.name">
-                {layer.name}
-              </span>
+            <LayerRow key={layer.id} layer={layer} shown={!hidden.has(layer.id)} onShow={onShow}>
               <span className="text-xs text-muted-foreground">{layer.note_count}</span>
               <Button variant="ghost" size="sm" className="w-8 px-0" onClick={() => setEditing(layer.id)} aria-label={`Edit ${layer.name}`}>
                 <Pencil className="h-4 w-4" />
@@ -88,7 +105,7 @@ export function LayerList({ layers, hidden, onShow }: LayerListProps) {
               <Button variant="ghost" size="sm" className="w-8 px-0" onClick={() => void remove(layer)} aria-label={`Delete ${layer.name}`}>
                 <Trash2 className="h-4 w-4" />
               </Button>
-            </li>
+            </LayerRow>
           ),
         )}
       </ul>
