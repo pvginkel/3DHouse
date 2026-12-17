@@ -3,8 +3,9 @@
 The owner's notes on the site, as they are built: remarks pinned to a face of the house, grouped
 into layers, with photos and saved ruler measurements, listed in the notes panel beside the house.
 The backend keeps them; the viewer places, draws and flies to them through its public API; the
-panel on the home page (`frontend/src/components/notes/`) joins the two. Every page is the owner's,
-behind the login ([`site.md`](site.md)).
+panel on the home page (`frontend/src/components/notes/`) joins the two. The home page is the
+owner's, behind the login ([`site.md`](site.md)); a share link opens some of the layers, read-only,
+to whoever holds its address ([`share-links.md`](share-links.md)).
 
 ## A note's anchor
 
@@ -60,20 +61,28 @@ through `frontend/viewer/src/index.ts`:
   colour: a line between its ends, a dot on each and its length on the house as it now is, whose
   label is its tag. `flyToMeasurement` frames both ends.
 
-A layer the owner hides is the page's matter: its notes are left out of `setNotes`.
+A layer hidden on the page is the page's matter: its notes are left out of `setNotes`.
 
 ## The notes panel
 
 The home page shares the page between the house and the notes panel: the panel stands to the right
-of the house on a wide screen, and is a drawer at the bottom of the page on a phone, opened with
-"Show the notes". The open drawer takes half the page and the house shrinks to the rest, so a note
-flown to stays in sight.
+of the house on a wide screen, and is a drawer at the bottom of the page on a phone. The open drawer
+takes half the page and the house shrinks to the rest, so a note flown to stays in sight.
+
+**Tabs.** The panel's last row is the bar of its two tabs: Notes, the layers and the notes below,
+and Links, the share links ([`share-links.md`](share-links.md)). On a phone the tab bar shows only
+in the open drawer; the closed drawer's heading names the open tab, and the drawer opens with "Show
+the notes" or "Show the links". The placing and measuring rows stay above either tab, and whatever
+opens a note or its form opens the Notes tab: a tag clicked, a note placed, a measurement saved or
+measured again.
 
 **Layers.** A layer is made with a name and a colour, offered the first colour of a small palette
 that no layer has yet, and goes last. It is renamed and recoloured, shown or hidden, and deleted
-after a confirmation that says how many notes and photos go with it. Which layers are shown is the
-page's state, not stored: every layer is shown when the page loads, and saving a note into a hidden
-layer shows it. The panel lists the notes of the layers shown, in the order they were placed.
+after a confirmation that says how many notes and photos go with it; a deleted layer drops out of
+the share links that covered it. Which layers are shown is the page's state, not stored: every layer
+is shown when the page loads, saving a note into a hidden layer shows it, and a new share link
+covers the layers shown. The panel lists the notes of the layers shown, in the order they were
+placed.
 
 **Placing a note.** "Place a note" (once there is a layer) turns placing mode on, and on a phone
 closes the drawer to leave the house to tap on. A tap that places nothing shows the viewer's reason
@@ -116,20 +125,23 @@ but its colour profile, so a phone's GPS position stays in the original alone. A
 
 The copies are served behind the owner's login, from `/api/photos/<id>/view` and
 `/api/photos/<id>/thumbnail` (`backend/app/api/photos.py`), never from the bucket or the template's
-`/api/cas/`, which the login does not guard. They never change, so they are cached as immutable.
-Deleting a photo, a note or a layer deletes the photos' files from the bucket once the delete has
-committed; a note's other photos keep their order.
+`/api/cas/`, which the login does not guard. They never change, so they are cached as immutable. A
+share link's holder gets them under the link's token instead, each request checked against the
+link's expiry date ([`share-links.md`](share-links.md) § The API). Deleting a photo, a note or a
+layer deletes the photos' files from the bucket once the delete has committed; a note's other photos
+keep their order.
 
 ## The API
 
-Every endpoint is under the API blueprint, behind the owner's login: 401 for a visitor not signed
-in, 403 for a user without the `admin` role.
+Every endpoint here is under the API blueprint, behind the owner's login: 401 for a visitor not
+signed in, 403 for a user without the `admin` role. A share link's endpoints are
+[`share-links.md`](share-links.md) § The API.
 
 | Endpoint | Does |
 |---|---|
 | `GET /api/layers` | every layer in its order, each with `note_count` and `photo_count` |
 | `POST /api/layers`, `PUT /api/layers/<id>` | make a layer (placed last), rename and recolour it: `{name, colour}` |
-| `DELETE /api/layers/<id>` | delete a layer with its notes and their photos |
+| `DELETE /api/layers/<id>` | delete a layer with its notes and their photos, and drop it from the share links |
 | `GET /api/notes` | every note in the order placed, with its anchor, view, measurement and photos |
 | `POST /api/notes`, `PUT /api/notes/<id>` | place a note, replace it whole |
 | `DELETE /api/notes/<id>` | delete a note with its measurement and photos |
@@ -163,7 +175,11 @@ The panel reports through the template's test events, beside the house's own:
 - `notes.photos.add`, once the last photo chosen is answered: the ids added, in order, and how many
   were refused;
 - the list loading of `notes.layers` and `notes.list`, and the forms `notes.layer.new`,
-  `notes.layer.edit`, `notes.note.new` and `notes.note.edit`.
+  `notes.layer.edit`, `notes.note.new` and `notes.note.edit`;
+- `notes.tab`, a `ui_state` with the open tab, `notes` or `links`, as the panel loads and each time
+  a tab opens.
+
+The Links tab's own are [`share-links.md`](share-links.md) § In test mode.
 
 The Playwright spec is `frontend/tests/house/notes-panel.spec.ts`, a phone's tests among it on an
 emulated Pixel 7. Its photos are invented, generated by the spec, never photos of the house.

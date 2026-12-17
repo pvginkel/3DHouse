@@ -52,6 +52,8 @@ session has processed it.
 - [`docs/site.md`](docs/site.md) — the site as built: the house on it, the login, the deployment.
 - [`docs/notes.md`](docs/notes.md) — the owner's layers, notes and photos as built: anchors, the
   panel, the API.
+- [`docs/share-links.md`](docs/share-links.md) — the share links as built: the Links tab, the share
+  page, the token's API.
 - [`docs/change-discipline.md`](docs/change-discipline.md) — the rules every change obeys; read it
   before changing the code or the model.
 - [`docs/slice-test-plan.md`](docs/slice-test-plan.md) — how a slice is proven.
