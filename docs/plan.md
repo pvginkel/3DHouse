@@ -210,15 +210,17 @@ then shows an alert that its anchor went away, so that it can be placed again or
 The operator's remaining as-built corrections go in as notes on the live site: pinned at the spot,
 in plain language, with measurements and photos where useful ("this 6-panel window is 3 panels",
 "this wall is 291 from the corner"). A Claude session in this repo's environment reads those notes
-from the production database, read-only, and edits `house.yaml` as in phase 1. This needs:
+from the production database, read-only, and edits `house.yaml` as in phase 1. This needs
+**read-only access to the production database** for this environment, and nothing more: a read-only
+Postgres role and its password as a KubeCoder catalog secret, the way IoTSupport and Pilot do it
+(`iotsupport-prd-db-readonly-password`, `pilot-prd-db-readonly-password`), and whatever lets the
+environment reach the database.
 
-- **Read-only access to the production database** for this environment: a read-only Postgres role
-  and its password as a KubeCoder catalog secret, the way IoTSupport and Pilot do it
-  (`iotsupport-prd-db-readonly-password`, `pilot-prd-db-readonly-password`), and whatever lets the
-  environment reach the database.
-- A way to tell correction notes apart and to mark one done once the model has it, so the session
-  knows what is left. Whether that is a layer, a note kind or a status is phase 2's design.
-- The photos the notes carry readable to that session too (S3, read-only).
+The session gets no read access to the photos, and nothing tells correction notes apart or marks
+one done: the operator deletes a note once a session has processed it. The operator, 2026-12-17:
+"Right now I only need Claude to be able to access the database read only. I don't need photo
+access, and I don't need an ability to do something with notes. I can delete them myself when the
+agent has processed them."
 
 ### Delivery
 
@@ -226,7 +228,7 @@ Phase 2 runs as slices through the dev pipeline, in about this order:
 
 1. Set up the template, move the viewer in, and deploy.
 2. Layers, notes and photos.
-3. Read-only production access for this environment, and the correction-note workflow.
+3. Read-only access to the production database for this environment, and nothing more.
 4. Share links.
 
 ## Decisions

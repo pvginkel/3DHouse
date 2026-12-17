@@ -38,6 +38,13 @@ pins alone exempt, and only a phase whose `Target:` is that repo commits there. 
 phase or the wrap-up finds it needs goes to the close-out report, for the operator to plan and land.
 [`docs/slice-test-plan.md`](docs/slice-test-plan.md) § 4.1 has how a commit is planned and lands.
 
+## Production's notes
+
+Production's notes are read through the read-only connection `.kubecoder/config.yaml` gives,
+`THREEDHOUSE_PRD_DB_HOST`, `_NAME`, `_USER` and `_PASSWORD` (`psql` in this container), to make the
+model corrections they carry. Nothing on production is written: the operator deletes a note once a
+session has processed it.
+
 ## Docs
 
 - [`docs/plan.md`](docs/plan.md) — the spec: the phases, the viewer's design, the Decisions.

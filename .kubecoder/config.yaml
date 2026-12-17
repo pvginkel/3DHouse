@@ -40,6 +40,25 @@ services:
   - postgres
   - s3storage
 
+# The password of production's read-only database role, 3dhouse_prd_readonly
+# (3DHouseDeploy terraform/, the Secret 3dhouse-prd/3dhouse-db-readonly), copied
+# into the catalog; the role and database are in env: below. It reads every
+# table of 3dhouse_prd_db, writes nothing and reaches no photo. THREEDHOUSE_,
+# not 3DHOUSE_: a variable's name cannot open with a digit.
+secrets:
+  THREEDHOUSE_PRD_DB_PASSWORD: 3dhouse-prd-db-readonly-password
+
+# Production's database, as the read-only role above reaches it, for the
+# sessions that read production's notes to make the model corrections they
+# carry: the substrate's pooler, which this pod reaches.
+env:
+  - name: THREEDHOUSE_PRD_DB_HOST
+    value: postgres-pooler-rw.postgres-pas-prd.svc.cluster.local
+  - name: THREEDHOUSE_PRD_DB_NAME
+    value: 3dhouse_prd_db
+  - name: THREEDHOUSE_PRD_DB_USER
+    value: 3dhouse_prd_readonly
+
 # Proves backend/Dockerfile and frontend/Dockerfile with the `kaniko` client
 # before a push hands them to Jenkins, which builds them with
 # helmCharts.kaniko2(...): the backend's from backend/ (`kaniko --context
