@@ -980,19 +980,15 @@ openings:
     width: 90
     sill: 40
     height: 60
-  # Moved 23 down the slope from the zolder plan's positions: Doorsnede AA (1:20) draws the
-  # zitkuil pair centred at about +440 and the four elevations agree within a few cm.
-  # Velux GGL no 2, 78 x 140, two side by side in each wing roof. Centres from the
-  # zolder plan (measured): about 201 up the plan from the wing end's outer face.
-  # The elevations put them about 23 lower on the slope.
-  - { id: velux-slaapkamer1-a, type: roof-window, roof: dak-keuken, at: [178.5, 1056], width: 78, length: 140 }
-  - { id: velux-slaapkamer1-b, type: roof-window, roof: dak-keuken, at: [178.5, 1135], width: 78, length: 140 }
-  - { id: velux-slaapkamer2-a, type: roof-window, roof: dak-wonen, at: [955, 1360.5], width: 78, length: 140 }
-  - { id: velux-slaapkamer2-b, type: roof-window, roof: dak-wonen, at: [1035, 1360.5], width: 78, length: 140 }
-  - { id: velux-vide-a, type: roof-window, roof: dak-zitkuil, at: [1263, 506.5], width: 78, length: 140 }
-  - { id: velux-vide-b, type: roof-window, roof: dak-zitkuil, at: [1263, 585], width: 78, length: 140 }
-  - { id: velux-slaapkamer3-a, type: roof-window, roof: dak-garage, at: [402, 177.5], width: 78, length: 140 }
-  - { id: velux-slaapkamer3-b, type: roof-window, roof: dak-garage, at: [483, 177.5], width: 78, length: 140 }
+  # Velux: one single pane in each wing roof (as built, per the operator's note, Edits #2),
+  # over the span of the two GGL no 2 lights of 78 x 140 side by side that the drawings give.
+  # Centres from the zolder plan (measured), about 201 up the plan from the wing end's outer
+  # face, moved 23 down the slope: Doorsnede AA (1:20) draws the zitkuil one centred at about
+  # +440, and the four elevations agree within a few cm.
+  - { id: velux-slaapkamer1, type: roof-window, roof: dak-keuken, at: [178.5, 1095.5], width: 157, length: 140 }
+  - { id: velux-slaapkamer2, type: roof-window, roof: dak-wonen, at: [995, 1360.5], width: 158, length: 140 }
+  - { id: velux-werkplateau, type: roof-window, roof: dak-zitkuil, at: [1263, 545.75], width: 156.5, length: 140 }
+  - { id: velux-slaapkamer3, type: roof-window, roof: dak-garage, at: [442.5, 177.5], width: 159, length: 140 }
 
 slabs:
   - id: bg-vloer
