@@ -110,6 +110,7 @@ wall form a T. The viewer joins both cleanly.
                       # door). Default false for door and garage-door, whose leaves are
                       # drawn opaque; window and sliding-door are always glazed.
   hinge: left         # optional, doors: left | right, seen from the `left` side of the wall
+  opens: left         # optional, doors: left | right, the side of the wall the leaf swings into
   shape: rectangle    # optional: rectangle (default) | triangle | sloped | round. A triangle has
                       # its vertical side, `height` tall from the sill, at the end named
                       # by `tall`, and its apex `width` away at half that height. With

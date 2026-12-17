@@ -203,6 +203,7 @@ export function parseHouse(text: string): ParseResult {
         transom: optNum(o, 'transom'),
         glazed: type === 'window' || type === 'sliding-door' ? true : o.glazed === true,
         hinge: optStr(o, 'hinge') as 'left' | 'right' | undefined,
+        opens: optStr(o, 'opens') as 'left' | 'right' | undefined,
         note: optStr(o, 'note'),
       });
     });

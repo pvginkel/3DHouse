@@ -648,6 +648,8 @@ openings:
     width: 90
     sill: 0
     height: 207
+    hinge: left           # the stair side, east; it opens into eten, north: as built, per
+    opens: left           # the operator's answer (Edits #13)
   - id: garage-deur-bijkeuken
     name: Deur bijkeuken-garage
     wall: bg-bijkeuken-garage

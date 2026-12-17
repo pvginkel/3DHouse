@@ -74,6 +74,8 @@ export interface WallOpening {
   /** Glass leaves. Always for window and sliding-door; default false for doors. */
   glazed: boolean;
   hinge?: 'left' | 'right';
+  /** Doors: the side of the wall the leaf swings into. */
+  opens?: 'left' | 'right';
   note?: string;
 }
 
