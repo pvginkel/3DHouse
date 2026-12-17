@@ -286,8 +286,10 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
       [(s1 - s0) / 2, (t1 - t0) / 2, (top - bottom) / 2],
     ),
   );
-  // It fills its recess itself, so it has no reveals.
-  if (o.type === 'cladding') return;
+  // A cladding fills its recess itself: its reveals are only the `inset` it sits back.
+  const inset = o.inset ?? 0;
+  if (o.type === 'cladding' && inset <= 0) return;
+  const [ta, tb] = o.type !== 'cladding' ? [f.tMin, f.tMax] : o.face === 'left' ? [f.tMax - inset, f.tMax] : [f.tMin, f.tMin + inset];
 
   const id = f.wall.id;
   const zb = Math.max(z0, f.baseZ);
@@ -295,15 +297,15 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
   const jamb = (s: number, n: Vec3) => {
     const zt = Math.min(z1, f.topAt(s));
     if (zt - zb < 0.5) return;
-    builder.add(id, oriented([f.at3(s, f.tMin, zb), f.at3(s, f.tMax, zb), f.at3(s, f.tMax, zt), f.at3(s, f.tMin, zt)], n), [], { noCut: true });
+    builder.add(id, oriented([f.at3(s, ta, zb), f.at3(s, tb, zb), f.at3(s, tb, zt), f.at3(s, ta, zt)], n), [], { noCut: true });
   };
   jamb(s0, dir3);
   jamb(s1, [-dir3[0], -dir3[1], 0]);
   if (z1 < topLow - 0.5) {
-    builder.add(id, oriented([f.at3(s0, f.tMin, z1), f.at3(s1, f.tMin, z1), f.at3(s1, f.tMax, z1), f.at3(s0, f.tMax, z1)], [0, 0, -1]), [], { noCut: true });
+    builder.add(id, oriented([f.at3(s0, ta, z1), f.at3(s1, ta, z1), f.at3(s1, tb, z1), f.at3(s0, tb, z1)], [0, 0, -1]), [], { noCut: true });
   }
   if (z0 > f.baseZ + 0.5) {
-    builder.add(id, oriented([f.at3(s0, f.tMin, z0), f.at3(s1, f.tMin, z0), f.at3(s1, f.tMax, z0), f.at3(s0, f.tMax, z0)], [0, 0, 1]), [], { noCut: true });
+    builder.add(id, oriented([f.at3(s0, ta, z0), f.at3(s1, ta, z0), f.at3(s1, tb, z0), f.at3(s0, tb, z0)], [0, 0, 1]), [], { noCut: true });
   }
 }
 

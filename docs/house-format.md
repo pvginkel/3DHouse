@@ -97,9 +97,9 @@ wall form a T. The viewer joins both cleanly.
   wall: bg-gevel-west
   type: window        # window | door | sliding-door | garage-door | opening | cladding
                       # `opening` is a hole with no frame (a passage). `cladding` is no
-                      # hole: a recess `depth` deep in the wall's `face`, filled flush with
-                      # that face, where a cavity wall's outer leaf is left out and
-                      # insulation and panels (Trespa) take its place. It has no frame or
+                      # hole: a recess `depth` deep in the wall's `face`, filled up to that
+                      # face or `inset` short of it, where a cavity wall's outer leaf is left
+                      # out and insulation and panels (Trespa) take its place. It has no frame or
                       # glass, is drawn in a colour of its own and stays solid in a section.
   offset: 34          # along the wall, from its `from` end to the near side of the opening
   width: 291
@@ -128,6 +128,9 @@ wall form a T. The viewer joins both cleanly.
                       # circle, any other a stadium (a porthole)
   face: right         # with type: cladding: left | right, the face of the wall it is on
   depth: 13.5         # with type: cladding: how far it reaches into the wall from that face
+  inset: 4            # optional, with type: cladding: how far its panels sit back from that
+                      # face, less than `depth`; the recess shows reveals that deep. Default 0,
+                      # flush with the face.
   note: free text
 ```
 

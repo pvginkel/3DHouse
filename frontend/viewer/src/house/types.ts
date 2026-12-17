@@ -68,6 +68,8 @@ export interface WallOpening {
   /** Cladding: the face of the wall it is on, and how deep it reaches in from that face. */
   face?: 'left' | 'right';
   depth?: number;
+  /** Cladding: how far its panels sit back from that face, less than `depth`. 0: flush. */
+  inset?: number;
   panels: number;
   split?: number[];
   transom?: number;

@@ -177,11 +177,14 @@ export function parseHouse(text: string): ParseResult {
       }
       let face: 'left' | 'right' | undefined;
       let depth: number | undefined;
+      let inset: number | undefined;
       if (type === 'cladding') {
         if (shape !== 'rectangle') throw new Error(`cladding is a rectangle, got shape '${shape}'`);
         face = optStr(o, 'face') as 'left' | 'right' | undefined;
         if (face !== 'left' && face !== 'right') throw new Error(`cladding needs face: left | right, got '${face}'`);
         depth = positive(num(o, 'depth'), 'depth');
+        inset = optNum(o, 'inset') ?? 0;
+        if (inset < 0 || inset >= depth) throw new Error(`cladding inset must be at least 0 and less than depth ${depth}, got ${inset}`);
       }
       openings.push({
         id: str(o, 'id'),
@@ -198,6 +201,7 @@ export function parseHouse(text: string): ParseResult {
         radius,
         face,
         depth,
+        inset,
         panels: split ? split.length : panels,
         split,
         transom: optNum(o, 'transom'),

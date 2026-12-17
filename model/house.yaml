@@ -852,13 +852,15 @@ openings:
   # the operator's notes (Edits #5, #6, #7), the cavity wall keeps one leaf, with insulation and
   # Trespa where the other was, from the dakterras floor fully down: to the ground-floor
   # opening under it (the elevations draw a lintel there), over the porch in the south.
-  # GUESS: the inner leaf, half the 27, is the one left, the Trespa flush with the brick.
+  # GUESS: the inner leaf, half the 27, is the one left. The Trespa sits 4 in from the brick
+  # face: as built, per the operator (Edits #5, #6, #7).
   - id: trespa-werkplateau-zuid
     name: Trespa werkplateau zuidgevel
     wall: v-gevel-zitkuil-zuid
     type: cladding
     face: right
     depth: 13.5
+    inset: 4              # as built, per the operator (Edits #5, #6, #7)
     offset: 0             # x 734..839, under dakterras-raam-zuid
     width: 105
     sill: 0
@@ -869,6 +871,7 @@ openings:
     type: cladding
     face: right
     depth: 13.5
+    inset: 4              # as built, per the operator (Edits #5, #6, #7)
     offset: 0             # y 834..939, under dakterras-raam-oost
     width: 105
     sill: 0
@@ -879,6 +882,7 @@ openings:
     type: cladding
     face: left
     depth: 13.5
+    inset: 4              # as built, per the operator (Edits #5, #6, #7)
     offset: 585           # x 602..707, under dakterras-raam-noord
     width: 105
     sill: 0
@@ -959,6 +963,9 @@ openings:
     type: cladding
     face: right           # the dakterras side
     depth: 4              # GUESS: a 10 leaf in the 14 the drawing gives
+    # No inset (Edits #5, #10): the Trespa is the whole wall, with no brick face in its plane
+    # to sit back from. Slaapkamer 4's wall meets it square; the stair tower's south wall in
+    # line with it is as thin and its make-up unknown, per the operator.
     offset: 0             # the whole wall (Edits #10)
     width: 105
     sill: 0

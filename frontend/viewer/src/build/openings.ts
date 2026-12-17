@@ -167,8 +167,10 @@ export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | 
     w: [wf.dir[1], -wf.dir[0], 0],
   };
   if (o.type === 'cladding') {
-    // Its recess, filled flush with the face it is on, up to the wall's top. w = tc - t.
-    const [w0, w1] = o.face === 'left' ? [tc - wf.tMax, tc - wf.tMax + o.depth!] : [tc - wf.tMin - o.depth!, tc - wf.tMin];
+    // Its recess, filled up to `inset` short of the face it is on, up to the wall's top. w = tc - t.
+    const inset = o.inset ?? 0;
+    const [w0, w1] =
+      o.face === 'left' ? [tc - wf.tMax + inset, tc - wf.tMax + o.depth!] : [tc - wf.tMin - o.depth!, tc - wf.tMin - inset];
     const s1 = o.offset + o.width;
     const topLow = Math.min(wf.topAt(o.offset), wf.topAt(s1), wf.topAt((o.offset + s1) / 2));
     const b = new PlanarBuilder();
