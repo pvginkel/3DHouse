@@ -384,6 +384,22 @@ walls:
     from: [961, 820.5]    # on the line of the zitkuil wing's north wall, 807..834
     to: [1114, 820.5]
     thickness: 27
+  # The kast: as built, per the operator's notes (Edits #17, #18, #19), the wall above is
+  # mirrored to the diagonally opposite corner of the bay east of the stair (v-kast-noord),
+  # and a wall joins the two walls' ends (v-kast-schuin). The bay is cut into two right
+  # trapezoids: the kast, closed by its door to the werkplateau, and slaapkamer 2's part.
+  # The door's edge, x 1050, sets where the joining wall meets the original; the centre lines
+  # are symmetric about x 1037.5, the bay's centre.
+  - id: v-kast-noord
+    level: verdieping
+    from: [961, 943]      # in line with v-overloop-noord, as thick: GUESS
+    to: [1013, 943]
+    thickness: 12
+  - id: v-kast-schuin
+    level: verdieping
+    from: [1013, 943]
+    to: [1062, 820.5]     # GUESS: a 10 frame wall
+    thickness: 10
   - id: v-schoorsteen
     level: verdieping
     from: [872, 600]      # chimney breast of the open haard, 841..903 x 600..683.5
@@ -823,11 +839,11 @@ openings:
     width: 89
     sill: 0
     height: 207
-  - id: slaapkamer2-doorgang
-    name: Doorgang slaapkamer 2-werkplateau
+  - id: kast-deur
+    name: Deur kast-werkplateau
     wall: v-slaapkamer2-werkplateau
-    type: opening
-    offset: 0             # x 961..1050, drawn with a beam above (measured)
+    type: door            # a door into the kast: as built, per the operator's note (Edits #19)
+    offset: 0             # x 961..1050, drawn as a passage with a beam above (measured)
     width: 89
     sill: 0
     height: 207           # GUESS
@@ -1275,7 +1291,7 @@ rooms:
   - id: slaapkamer-2
     name: Slaapkamer 2
     level: verdieping
-    outline: [[734, 949], [961, 949], [961, 834], [1114, 834], [1114, 1514], [734, 1514]]
+    outline: [[734, 949], [1016, 949], [1062, 834], [1114, 834], [1114, 1514], [734, 1514]]
     floor: 0
     ceiling: 201.5        # GUESS: as the werkplateau
   - id: slaapkamer-3
@@ -1305,17 +1321,25 @@ rooms:
   - id: werkplateau
     name: Werkplateau
     level: verdieping
-    # Out over the zitkuil to its wing's end wall: as built, per the operator's note (Edits #20)
-    outline: [[734, 427], [1414, 427], [1414, 807], [961, 807], [961, 683.5], [903, 683.5],
+    outline: [[734, 427], [1199, 427], [1199, 807], [961, 807], [961, 683.5], [903, 683.5],
               [903, 600], [841, 600], [841, 689], [734, 689]]
     floor: 0
     ceiling: 201.5        # section AA: "ca. 201.5"
-  - id: vide-wonen
-    name: Vide wonen
+  - id: kamer-zitkuil
+    name: Kamer boven de zitkuil   # GUESS: the name
     level: verdieping
+    # A room of its own over the zitkuil, out to the wing's end wall: as built, per the
+    # operator's note and answer (Edits #20). GUESS: it starts at x 1199, where the drawings
+    # end the werkplateau; no wall or door between the two is known.
     outline: [[1199, 427], [1414, 427], [1414, 807], [1199, 807]]
-    floor: 0              # no floor: the zitkuil runs up to the roof here
-    ceiling: 285          # the roof where it meets the dakterras
+    floor: 0
+    ceiling: 201.5        # GUESS: as the werkplateau; it lies under the zitkuil roof's slope
+  - id: kast-werkplateau
+    name: Kast werkplateau          # GUESS: the name
+    level: verdieping
+    outline: [[961, 834], [1051, 834], [1010, 937], [961, 937]]   # Edits #17, #18, #19
+    floor: 0
+    ceiling: 201.5        # GUESS: as the werkplateau
 
   # ---------------------------------------------------------------- zolder
   - id: slaapkamer-4
