@@ -531,7 +531,16 @@ openings:
     width: 297.2
     sill: 112             # measured, Gevel keukenzijde: head on the 205 lintel
     height: 93            # measured, Gevel keukenzijde
-    panels: 6
+    panels: 3             # evenly divided: as built, per the operator's note (Edits #62)
+  - id: keuken-raam-noord
+    name: Keukenraam noordgevel
+    wall: bg-gevel-eten-terras
+    type: window
+    offset: 496.6         # x 68.4..210.4: as far from the corner as keuken-raam round it, 41.4
+    width: 142            # inside. Not on the drawings: as built, per the operator's note (Edits #63)
+    sill: 112             # as keuken-raam
+    height: 93
+    panels: 2
   - id: eten-zijlicht
     name: Zijlicht terrasdeur eten
     wall: bg-gevel-eten-terras
@@ -549,48 +558,38 @@ openings:
     width: 101.65         # the operator's note (Edits #15)
     sill: 0
     height: 205
-  - id: wonen-raam
-    name: Raam wonen
+  - id: wonen-schuifpui
+    name: Schuifpui wonen
     wall: bg-gevel-wonen
-    type: window
-    offset: 68.4          # 27 + 41.4
-    width: 297.2
-    sill: 165             # section AA, same window as the zitkuil
-    height: 40
-    panels: 6
-    note: >-
-      The plan draws this window apart from the wall, above the dimension chains
-      ("maat zo ook bij andere kwadranten"); Gevel eten shows it in this wall.
-  - id: wonen-zijlicht
-    name: Zijlicht terrasdeuren wonen
-    wall: bg-gevel-wonen-terras
-    type: window
-    offset: 0
-    width: 98.3
+    type: sliding-door
+    offset: 74.5          # centred in the 380 between the side walls; the operator measured 44 of
+    width: 285            # wall each side, 373 in all: as built, per the operator's note (Edits #59)
     sill: 0
-    height: 205
-    note: Fixed full-height pane beside the terrace doors; drawn plain in Gevel woonzijde.
-  - id: wonen-terrasdeuren
-    name: Terrasdeuren wonen
+    height: 223
+    panels: 2
+  # In place of the drawings' side light and pair of terrace doors: as built, per the operator's
+  # note (Edits #60).
+  - id: wonen-harmonikadeur
+    name: Harmonikadeur wonen
     wall: bg-gevel-wonen-terras
     type: door
-    offset: 98.3
-    width: 203.3
+    glazed: true
+    offset: 40            # the 51 of wall the operator measured, "links", is read as seen from
+    width: 589            # inside: at the wonen's end. The 40 at the zitkuil end is what is left
     sill: 0
-    height: 205
-    panels: 2
+    height: 224
+    panels: 6
+    note: A folding door of six glass leaves.
   - id: zitkuil-raam
     name: Raam zitkuil
     wall: bg-gevel-zitkuil
     type: window
-    offset: 68.4
-    width: 297.2
-    sill: 165             # section AA: 165 + 40 to the 205 lintel, from peil
-    height: 40
-    panels: 6
-    note: >-
-      The plan draws this window apart from the wall, right of the dimension
-      chains; section AA and Gevel woonzijde show it in this wall.
+    offset: 73.5          # centred, as the drawings' window was
+    width: 287
+    sill: 36              # 76 above the zitkuil floor, -40: as built, per the operator's note
+    height: 165           # (Edits #61)
+    split: [71.75, 143.5, 71.75]   # GUESS: the middle panel is the wider one, by how much is not given
+    transom: 30           # GUESS: "smalle raampjes" along the top, their height not given
   - id: zitkuil-raam-entree
     name: Raam zitkuil entreezijde
     wall: bg-gevel-zitkuil-entree
@@ -601,22 +600,15 @@ openings:
     height: 205           # it: as built, per the operator's notes (Edits #4, #24)
     panels: 2
     note: Width after the plan; Gevel entreezijde draws a narrower full-height element.
-  - id: garage-deur
-    name: Garagedeur
+  - id: garage-raam
+    name: Garageraam
     wall: bg-gevel-garage
-    type: garage-door
-    offset: 47            # 27 + 20
-    width: 240
-    sill: 0
-    height: 205           # Gevel entreezijde, under the 205 lintel
-  - id: garage-zijdeur
-    name: Loopdeur garage
-    wall: bg-gevel-garage
-    type: door
-    offset: 297           # past the 10 x 10 column
-    width: 90
-    sill: 0
-    height: 205
+    type: window
+    offset: 48.5          # centred where the garage door and its side door were, 47..387
+    width: 337
+    sill: 91              # on a new low wall, the doors gone: as built, per the operator's note
+    height: 103           # (Edits #64)
+    panels: 3
   - id: bijkeuken-raam
     name: Raam bijkeuken
     wall: bg-gevel-bijkeuken-plaats
@@ -1093,12 +1085,6 @@ slabs:
       - [[841, 705.5], [941, 705.5], [941, 937], [841, 937]]   # stair well
     top: 0
     thickness: 22         # underside at +258, the ground-floor ceilings
-  - id: v-plafond-badkamer
-    level: verdieping
-    kind: ceiling         # section AA: badkamer 220 high
-    outline: [[327, 700], [505, 700], [505, 753], [606, 753], [606, 937], [327, 937]]
-    top: 222
-    thickness: 2
   - id: v-plafond-overloop
     level: verdieping
     kind: ceiling         # "plafond schroten ok 220"
@@ -1124,7 +1110,8 @@ slabs:
     outline: [[300, 962], [839, 962], [839, 968.5], [966, 968.5], [966, 693], [734, 693],
               [734, 400], [1141, 400], [1141, 1241], [300, 1241]]
     top: 0
-    thickness: 58.5       # section AA: werkplateau ceiling "ca. 201.5" under it, at +481.5
+    thickness: 22         # underside +518, as z-vloer's: the rooms under it are 238 high, as
+                          # built, per the operator's note (Edits #67), not section AA's "ca. 201.5"
   - id: z-dak-slaapkamer4
     level: zolder
     kind: roof            # flat roof, gravel; top ±834, slaapkamer 4 "±280" high
@@ -1291,21 +1278,22 @@ rooms:
     outdoor: true
 
   # ---------------------------------------------------------------- verdieping
-  # Rooms under the dakterras have the werkplateau's 201.5 (section AA); the sloping
-  # parts under the wing roofs are lower.
+  # The bedrooms, the werkplateau and the badkamer are 238 high, to the underside of the
+  # zolder floor and the dakterras: as built, per the operator's note (Edits #67). The sloping
+  # parts under the wing roofs are lower. The overloop keeps its 220 suspended ceiling.
   - id: slaapkamer-1
     name: Slaapkamer 1
     level: verdieping
     outline: [[27, 834], [300, 834], [300, 949], [712, 949], [712, 1214], [27, 1214]]
     floor: 0
-    ceiling: 201.5        # GUESS: as the werkplateau
+    ceiling: 238          # Edits #67
   - id: slaapkamer-2
     name: Slaapkamer 2
     level: verdieping
     outline: [[734, 949], [961, 949], [961, 896], [1014.6, 896], [1063.7, 834], [1114, 834],
               [1114, 1514], [734, 1514]]
     floor: 0
-    ceiling: 201.5        # GUESS: as the werkplateau
+    ceiling: 238          # Edits #67
   - id: slaapkamer-3
     name: Slaapkamer 3
     level: verdieping
@@ -1317,7 +1305,7 @@ rooms:
     level: verdieping
     outline: [[327, 700], [505, 700], [505, 753], [606, 753], [606, 937], [327, 937]]
     floor: 0
-    ceiling: 220
+    ceiling: 238          # Edits #67
   - id: leidingen-verdieping
     name: Leidingen
     level: verdieping
@@ -1338,13 +1326,13 @@ rooms:
     outline: [[734, 427], [1414, 427], [1414, 807], [961, 807], [961, 683.5], [903, 683.5],
               [903, 600], [841, 600], [841, 689], [734, 689]]
     floor: 0
-    ceiling: 201.5        # section AA: "ca. 201.5"
+    ceiling: 238          # Edits #67
   - id: kast-werkplateau
     name: Kast werkplateau          # GUESS: the name
     level: verdieping
     outline: [[961, 834], [1051, 834], [1011.4, 884], [961, 884]]   # Edits #17, #18, #19, #23
     floor: 0
-    ceiling: 201.5        # GUESS: as the werkplateau
+    ceiling: 238          # as the werkplateau
 
   # ---------------------------------------------------------------- zolder
   - id: slaapkamer-4
