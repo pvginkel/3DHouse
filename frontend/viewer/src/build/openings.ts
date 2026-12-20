@@ -5,7 +5,7 @@
  * through the wall. The frame is the opening rectangle minus its panes, extruded to
  * the frame depth, so mullions and transoms are part of one clean solid.
  */
-import type { WallOpening } from '../house/types';
+import type { Vec2, WallOpening } from '../house/types';
 import { area, difference, intersection, offset, rings, type PolyWithHoles, type Ring } from '../geom/clip';
 import { PlanarBuilder, type OwnerGeometry } from '../geom/planar';
 import { extrude, face, rect, type LocalFrame } from './extrude';
@@ -154,8 +154,23 @@ function buildShapedParts(f: LocalFrame, spec: OpeningSpec, outline: Ring): Open
   return b.build() as OpeningParts;
 }
 
-/** The local frame of a wall opening, and its spec from the house data. */
-export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | null {
+/**
+ * How an opening lies over a cladding of its wall: wholly inside it, when it goes through
+ * the cladding's panels too; partly, which the generator cannot build; or not at all.
+ */
+export function claddingOverlap(o: WallOpening, c: WallOpening): 'inside' | 'partly' | 'none' {
+  if (o.type === 'cladding' || c.type !== 'cladding' || o.wall !== c.wall) return 'none';
+  const ds = Math.min(o.offset + o.width, c.offset + c.width) - Math.max(o.offset, c.offset);
+  const dz = Math.min(o.sill + o.height, c.sill + c.height) - Math.max(o.sill, c.sill);
+  if (ds < 0.5 || dz < 0.5) return 'none';
+  return ds > o.width - 0.5 && dz > o.height - 0.5 ? 'inside' : 'partly';
+}
+
+/**
+ * The local frame of a wall opening, and its spec from the house data. A cladding's panels
+ * get a hole for each opening `inside` it.
+ */
+export function wallOpeningParts(wf: WallFrame, o: WallOpening, inside: WallOpening[]): OpeningParts | null {
   if (o.type === 'opening') return null;
   const tc = (wf.tMin + wf.tMax) / 2;
   const z0 = wf.level.elevation + o.sill;
@@ -173,8 +188,10 @@ export function wallOpeningParts(wf: WallFrame, o: WallOpening): OpeningParts | 
       o.face === 'left' ? [tc - wf.tMax + inset, tc - wf.tMax + o.depth!] : [tc - wf.tMin - o.depth!, tc - wf.tMin - inset];
     const s1 = o.offset + o.width;
     const topLow = Math.min(wf.topAt(o.offset), wf.topAt(s1), wf.topAt((o.offset + s1) / 2));
+    const panels = rect(0, Math.max(0, wf.baseZ - z0), o.width, Math.min(o.height, topLow - z0));
+    const holes = inside.map((h) => openingOutline(h).map(([u, v]): Vec2 => [u + h.offset - o.offset, v + h.sill - o.sill]));
     const b = new PlanarBuilder();
-    extrude(b, 'cladding', f, [{ outer: rect(0, Math.max(0, wf.baseZ - z0), o.width, Math.min(o.height, topLow - z0)), holes: [] }], w0, w1);
+    extrude(b, 'cladding', f, difference([panels], holes), w0, w1);
     return b.build() as OpeningParts;
   }
   const door = o.type === 'door' || o.type === 'garage-door';

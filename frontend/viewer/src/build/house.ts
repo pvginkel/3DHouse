@@ -21,7 +21,7 @@ import {
 import { PlanarBuilder, type OwnerGeometry } from '../geom/planar';
 import { buildLevelWalls, type FlushFloor } from './walls';
 import type { WallFrame } from './wallFrame';
-import { wallOpeningParts } from './openings';
+import { claddingOverlap, wallOpeningParts } from './openings';
 import { buildRoof, roofFrame, type RoofFrame } from './roofs';
 import { buildStair } from './stairs';
 
@@ -218,6 +218,9 @@ export function buildHouse(house: House): BuiltHouse {
     const f = frames.get(o.wall);
     if (!f) continue;
     if (o.offset < -1 || o.offset + o.width > f.len + 1) warnings.push(`opening ${o.id}: runs past the end of wall ${o.wall}`);
+    for (const c of wallOpenings) {
+      if (claddingOverlap(o, c) === 'partly') warnings.push(`opening ${o.id}: lies partly over cladding ${c.id}; an opening in a cladding lies wholly inside it`);
+    }
     const z0 = f.level.elevation + o.sill;
     const li = levelIndex.get(f.level.id)!;
     // A cladding is part of its wall's section, not a hole in it.
@@ -226,7 +229,7 @@ export function buildHouse(house: House): BuiltHouse {
       z0,
       z1: z0 + o.height,
     });
-    const parts = wallOpeningParts(f, o);
+    const parts = wallOpeningParts(f, o, wallOpenings.filter((h) => claddingOverlap(h, o) === 'inside'));
     if (!parts) continue;
     const list = partsOf(parts);
     if (list.length === 0) continue;

@@ -9,7 +9,9 @@
  *    so every point of plan belongs to exactly one wall.
  * 3. Faces: each region gets a top (sloped along a gable profile), a bottom, and side
  *    faces only where it borders the outside or a neighbour of a different height.
- * 4. Openings cut their boxes out of every face they cross and add their reveals.
+ * 4. Openings cut their boxes out of every face they cross and add their reveals. An
+ *    opening inside a cladding goes through the cladding's panels too, which line their
+ *    own hole for it: its reveals stop at the back of the panels.
  *
  * The faces go through PlanarBuilder, which merges what is coplanar, so a corner or a
  * T-join has no internal faces and no seam lines.
@@ -26,7 +28,7 @@ import {
 } from '../geom/clip';
 import { boxCutter, PlanarBuilder, type OwnerGeometry } from '../geom/planar';
 import { wallFrame, type WallFrame } from './wallFrame';
-import { openingOutline } from './openings';
+import { claddingOverlap, openingOutline } from './openings';
 
 export interface LevelWalls {
   frames: WallFrame[];
@@ -252,16 +254,29 @@ export function buildLevelWalls(walls: Wall[], level: Level, openings: WallOpeni
   for (const o of openings) {
     const f = frameById.get(o.wall);
     if (!f) continue;
-    addOpeningCut(builder, f, o);
+    addOpeningCut(builder, f, o, revealSpan(f, openings.filter((c) => claddingOverlap(o, c) === 'inside')));
   }
 
   return { frames, footprints, regions, geometry: builder.build(), flush: flushRings };
 }
 
-/** The opening's box, cut from the wall faces, and its four reveals. */
-function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
+/**
+ * Across the wall, the span [ta, tb] an opening's reveals line: the wall's thickness, less
+ * the depth of each cladding the opening lies inside.
+ */
+function revealSpan(f: WallFrame, claddings: WallOpening[]): [number, number] {
+  let [ta, tb] = [f.tMin, f.tMax];
+  for (const c of claddings) {
+    if (c.face === 'left') tb = Math.min(tb, f.tMax - c.depth!);
+    else ta = Math.max(ta, f.tMin + c.depth!);
+  }
+  return [ta, tb];
+}
+
+/** The opening's box, cut from the wall faces, and its four reveals, `span` across the wall. */
+function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening, span: [number, number]) {
   if (o.shape !== 'rectangle') {
-    addShapedCut(builder, f, o);
+    addShapedCut(builder, f, o, span);
     return;
   }
   const s0 = o.offset;
@@ -288,8 +303,8 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
   );
   // A cladding fills its recess itself: its reveals are only the `inset` it sits back.
   const inset = o.inset ?? 0;
-  if (o.type === 'cladding' && inset <= 0) return;
-  const [ta, tb] = o.type !== 'cladding' ? [f.tMin, f.tMax] : o.face === 'left' ? [f.tMax - inset, f.tMax] : [f.tMin, f.tMin + inset];
+  const [ta, tb] = o.type !== 'cladding' ? span : o.face === 'left' ? [f.tMax - inset, f.tMax] : [f.tMin, f.tMin + inset];
+  if (tb - ta < 0.5) return;
 
   const id = f.wall.id;
   const zb = Math.max(z0, f.baseZ);
@@ -314,7 +329,7 @@ function addOpeningCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
  * from the wall faces, and a reveal along each edge. Like a rectangle, an outline that
  * reaches the wall's base or top runs past it, so no sliver of wall is left.
  */
-function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
+function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening, [ta, tb]: [number, number]) {
   const z0 = f.level.elevation + o.sill;
   const atBase = z0 <= f.baseZ + 0.5;
   // Each vertex in (s, z), with the z the cutter uses and the z its reveal stops at. At
@@ -359,9 +374,9 @@ function addShapedCut(builder: PlanarBuilder, f: WallFrame, o: WallOpening) {
     if (a.moved && b.moved) continue;
     const ra = a.reveal;
     const rb = b.reveal;
-    if (Math.hypot(ds, rb - ra) < 0.5) continue;
+    if (Math.hypot(ds, rb - ra) < 0.5 || tb - ta < 0.5) continue;
     const inward: Vec3 = [-n[0], -n[1], -n[2]];
-    builder.add(id, oriented([f.at3(a.s, f.tMin, ra), f.at3(b.s, f.tMin, rb), f.at3(b.s, f.tMax, rb), f.at3(a.s, f.tMax, ra)], inward), [], { noCut: true });
+    builder.add(id, oriented([f.at3(a.s, ta, ra), f.at3(b.s, ta, rb), f.at3(b.s, tb, rb), f.at3(a.s, tb, ra)], inward), [], { noCut: true });
   }
   builder.addCutter({ planes });
 }

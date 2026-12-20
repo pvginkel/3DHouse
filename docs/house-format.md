@@ -134,6 +134,12 @@ wall form a T. The viewer joins both cleanly.
   note: free text
 ```
 
+An opening that lies wholly inside a cladding of its wall, a window in a Trespa panel, goes
+through the cladding's panels too: the panels have a hole of its outline, whose sides they
+line themselves, the wall's reveals line the rest of the hole, from the other face to the back
+of the panels, and nothing stands in the recess in front of them. An opening that lies only
+partly over a cladding is an error the viewer warns about.
+
 A roof window sits in a roof instead of a wall:
 
 ```yaml

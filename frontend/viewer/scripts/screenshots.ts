@@ -18,7 +18,8 @@
  * height and seen from above (orthographic); cut-<level>, the same in 3/4; room-<id>,
  * standing in a room (default: the living room); inspect-<id>, the dimensions of the
  * window with the most panels, the longest outside wall and the room; the first stair seen
- * from above its foot through its well (a camera- view); ruler-<room>, a
+ * from above its foot through its well and the first opening inside a cladding seen from
+ * outside, askew, through the hole in the panels (camera- views); ruler-<room>, a
  * measurement across that room; drawing-<level> and drawing-elevations, the underlays;
  * notes-<view>, that view with invented notes' tags on what it shows (the overview and
  * the room); measured-<room>, ruler-<room>'s measurement saved into a layer and drawn in
@@ -29,7 +30,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { claddingOverlap } from '../src/build/openings';
 import { parseHouse } from '../src/house/parse';
+import { isRoofOpening, type WallOpening } from '../src/house/types';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -92,13 +95,29 @@ try {
   const walls = info.elements.filter((e) => e.kind === 'wall' && e.exterior).sort((a, b) => (b.length ?? 0) - (a.length ?? 0));
   // The first stair from above its foot, through its well: how its treads are drawn.
   const houseFile = path.resolve(root, info.source === 'model' ? '../../model/house.yaml' : 'fixtures/house.yaml');
-  const stair = parseHouse(readFileSync(houseFile, 'utf8')).house.stairs[0];
+  const house = parseHouse(readFileSync(houseFile, 'utf8')).house;
+  const stair = house.stairs[0];
   const stairView = stair && (() => {
     const xs = stair.path.map((p) => p[0]);
     const ys = stair.path.map((p) => p[1]);
     const cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2);
     const cy = Math.round((Math.min(...ys) + Math.max(...ys)) / 2);
     return `camera-${cx - 180},${cy - 200},${stair.bottom + 330}@${cx},${cy},${stair.bottom + 90}`;
+  })();
+  // The first opening inside a cladding, from outside the cladding's face and to one side:
+  // the hole through the panels and its reveals.
+  const wallOpenings = house.openings.filter((o): o is WallOpening => !isRoofOpening(o));
+  const clad = wallOpenings.flatMap((o) => wallOpenings.filter((c) => claddingOverlap(o, c) === 'inside').map((c) => ({ o, c })))[0];
+  const claddingView = clad && (() => {
+    const wall = house.walls.find((w) => w.id === clad.o.wall)!;
+    const elevation = house.levels.find((l) => l.id === wall.level)!.elevation;
+    const len = Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]);
+    const d = [(wall.to[0] - wall.from[0]) / len, (wall.to[1] - wall.from[1]) / len];
+    const out = clad.c.face === 'left' ? [-d[1], d[0]] : [d[1], -d[0]];
+    const s = clad.o.offset + clad.o.width / 2;
+    const at = [wall.from[0] + d[0] * s, wall.from[1] + d[1] * s, elevation + clad.o.sill + clad.o.height / 2];
+    const eye = [at[0] + out[0] * 180 - d[0] * 90, at[1] + out[1] * 180 - d[1] * 90, at[2] + 40];
+    return `camera-${eye.map(Math.round).join(',')}@${at.map(Math.round).join(',')}`;
   })();
   const levelsWithUnderlay = info.state.underlays.floorAvailable ? info.levels.map((l) => l.id) : [];
   const views = only ?? [
@@ -113,6 +132,7 @@ try {
     ...(windows[0] ? [`inspect-${windows[0].id}`] : []),
     ...(walls[0] ? [`inspect-${walls[0].id}`] : []),
     ...(stairView ? [stairView] : []),
+    ...(claddingView ? [claddingView] : []),
     ...(room ? [`inspect-${room}`, `ruler-${room}`] : []),
     ...(levelsWithUnderlay[0] ? [`drawing-${levelsWithUnderlay[0]}`] : []),
     ...(info.state.underlays.elevationAvailable ? ['drawing-elevations'] : []),

@@ -722,6 +722,16 @@ openings:
     width: 105
     sill: 0               # Gevel keukenzijde draws a plain panel from the lintel up to the
     height: 260           # zolder here
+  # A small window in that Trespa, not on the drawings: as built, per the operator's note
+  # (Edits #66), measured inside from the badkamer's south wall.
+  - id: badkamer-raam
+    name: Raam badkamer
+    wall: v-gevel-slaapkamer3-west
+    type: window
+    offset: 726           # y 743..799: 43 from the corner, inside trespa-badkamer-west
+    width: 56
+    sill: 122
+    height: 82
   - id: slaapkamer2-raam-west
     name: Raam slaapkamer 2 westgevel
     wall: v-gevel-wonen-west
