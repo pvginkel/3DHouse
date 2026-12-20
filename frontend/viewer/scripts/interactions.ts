@@ -1231,10 +1231,10 @@ const tests: Record<string, () => Promise<void>> = {
         w.__measures = [];
         window.__viewer!.viewer.on('measure', (m) => w.__measures.push(m));
       });
-      // The widest door of the ground floor, measured across the top of its leaves from
-      // outside, seen from below its head: each corner, set back behind the frame's head,
-      // pinned to the door where it is.
-      const door = [...house.openings].filter((o: Any) => o.type === 'door' && o.wall && yWall(o.wall).level === L0).sort((a: Any, b: Any) => b.width - a.width)[0];
+      // The widest door of the ground floor with opaque leaves, measured across the top of its
+      // leaves from outside, seen from below its head: each corner, set back behind the frame's
+      // head, pinned to the door where it is.
+      const door = [...house.openings].filter((o: Any) => o.type === 'door' && !o.glazed && o.wall && yWall(o.wall).level === L0).sort((a: Any, b: Any) => b.width - a.width)[0];
       const host = yWall(door.wall);
       const f = wallOf(host);
       const seen = wallSpot(host, outside(host), door.offset + door.width / 2, (door.sill ?? 0) - (host.base ?? 0) + door.height - 50);
