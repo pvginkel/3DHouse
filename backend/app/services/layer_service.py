@@ -44,9 +44,11 @@ class LayerService:
             .scalar_subquery()
         )
         rows = self.db_session.execute(
-            select(Layer, note_count, photo_count).order_by(Layer.sort_order, Layer.id)
-        ).tuples()
-        return [LayerView(layer, notes, photos) for layer, notes, photos in rows]
+            select(
+                Layer, note_count.label("notes"), photo_count.label("photos")
+            ).order_by(Layer.sort_order, Layer.id)
+        )
+        return [LayerView(row.Layer, row.notes, row.photos) for row in rows]
 
     def create_layer(self, name: str, colour: str) -> LayerView:
         """Make a Layer, placed after every other.
