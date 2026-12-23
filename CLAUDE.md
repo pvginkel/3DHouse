@@ -30,6 +30,11 @@ the curated gates; anything else goes through `kc cexec modern-app …` from `fr
 `kc cexec modern-app pnpm viewer:interactions --only ruler`. `pnpm dev` in `frontend/` serves the
 live viewer at `/viewer/` on the environment's `viewer` port.
 
+**The frontend has no formatter, and Prettier is never run there.** `pnpm check` (ESLint, tsc and
+knip), run through `kc project lint`, judges its style, and code is formatted by hand in the style
+of the code beside it. `prettier --write` rewrites whole files to Prettier's defaults (double
+quotes, 80 columns), and `prettier --check` fails files no change touched.
+
 ## The deploy repo
 
 `../3DHouseDeploy` is the site's chart and Terraform, and Argo CD applies whatever reaches its
