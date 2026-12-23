@@ -46,10 +46,9 @@ kc project setup
 kc project build
 kc project lint
 kc project test
-(cd frontend && kc cexec modern-app pnpm viewer:interactions)
 ```
 
-All five must be green. No gate is known red, so a failure is this slice's. A `kc project` verb
+All four must be green. No gate is known red, so a failure is this slice's. A `kc project` verb
 prints its output only on failure, so read its exit code directly and never through a pipe; its
 full log's path is on its last line.
 
@@ -64,12 +63,10 @@ full log's path is on its last line.
 - `test` is the backend's pytest, against the environment's Postgres and S3; then the frontend's
   `pnpm viewer:check`, which parses and generates `model/house.yaml` without a browser and exits
   non-zero on any warning, `pnpm viewer:screenshots`, which renders the default views headless and
-  exits non-zero on any page or console error, and the Playwright suite, the site's pages on a
-  backend of its own. A few minutes in all.
-- `pnpm viewer:interactions` drives the viewer's dev page with real mouse, keyboard and touch input
-  and checks what the dimensions and the ruler show, and where notes are pinned, against
-  `model/house.yaml` as written. The manifest does not declare it, so the per-phase gate never ran
-  it: this is its first run on the slice. About a minute; it ends with `all passed`.
+  exits non-zero on any page or console error, `pnpm viewer:interactions`, which drives the viewer's
+  dev page with real mouse, keyboard and touch input and checks what the dimensions and the ruler
+  show, and where notes are pinned, against `model/house.yaml` as written, and the Playwright suite,
+  the site's pages on a backend of its own. A few minutes in all.
 
 Each viewer suite starts its own Vite server on a free port, so none of them needs the dev server,
 and none touches it. Nor do they need a backend: they set `SKIP_BACKEND_PROBE=true`, which leaves

@@ -27,8 +27,8 @@ several sessions share. Commit there early, stage files by name, and never `git 
 They run in the `modern-app` sidecar. From the repo root, `kc project setup|build|lint|test` run
 the curated gates; anything else goes through `kc cexec modern-app …` from `frontend/`, for example
 `kc cexec modern-app pnpm viewer:screenshots --only overview` or
-`kc cexec modern-app pnpm viewer:interactions`. `pnpm dev` in `frontend/` serves the live viewer at
-`/viewer/` on the environment's `viewer` port.
+`kc cexec modern-app pnpm viewer:interactions --only ruler`. `pnpm dev` in `frontend/` serves the
+live viewer at `/viewer/` on the environment's `viewer` port.
 
 ## The deploy repo
 

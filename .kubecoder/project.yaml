@@ -63,11 +63,13 @@ projects:
     build: cexec modern-app pnpm build
     # The viewer's own suites first, hermetic and with no backend: viewer:check
     # parses and generates model/house.yaml without a browser and fails on any
-    # warning, viewer:screenshots renders the default views on a Vite server of
-    # its own.
+    # warning, viewer:screenshots renders the default views, and
+    # viewer:interactions drives the viewer's dev page with real mouse, keyboard
+    # and touch input, the last two each on a Vite server of its own.
     test:
       - cexec modern-app pnpm viewer:check
       - cexec modern-app pnpm viewer:screenshots
+      - cexec modern-app pnpm viewer:interactions
       - cexec modern-app pnpm generate:api:build
       - cexec modern-app pnpm generate:routes
       - cexec modern-app pnpm playwright test
