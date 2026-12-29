@@ -1,7 +1,7 @@
 /**
  * The notes panel beside the house: the owner's layers, notes placed by a click
  * or a tap on the house, opened from their tags and flown to from the panel,
- * their saved views, their photos, the ruler's measurements saved as notes, the
+ * their saved views, their photos and the photo viewer, the ruler's measurements saved as notes, the
  * alert of a note whose anchor went away, and the Links tab, where the share
  * links are made of the layers shown, copied once, listed, edited and deleted,
  * and followed to their pages; on a desktop and on an emulated phone, where the
@@ -262,6 +262,73 @@ async function expectUpright(shown: Locator): Promise<void> {
   })
   expect({ width: seen.width, height: seen.height }).toEqual({ width: 96, height: 128 })
   seen.quarters.forEach((c, i) => expect(near(c as Rgb, QUARTERS[i], 40), `quarter ${i} shows ${c}, not ${QUARTERS[i]}`).toBe(true))
+}
+
+/** A note of `count` invented photos of noise, 1200 pixels square, through the owner's API: the note as stored. */
+async function makePhotoNote(page: Page, count: number): Promise<Note> {
+  const layer = await makeLayer(page, '#9b51e0')
+  const made = await page.request.post('/api/notes', {
+    data: { layer_id: layer.id, title: makeUnique('Lekkage'), text: '', anchor: { element: [...elementIds][0], side: 'left', x: 1, y: 1 } },
+  })
+  expect(made.status()).toBe(201)
+  const { id } = (await made.json()) as Note
+  for (let i = 0; i < count; i++) {
+    const added = await page.request.post(`/api/notes/${id}/photos`, {
+      multipart: { file: { name: `noise-${i}.png`, mimeType: 'image/png', buffer: noisePng(1200) } },
+    })
+    expect(added.status()).toBe(201)
+  }
+  return (await storedNote(page, id))!
+}
+
+type Box = { x: number; y: number; width: number; height: number }
+
+const photoViewer = (page: Page, note: Note) => page.getByRole('dialog', { name: `Photos of “${note.title}”` })
+const viewerPhoto = (page: Page, note: Note, at: number) => photoViewer(page, note).getByRole('img', { name: `Photo ${at} of ${note.photos.length}`, exact: true })
+
+/** Waits until the viewer shows the note's photo `at`, loaded, whole and in the middle: the viewer, and the square photo in it. */
+async function viewed(page: Page, note: Note, at: number): Promise<{ area: Box; photo: Box }> {
+  const img = viewerPhoto(page, note, at)
+  await expect(img).toHaveAttribute('src', note.photos[at - 1].view_url)
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1200)
+  const area = (await photoViewer(page, note).boundingBox())!
+  const side = Math.min(area.width, area.height)
+  const photo = { x: area.x + (area.width - side) / 2, y: area.y + (area.height - side) / 2, width: side, height: side }
+  await expectPhotoAt(page, note, at, photo)
+  return { area, photo }
+}
+
+/** A box within two pixels of where it should be. */
+function expectBox(seen: Box, wanted: Box): void {
+  for (const k of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(seen[k] - wanted[k]), `${k} is ${seen[k]}, not ${wanted[k]}`).toBeLessThan(2)
+}
+
+/** Waits until the square photo the viewer shows is at `wanted`. Its element is the viewer's size, the photo as large as fits in its middle. */
+async function expectPhotoAt(page: Page, note: Note, at: number, wanted: Box): Promise<void> {
+  await expect(async () => {
+    const { x, y, width, height } = (await viewerPhoto(page, note, at).boundingBox())!
+    const side = Math.min(width, height)
+    expectBox({ x: x + (width - side) / 2, y: y + (height - side) / 2, width: side, height: side }, wanted)
+  }).toPass({ timeout: 10_000 })
+}
+
+/** A box zoomed `factor` times about a point that stays where it is. */
+const zoomed = (b: Box, factor: number, [x, y]: [number, number]): Box => ({
+  x: x + (b.x - x) * factor,
+  y: y + (b.y - y) * factor,
+  width: b.width * factor,
+  height: b.height * factor,
+})
+
+/** Moves fingers on the touchscreen, each from its first point to its last, as one gesture: real touch events, through CDP. */
+async function fingers(page: Page, paths: [[number, number], [number, number]][]): Promise<void> {
+  const cdp = await page.context().newCDPSession(page)
+  const steps = 10
+  const at = (t: number) => paths.map(([[ax, ay], [bx, by]], id) => ({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, id }))
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
+  for (let i = 1; i <= steps; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / steps) })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
 }
 
 /** Each test starts with no layers, and so no notes, in its worker's database. */
@@ -731,16 +798,103 @@ test.describe('Photos in a note', () => {
     await expect(shown).toHaveAttribute('data-photo-id', String(added[2]))
     expect((await storedNote(page, note.id))!.photos.map((p) => p.id)).toEqual([added[0], added[2]])
 
-    // Closed, the note shows its photos as thumbnails, each opening it at that photo.
+    // Closed, the note shows its photos as thumbnails.
     await open.getByRole('button', { name: title }).click()
     await expect(open).toHaveAttribute('data-open', 'false')
     const thumbnails = open.getByTestId('notes.note.thumbnails').locator('img')
     await expect(thumbnails).toHaveCount(2)
     expect(await thumbnails.evaluateAll((imgs) => imgs.map((i) => i.dataset.photoId))).toEqual([String(added[0]), String(added[2])])
-    await open.getByRole('button', { name: 'Photo 2 of 2' }).click()
-    await expect(open).toHaveAttribute('data-open', 'true')
-    await expect(position).toHaveText('2 of 2')
-    await expect(shown).toHaveAttribute('data-photo-id', String(added[2]))
+  })
+
+  test('opens a photo in the viewer from the closed and the opened note, zooms, pans and steps through them, and closes it', async ({ page }) => {
+    const note = await makePhotoNote(page, 7)
+    await openHome(page)
+    await enterRoom(page, room.id)
+    const noteCard = card(page, note.title)
+
+    // A thumbnail of the closed note opens the viewer at its photo, on nearly the whole window; the note stays closed.
+    await noteCard.getByRole('button', { name: 'Photo 2 of 7' }).click()
+    const { area, photo } = await viewed(page, note, 2)
+    const { width, height } = page.viewportSize()!
+    expectBox(area, { x: width * 0.025, y: height * 0.025, width: width * 0.95, height: height * 0.95 })
+    await expect(noteCard).toHaveAttribute('data-open', 'false')
+
+    // The wheel zooms about the pointer, a drag pans the photo with it.
+    const at: [number, number] = [photo.x + photo.width * 0.6, photo.y + photo.height * 0.4]
+    await page.mouse.move(...at)
+    await page.mouse.wheel(0, -400)
+    await page.mouse.wheel(0, -200)
+    const large = zoomed(photo, Math.exp(1.2), at)
+    await expectPhotoAt(page, note, 2, large)
+    await page.mouse.down()
+    await page.mouse.move(at[0] - 60, at[1] + 40, { steps: 5 })
+    await page.mouse.up()
+    await expectPhotoAt(page, note, 2, { ...large, x: large.x - 60, y: large.y + 40 })
+
+    // A double click makes it whole, and another zooms in on the spot, as the buttons do on the middle.
+    await page.mouse.dblclick(...at)
+    await expectPhotoAt(page, note, 2, photo)
+    await page.mouse.dblclick(...at)
+    await expectPhotoAt(page, note, 2, zoomed(photo, 2.5, at))
+    await photoViewer(page, note).getByRole('button', { name: 'Zoom out' }).click()
+    await photoViewer(page, note).getByRole('button', { name: 'Zoom out' }).click()
+    await expectPhotoAt(page, note, 2, photo)
+    await photoViewer(page, note).getByRole('button', { name: 'Zoom in' }).click()
+    await expectPhotoAt(page, note, 2, zoomed(photo, 1.6, [width / 2, height / 2]))
+
+    // The next photo is whole again, and the keys step too.
+    await photoViewer(page, note).getByRole('button', { name: 'Next photo' }).click()
+    await viewed(page, note, 3)
+    await page.keyboard.press('ArrowLeft')
+    await viewed(page, note, 2)
+    await page.keyboard.press('ArrowRight')
+    await viewed(page, note, 3)
+
+    // Closed by a press beside it. The note opens at the photo it was closed at.
+    await page.mouse.click(4, height / 2)
+    await expect(photoViewer(page, note)).toHaveCount(0)
+    await noteCard.getByRole('button', { name: note.title }).click()
+    await expect(noteCard.getByTestId('notes.note.photo-position')).toHaveText('3 of 7')
+
+    // The opened note's photo opens it too, and the close button closes it.
+    await noteCard.getByTestId('notes.note.photo').click()
+    await viewed(page, note, 3)
+    await photoViewer(page, note).getByRole('button', { name: 'Close' }).click()
+    await expect(photoViewer(page, note)).toHaveCount(0)
+
+    // So does the tile that counts the photos the closed note has no thumbnail for, at the first of them.
+    await noteCard.getByRole('button', { name: note.title }).click()
+    await noteCard.getByRole('button', { name: 'Photos 6 to 7' }).click()
+    await viewed(page, note, 6)
+  })
+
+  test('keeps the keys pressed in the photo viewer from the house behind it', async ({ page }) => {
+    const note = await makePhotoNote(page, 1)
+    await openHome(page)
+    const noteCard = card(page, note.title)
+    await noteCard.getByRole('button', { name: note.title }).click()
+    await enterRoom(page, room.id)
+    const view = async (button: string) => {
+      const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/api/notes/${note.id}`))
+      await noteCard.getByRole('button', { name: button }).click()
+      expect((await saved).status()).toBe(200)
+      return (await storedNote(page, note.id))!.view
+    }
+    const before = await view('Save view')
+
+    // The ruler on, the arrows walk the house and Esc turns the ruler off, unless the viewer is open.
+    const ruler = page.getByRole('button', { name: 'Ruler' })
+    await ruler.click()
+    await expect(ruler).toHaveAttribute('aria-pressed', 'true')
+    await noteCard.getByTestId('notes.note.photo').click()
+    await viewed(page, note, 1)
+    await expect(photoViewer(page, note).getByRole('button', { name: 'Next photo' })).toHaveCount(0)
+    await page.keyboard.press('ArrowUp', { delay: 300 })
+    await page.keyboard.press('w', { delay: 300 })
+    await page.keyboard.press('Escape')
+    await expect(photoViewer(page, note)).toHaveCount(0)
+    await expect(ruler).toHaveAttribute('aria-pressed', 'true')
+    expect(await view('Replace view')).toEqual(before)
   })
 })
 
@@ -828,6 +982,54 @@ test.describe('Notes drawer on a phone', () => {
     await expect(position).toHaveText('1 of 1')
     await expect(shown).toHaveAttribute('data-photo-id', String(added[1]))
     expect((await storedNote(page, note.id))!.photos.map((p) => p.id)).toEqual([added[1]])
+  })
+
+  test('the photo viewer covers the screen, upright and on its side, zooms by a pinch, pans by a drag, steps by a swipe and closes by a pull down', async ({ page }) => {
+    const note = await makePhotoNote(page, 2)
+    await openHome(page)
+    await panel(page).getByRole('button', { name: 'Show the notes' }).tap()
+    const noteCard = card(page, note.title)
+    await noteCard.getByRole('button', { name: note.title }).tap()
+    await noteCard.getByTestId('notes.note.photo').tap()
+    const { width, height } = page.viewportSize()!
+    const { area, photo } = await viewed(page, note, 1)
+    expectBox(area, { x: 0, y: 0, width, height })
+
+    // Two fingers three times as far apart zoom the photo three times, and it moves with them.
+    const [x, y] = [photo.x + photo.width * 0.4, photo.y + photo.height * 0.5]
+    await fingers(page, [
+      [[x - 30, y], [x - 70, y + 30]],
+      [[x + 30, y], [x + 110, y + 30]],
+    ])
+    const pinched = zoomed(photo, 3, [x, y])
+    const large = { ...pinched, x: pinched.x + 20, y: pinched.y + 30 }
+    await expectPhotoAt(page, note, 1, large)
+
+    // One finger drags it, no further than its edge.
+    await fingers(page, [[[x, y], [x - 50, y + 20]]])
+    await expectPhotoAt(page, note, 1, { ...large, x: large.x - 50, y: large.y + 20 })
+    await fingers(page, [[[60, y], [360, y]]])
+    await fingers(page, [[[60, y], [360, y]]])
+    await expectPhotoAt(page, note, 1, { ...large, x: 0, y: large.y + 20 })
+
+    // Pinched back it is whole, and a swipe goes to the next photo.
+    await fingers(page, [
+      [[x - 150, y], [x - 20, y]],
+      [[x + 150, y], [x + 20, y]],
+    ])
+    await viewed(page, note, 1)
+    await fingers(page, [[[340, y], [60, y]]])
+    await viewed(page, note, 2)
+
+    // The phone turned on its side, the viewer still covers the screen.
+    await page.setViewportSize({ width: height, height: width })
+    expectBox((await viewed(page, note, 2)).area, { x: 0, y: 0, width: height, height: width })
+    await page.setViewportSize({ width, height })
+    await viewed(page, note, 2)
+
+    await fingers(page, [[[x, y], [x, y + 250]]])
+    await expect(photoViewer(page, note)).toHaveCount(0)
+    await expect(noteCard.getByTestId('notes.note.photo-position')).toHaveText('2 of 2')
   })
 })
 

@@ -57,8 +57,9 @@ It is the house as on the home page, with the viewer's toolbar and plan inset, u
 no user menu, and beside it a read-only notes panel: the link's layers, each shown or hidden by its
 checkbox and all shown when the page loads, and the notes of the layers shown, in the order they
 were placed. Opening a note flies the house to its saved view, or with none to its spot, a saved
-measurement framed at both ends; opened, it shows its text and its photos one at a time. A click on
-a tag opens its note. On a phone the panel is a drawer at the bottom of the page, opened with "Show
+measurement framed at both ends; opened, it shows its text and its photos one at a time. A click on a
+photo opens the photo viewer ([`notes.md`](notes.md) § The notes panel), and a click on a tag its
+note. On a phone the panel is a drawer at the bottom of the page, opened with "Show
 the notes", and a tag tapped opens it at its note. Nothing on the page writes: no placing, no saving
 a measurement, no change to a layer, a note, its view or its photos, and the panel has no tabs. A
 note whose anchor went away shows its alert without the owner's ways out.

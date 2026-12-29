@@ -1,11 +1,11 @@
 /**
  * A note's photos, in upload order. A closed note shows them as a strip of
- * thumbnails, each opening the note at that photo. An opened note shows one
- * at a time with previous and next. Where the photos are editable each is
- * deleted there, and more are taken from a phone's camera or its library,
- * several at once. Each photo goes in a request of its own, answered once its
- * copies are made, so photos together larger than one request may carry all
- * arrive.
+ * thumbnails, an opened note one at a time with previous and next, and a click
+ * on any of them opens the photo viewer at it. Where the photos are editable
+ * each is deleted in the opened note, and more are taken from a phone's camera
+ * or its library, several at once. Each photo goes in a request of its own,
+ * answered once its copies are made, so photos together larger than one request
+ * may carry all arrive.
  */
 
 import { useRef, useState, type ChangeEvent } from 'react'
@@ -15,6 +15,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { useDeletePhotosByPhotoId, usePostNotesPhotosByNoteId } from '@/lib/api/generated/hooks'
 import type { Note } from '@/lib/notes'
 import { beginUiState, endUiState } from '@/lib/test/ui-state'
+import { PhotoViewer } from './photo-viewer'
 
 /** The thumbnails a closed note shows before a tile that counts the rest. */
 const STRIP = 5
@@ -22,14 +23,13 @@ const STRIP = 5
 interface NotePhotosProps {
   note: Note
   open: boolean
-  /** Opens the note, closed. */
-  onOpen: () => void
   /** Photos are added and deleted: the owner's, not a share link's. */
   editable: boolean
 }
 
-export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
+export function NotePhotos({ note, open, editable }: NotePhotosProps) {
   const [index, setIndex] = useState(0)
+  const [viewing, setViewing] = useState(false)
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const postPhoto = usePostNotesPhotosByNoteId()
@@ -40,9 +40,9 @@ export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
   const shown = Math.min(index, photos.length - 1)
   const photo = photos[shown]
 
-  const openAt = (i: number) => {
+  const viewAt = (i: number) => {
     setIndex(i)
-    onOpen()
+    setViewing(true)
   }
 
   // In test mode an upload is a `notes.photos.add` ui_state, ready with the
@@ -84,30 +84,36 @@ export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
     if (confirmed) deletePhoto.mutate({ path: { photo_id: photo.id } })
   }
 
+  // The note keeps the photo the viewer was closed at.
+  const viewer = photo && <PhotoViewer note={note} open={viewing} index={shown} onIndexChange={setIndex} onClose={() => setViewing(false)} />
+
   if (!open) {
     if (photos.length === 0) return null
     return (
-      <ul className="flex flex-wrap gap-1" aria-label="Photos" data-testid="notes.note.thumbnails">
-        {photos.slice(0, STRIP).map((p, i) => (
-          <li key={p.id}>
-            <button type="button" className="block cursor-pointer" aria-label={`Photo ${i + 1} of ${photos.length}`} onClick={() => openAt(i)}>
-              <img src={p.thumbnail_url} alt="" className="h-12 w-12 rounded object-cover" data-photo-id={p.id} />
-            </button>
-          </li>
-        ))}
-        {photos.length > STRIP && (
-          <li>
-            <button
-              type="button"
-              className="flex h-12 w-12 cursor-pointer items-center justify-center rounded bg-muted text-sm text-muted-foreground"
-              aria-label={`Photos ${STRIP + 1} to ${photos.length}`}
-              onClick={() => openAt(STRIP)}
-            >
-              +{photos.length - STRIP}
-            </button>
-          </li>
-        )}
-      </ul>
+      <>
+        <ul className="flex flex-wrap gap-1" aria-label="Photos" data-testid="notes.note.thumbnails">
+          {photos.slice(0, STRIP).map((p, i) => (
+            <li key={p.id}>
+              <button type="button" className="block cursor-pointer" aria-label={`Photo ${i + 1} of ${photos.length}`} onClick={() => viewAt(i)}>
+                <img src={p.thumbnail_url} alt="" className="h-12 w-12 rounded object-cover" data-photo-id={p.id} />
+              </button>
+            </li>
+          ))}
+          {photos.length > STRIP && (
+            <li>
+              <button
+                type="button"
+                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded bg-muted text-sm text-muted-foreground"
+                aria-label={`Photos ${STRIP + 1} to ${photos.length}`}
+                onClick={() => viewAt(STRIP)}
+              >
+                +{photos.length - STRIP}
+              </button>
+            </li>
+          )}
+        </ul>
+        {viewer}
+      </>
     )
   }
 
@@ -115,7 +121,11 @@ export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
     <div className="space-y-2">
       {photo && (
         <figure className="space-y-1" data-testid="notes.note.photos">
-          <div className="flex h-56 items-center justify-center overflow-hidden rounded bg-muted">
+          <button
+            type="button"
+            className="flex h-56 w-full cursor-zoom-in items-center justify-center overflow-hidden rounded bg-muted"
+            onClick={() => setViewing(true)}
+          >
             <img
               key={photo.id}
               src={photo.view_url}
@@ -126,7 +136,7 @@ export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
               data-testid="notes.note.photo"
               data-photo-id={photo.id}
             />
-          </div>
+          </button>
           <figcaption className="flex items-center gap-1 text-sm">
             <Button size="sm" variant="ghost" className="w-8 px-0" aria-label="Previous photo" disabled={shown === 0} onClick={() => setIndex(shown - 1)}>
               <ChevronLeft className="h-4 w-4" />
@@ -152,6 +162,7 @@ export function NotePhotos({ note, open, onOpen, editable }: NotePhotosProps) {
           </figcaption>
         </figure>
       )}
+      {viewer}
       {editable && (
         <>
           <div className="flex flex-wrap items-center gap-2">

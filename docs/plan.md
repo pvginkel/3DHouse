@@ -191,7 +191,8 @@ then shows an alert that its anchor went away, so that it can be placed again or
   bottom of the page. The panel has two tabs at its bottom: Notes, for the notes, and Links, for
   the share links. Clicking a tag in the model goes to its note in the panel, and clicking a note
   in the panel goes to it in the model. A note's photos show one at a time, with next and
-  previous.
+  previous, and a click on one opens it in a viewer over the page, nearly the size of the window and
+  covering the screen on a phone, with pinch to zoom and drag to pan.
 - **Photo upload.** Upload straight from a phone. The server applies the rotation from the photo's
   EXIF data and makes resized copies.
 - **Share links.**

@@ -254,6 +254,13 @@ test.describe('Share page', () => {
       await expect(shown).toHaveAttribute('src', `/api/share/${token}/photos/${seeded.photoNote.photo}/view`)
       await expect(card(page, seeded.photoNote.title).getByTestId('notes.note.text')).toHaveText(seeded.photoNote.text)
       await expectReadOnly(page)
+
+      // The photo opens in the viewer, through the token too.
+      await shown.click()
+      const viewer = page.getByRole('dialog', { name: `Photos of “${seeded.photoNote.title}”` })
+      await expect(viewer.getByRole('img', { name: 'Photo 1 of 1' })).toHaveAttribute('src', `/api/share/${token}/photos/${seeded.photoNote.photo}/view`)
+      await viewer.getByRole('button', { name: 'Close' }).click()
+      await expect(viewer).toHaveCount(0)
       await expect(card(page, seeded.photoNote.title).getByRole('button', { name: 'Delete this photo' })).toHaveCount(0)
 
       // Everything came through the link's token: of the API the page asked only

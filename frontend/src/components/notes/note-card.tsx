@@ -128,7 +128,7 @@ export function NoteCard({ note, layers, open, lost, length, onToggle, owner }: 
           {note.text}
         </p>
       )}
-      <NotePhotos note={note} open={open} onOpen={onToggle} editable={owner !== undefined} />
+      <NotePhotos note={note} open={open} editable={owner !== undefined} />
       {owner && open && !editing && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="notes.note.view">

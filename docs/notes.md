@@ -106,11 +106,22 @@ both ends. It is lost when either end is, and "Measure again" stands where "Plac
 ruler starts afresh, and once both new ends pin they replace the old ones together.
 
 **Photos.** A closed note shows the thumbnails of its first five photos and a tile counting the
-rest; each opens the note at that photo. An opened note shows one photo at a time, in upload order,
-with previous and next, and deletes the one shown after a confirmation. "Add photos" takes several
+rest. An opened note shows one photo at a time, in upload order, with previous and next, and deletes
+the one shown after a confirmation. A click on a photo, a thumbnail included, opens the photo viewer
+at it, and the tile opens it at the first photo it counts. "Add photos" takes several
 at once, from a phone's camera or its library, and sends them one after another, a request each,
 so the note's order is the order chosen and photos together larger than a request may carry all
 arrive. A photo the server refuses is reported and the rest still go.
+
+**The photo viewer** (`photo-viewer.tsx`) shows the note's photos large, in a dialog over the page:
+95 % of the window, and all of it on a phone, upright or on its side (a window under 48 rem wide or
+32 rem high). Two fingers zoom the photo and move it with them; the wheel, a trackpad's pinch, a
+double click or tap and the zoom buttons zoom it too, up to eight times, and a drag pans a zoomed
+one, no further than its edges. A swipe, the arrow keys and the buttons at the sides step to the
+photo beside it, which starts whole. The close button, Esc, a press beside the viewer and a pull down
+on a whole photo close it, and the note is left at the photo it was closed at; a closed note stays
+closed. The keys pressed in it do not reach the house behind it. It shows the server's view copy, so
+a zoom shows no more detail than its 2048 pixels hold. The gestures are `use-photo-gestures.ts`.
 
 ## Photos on the server
 
