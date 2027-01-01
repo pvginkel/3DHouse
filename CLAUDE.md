@@ -38,10 +38,12 @@ quotes, 80 columns), and `prettier --check` fails files no change touched.
 ## The deploy repo
 
 `../3DHouseDeploy` is the site's chart and Terraform, and Argo CD applies whatever reaches its
-`main`. So a commit reaches that `main` only at a SHA the operator's plan Job has read, CI's image
-pins alone exempt, and only a phase whose `Target:` is that repo commits there. A change the doc
-phase or the wrap-up finds it needs goes to the close-out report, for the operator to plan and land.
-[`docs/slice-test-plan.md`](docs/slice-test-plan.md) § 4.1 has how a commit is planned and lands.
+`main`. So a commit that changes anything under `terraform/`, or a `config/<stage>/*.tfvars`,
+reaches that `main` only at a SHA the operator's plan Job has read. Any other commit, CI's image
+pins among them, needs no plan Job. Only a phase whose `Target:` is that repo commits there, and the
+doc phase to its `README.md`. Any other change the doc phase or the wrap-up finds it needs goes to
+the close-out report, for the operator to land.
+[`docs/slice-test-plan.md`](docs/slice-test-plan.md) § 4.1 has how a commit lands.
 
 ## Production's notes
 

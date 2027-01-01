@@ -251,16 +251,16 @@ kc cexec iac kubectl --context prd get application -n argocd-prd 3dhouse-prd
 `NotFound` means this is the first deploy: no Application follows 3DHouseDeploy until ArgoCDDeploy's
 registry entry is pushed, last.
 
-### 4.1 3DHouseDeploy: planned, then landed
+### 4.1 3DHouseDeploy: landed, its Terraform planned first
 
-Argo CD applies whatever reaches 3DHouseDeploy's `main`, its Terraform included, so a commit reaches
-that `main` only at a SHA a plan Job has read. CI's image-pin commits alone are exempt, since they
-change only image tags and the hook's Terraform reads none (github:pvginkel/Ansible
-`docs/runbooks/oidc-client.md`, "Every commit is planned before it lands."). Running the plan Job is
-a production write, and this project holds none: it is the operator's.
+Argo CD applies whatever reaches 3DHouseDeploy's `main`, its Terraform included. So a commit that
+changes anything under `terraform/`, or a `config/<stage>/*.tfvars`, reaches that `main` only at a
+SHA a plan Job has read. Any other commit, CI's image pins among them, needs no plan Job, since the
+hook's Terraform reads nothing else (github:pvginkel/Ansible `docs/runbooks/oidc-client.md`, "Add an
+OIDC client to an app"). Running the plan Job is a production write, and this project holds none: it
+is the operator's.
 
-From `../3DHouseDeploy`, put the slice's commits on a topic branch, `slice-<NNN>` with the slice's
-number:
+From `../3DHouseDeploy`:
 
 ```bash
 git fetch
@@ -269,7 +269,18 @@ git log --oneline main..origin/main
 
 Commits listed there landed after the slice began, CI's pins among them: rebase onto them
 (`git rebase origin/main`), and run step 1's `kc project lint` and `test` there again on the rebased
-head. Then:
+head. Then read which of the slice's changes need a plan:
+
+```bash
+git diff --name-only --no-renames origin/main main -- terraform 'config/*/*.tfvars'
+```
+
+**It names no file**: nothing of the slice's needs a plan. Land the commits at once with `git push
+origin main`, `<SHA>` below being `git rev-parse main`, and go on to this section's last paragraph,
+which follows them into Argo CD. A push that is refused means `origin/main` moved: start this
+section again.
+
+**It names a file**: put the commits on a topic branch, `slice-<NNN>` with the slice's number:
 
 ```bash
 git push origin main:refs/heads/slice-<NNN>
@@ -505,8 +516,9 @@ the operator to triage. A check that cannot run at all (a port already held, a s
 answer) is reported as *not verified*, never as passed. The phase may end with a criterion unproven
 if it says so. It may not end with one assumed.
 
-A finding that needs a change in 3DHouseDeploy after its planned commit has landed goes to the
-close-out report: nothing else lands there unplanned (`CLAUDE.md` § The deploy repo).
+A finding that needs a change to 3DHouseDeploy's Terraform after the slice's commits there have
+landed goes to the close-out report: it lands only through the operator's plan Job (`CLAUDE.md` §
+The deploy repo).
 
 ## The operator gate
 

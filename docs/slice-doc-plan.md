@@ -48,13 +48,14 @@ When a new standing rule belongs there, something else moves out to a `docs/` to
 file does not grow. Nothing the pipeline reads by machine goes in it; that is `.aiworkflowrc`'s
 job.
 
-### Not a surface: 3DHouseDeploy
+### 4. 3DHouseDeploy's `README.md`
 
-The deploy repo, `../3DHouseDeploy`, is no surface of this phase, even where the slice's diff
-reaches it. Argo CD applies whatever lands on its `main`, and a commit lands there only at a SHA the
-operator's plan Job has read ([`CLAUDE.md`](../CLAUDE.md) § The deploy repo), so the phase that
-changes the repo keeps its README true. A change this phase finds the repo needs goes to the
-close-out report, for the operator to plan and land.
+The phase that changes the deploy repo, `../3DHouseDeploy`, keeps its README true. Where the slice
+changed that repo, this phase mends a gap it finds in the README in a commit of its own there, which
+the test phase pushes with the slice's other commits. A README changes no Terraform, so it asks for
+no plan Job ([`CLAUDE.md`](../CLAUDE.md) § The deploy repo). Where the slice did not change the
+repo, nothing would push that commit: the gap goes to the close-out report, for the operator to
+land, and so does any other change this phase finds the repo needs.
 
 ## What "up to date" means here
 
